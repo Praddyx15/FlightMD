@@ -12,7 +12,7 @@ IMPORT_FROM_FILE: @flightmd
 [TEXT]
 STATEMENT: >>>
 High-level requirements of the analyser item, part ANL: the analyser framework (base class, registry, flight
-phases, vehicle identification, shared helpers), the GPS, battery, motor, board power and parameter checks, the
+phases, vehicle identification, shared helpers), the GPS, battery, motor, board power, end of the log and parameter checks, the
 shipped parameter tables and the script that generates them. Written from the code as built. The oscillation,
 vibration, EKF and ascent checks are in another part. Low-level requirements are in `llr-anl.sdoc`; the design
 is in `docs/lifecycle/06-design/lld-anl.md`.
@@ -75,10 +75,10 @@ RELATIONS:
 [REQUIREMENT]
 UID: HLR-ANL-004
 STATUS: Active
-TITLE: The set of checks: nine built-ins plus plugins
+TITLE: The set of checks: ten built-ins plus plugins
 STATEMENT: >>>
-The item shall supply fresh instances of the nine built-in checks in a fixed order (oscillation, vibration, EKF,
-battery, GPS, parameters, motors, ascent profile, board power), followed by every plugin class found under the
+The item shall supply fresh instances of the ten built-in checks in a fixed order (oscillation, vibration, EKF,
+battery, GPS, parameters, motors, ascent profile, board power, end of the log), followed by every plugin class found under the
 entry point group `flightmd.analysers`, each given the flight metadata of the log.
 <<<
 VERIFICATION: Test
@@ -111,7 +111,7 @@ TITLE: Score weights
 STATEMENT: >>>
 The item shall publish the score weight of each check by name, leaving out checks of weight 0. The built-in
 weights shall be oscillation 20, vibration 20, EKF 20, battery 15, GPS 15, parameters 5, motors 5 (sum 100) and
-ascent profile 0 and board power 0. A plugin's weight shall be added to the set unchanged, so the total then
+ascent profile 0, board power 0 and end of the log 0. A plugin's weight shall be added to the set unchanged, so the total then
 exceeds 100.
 <<<
 VERIFICATION: Test
@@ -227,7 +227,8 @@ TITLE: Headline numbers per check
 STATEMENT: >>>
 Each check shall return its headline numbers by fixed names: GPS `min_satellites` and `max_hdop`; battery
 `consumed_mah`, `sag_per_cell_v`, `internal_resistance_mohm_per_cell` and `peak_c_rate`; motors
-`motor_balance_index` and `motor_<n>_rpm_dev_pct`; board power `min_vcc_v` and `vcc_range_v`; parameters
+`motor_balance_index` and `motor_<n>_rpm_dev_pct`; board power `min_vcc_v` and `vcc_range_v`; end of the log
+`ended_in_flight` and `end_height_m`; parameters
 `param_count` and `anomaly_count`. A number that could not be measured shall be left out, not set to zero.
 <<<
 VERIFICATION: Test
@@ -394,6 +395,45 @@ inside the armed windows only. It shall report a 5 V rail reading outside 4.3 V 
 from USB (critical, `power.vcc_out_of_range`) and a peripheral over-current flag (warning, `power.overcurrent`).
 It shall return a skipped result when fewer than 2 samples are armed or when the topic carries no voltage and no
 fault field. Its weight shall be 0.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-008
+- TYPE: Parent
+  VALUE: SYS-007
+- TYPE: Parent
+  VALUE: SYS-010
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: End of the log check
+
+[REQUIREMENT]
+UID: HLR-ANL-027
+STATUS: Active
+TITLE: A log that stops in flight
+STATEMENT: >>>
+The end of the log check shall run on PX4 ULog and ArduPilot dataflash logs of vehicles that fly. It shall
+report a log that stops while the aircraft is still in the air (critical, `log_end.in_flight`) only when all of
+these hold at the last samples: the arming record, where the log has one, says armed; the land detector, where
+the log has one, says flying, and where it has none the aircraft is moving over the ground at 3 m/s or more;
+and the height above the point where the flight began is 5 m or more by the estimator, or 15 m or more by GPS
+alone, through the last second of height data. A log that ends disarmed, landed or below that height shall give
+a clean result. The check shall return a skipped result for a ground or water vehicle, for a log with neither
+an arming nor a landing record, for a log with no height data or whose height data stops more than 2 s before
+the log does, and for an armed aircraft with no landing record that is not clearly moving. The finding shall
+state what the record shows and what to inspect, and shall name no cause. Its weight shall be 0.
+<<<
+RATIONALE: >>>
+A log normally runs on past the landing and the disarm. A public ArduCopter 4.6 log stops 9 m up in a return
+to launch, motors running and the battery at 12.5 V and 26 A, and the report scored it 83 and said nothing of
+it (PR-059). The record cannot say whether the flight controller lost power, the logger stopped or the file is
+not whole, and the last second or so before a loss of power is usually not on the card at all; that is also why
+the height has to be one that no normal landing covers in the time a write buffer holds. A telemetry log ends
+when the radio link does, so it is left out.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

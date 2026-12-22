@@ -13,7 +13,7 @@ IMPORT_FROM_FILE: @flightmd
 STATEMENT: >>>
 Low-level requirements of the analyser item, part ANL, written from the code as built: the framework in
 `flightmd_core/analysers/` (`__init__.py`, `base.py`, `registry.py`, `helpers.py`, `phases.py`, `vehicle.py`),
-the checks `gps.py`, `battery.py`, `motors.py`, `power.py` and `parameters.py`, the data files
+the checks `gps.py`, `battery.py`, `motors.py`, `power.py`, `log_end.py` and `parameters.py`, the data files
 `flightmd_core/data/param_safe_ranges.json` and `flightmd_core/data/param_tables/*.json`, and the generator
 `scripts/gen_param_tables.py`. Timestamps are log-relative microseconds (written "us" here). Where the code does
 less than its parent asks, the statement says what the code does. The design, with the table of every threshold,
@@ -133,9 +133,9 @@ STATUS: Active
 TITLE: Built-in list and order
 STATEMENT: >>>
 `registry.BUILTINS` lists, in this order, `OscillationAnalyser`, `VibrationAnalyser`, `EKFAnalyser`,
-`BatteryAnalyser`, `GPSAnalyser`, `ParameterAnalyser`, `MotorAnalyser`, `AscentProfileAnalyser`, `PowerAnalyser`.
-`analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package `flightmd_core.analysers`
-re-exports the nine classes and `load_analysers`.
+`BatteryAnalyser`, `GPSAnalyser`, `ParameterAnalyser`, `MotorAnalyser`, `AscentProfileAnalyser`, `PowerAnalyser`,
+`LogEndAnalyser`. `analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package
+`flightmd_core.analysers` re-exports the ten classes and `load_analysers`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -209,7 +209,7 @@ TITLE: module_weights and the built-in weights
 STATEMENT: >>>
 `module_weights()` returns `{name: float(weight)}` for every class of `analyser_classes()` whose `weight` is
 truthy and above 0. The class weights of this part are `GPSAnalyser` 15.0, `BatteryAnalyser` 15.0,
-`MotorAnalyser` 5.0, `ParameterAnalyser` 5.0 and `PowerAnalyser` 0.0; with the oscillation, vibration and EKF
+`MotorAnalyser` 5.0, `ParameterAnalyser` 5.0, `PowerAnalyser` 0.0 and `LogEndAnalyser` 0.0; with the oscillation, vibration and EKF
 weights of 20.0 each the built-in total is 100.0. A plugin's weight is included as declared, with no rescaling.
 <<<
 VERIFICATION: Test
@@ -1397,6 +1397,156 @@ RELATIONS:
   VALUE: HLR-ANL-012
 - TYPE: Parent
   VALUE: HLR-ANL-019
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: End of the log check (flightmd_core/analysers/log_end.py)
+
+[REQUIREMENT]
+UID: LLR-ANL-107
+STATUS: Active
+TITLE: LogEndAnalyser declaration and the logs it does not judge
+STATEMENT: >>>
+`LogEndAnalyser` has `name` `"log_end"`, `display_name` `"End of the Log"`, `weight` 0.0, no required topic and
+`formats` `["px4_ulog", "ardupilot_bin", "ardupilot_log"]`, so a log of another format gets the skip of
+LLR-ANL-003. `analyse` returns `_skip("A ground or water vehicle has no flight for the log to stop in.")` when
+the metadata's `vehicle_type`, in lower case, is one of `GROUND_VEHICLES` (rover, boat, sub, antennatracker),
+and `_skip("No arming or landing record, so the end of the log cannot be judged.")` when LLR-ANL-108 gives
+None for both states.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-108
+STATUS: Active
+TITLE: Armed and flying at the last row
+STATEMENT: >>>
+`_armed(topics)` reads `arming_state` of the first of `vehicle_status`, `vehicle_status_0` that has rows, NaN
+rows dropped, sorted by time. It returns `(None, None)` when there is no such column or no row, `(False, None)`
+when the last row is not `ARMED` (2), else `(True, t)` with `t` the time of the first row of the run of armed
+rows that ends the table. `_flying(topics)` does the same from `landed` of `vehicle_land_detected` (or
+`_0`): a row is on the ground when `landed` is true or, where the columns exist, `ground_contact` or
+`maybe_landed` is above 0; it returns `(False, None)` when the last row is on the ground, else `(True, t)` for
+the run of flying rows that ends the table. `LogEndAnalyser.analyse` returns a result with no finding when
+either state is False.
+<<<
+RATIONALE: >>>
+A disarm or a landing anywhere before the end, even half a second before it, is an ending the pilot or the
+autopilot chose. Only the last row matters: the tables are event records in an ArduPilot log and may be
+minutes old.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-109
+STATUS: Active
+TITLE: Height sources
+STATEMENT: >>>
+`_heights(topics)` returns the sources in this order, each with 2 or more rows after NaN rows are dropped and
+the rest sorted by time: "estimator", threshold `MIN_HEIGHT_M` (5.0 m), height `-z` of
+`vehicle_local_position` (or `_0`), keeping only rows with `z_valid` above 0 where that column exists; "GPS",
+threshold `MIN_GPS_HEIGHT_M` (15.0 m), height `alt / 1000` of `vehicle_gps_position` (or `_0`), keeping only
+rows with `fix_type` 3 or more where that column exists. `LogEndAnalyser.analyse` takes the end of the log as
+the latest `timestamp` of any table and uses the first source whose last sample is no more than `FRESH_S`
+(2.0 s) before it. It returns `_skip("No height data, so the end of the log cannot be judged.")` when there is
+no source and `_skip("The height record stops before the log does, so its end cannot be judged.")` when none
+is fresh.
+<<<
+RATIONALE: >>>
+A GPS altitude wandered by 7.8 m on the ground in one public PX4 log, so alone it needs three times the margin.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-110
+STATUS: Active
+TITLE: Height above the take-off point and ground speed
+STATEMENT: >>>
+The ground height is the height of the first sample at or after the start of the final flying run of
+LLR-ANL-108 (the final armed run when there is no landing record), or of the last sample when none follows.
+The height at the end is the last sample less the ground height. `LogEndAnalyser.analyse` returns a result
+with no finding when the lowest sample of the last `HEIGHT_WINDOW_S` (1.0 s) of height data, less the ground
+height, is below the source's threshold.
+
+`_ground_speed(topics, end_us)` takes the rows of `vehicle_gps_position` (or `_0`) with `lat` and `lon`
+(1e-7 degrees) not both 0 and, where the column exists, `fix_type` 3 or more. It returns None when there is no
+such row, when the last one is more than `FRESH_S` before the end of the log, or when the rows of the last
+`RATE_WINDOW_S` (3.0 s) span less than `RATE_MIN_SPAN_S` (1.0 s); else the distance between the first and the
+last of those rows (flat-earth, radius 6 371 000 m) divided by their span. When the log has no landing record
+and the speed is None or below `MIN_SPEED_MS` (3.0 m/s), `analyse` returns `_skip("Armed and above the take-off
+point at the end of the log, with no landing record and no clear movement, so it cannot be told from a landing
+on higher ground.")`.
+<<<
+RATIONALE: >>>
+Measured from where the flight began, a landing lower down reads negative and an estimator origin far from the
+field does not matter. Without a land detector an aircraft that was put down on higher ground and unplugged
+while armed looks the same as one hovering; only one that is still travelling is clear.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-111
+STATUS: Active
+TITLE: log_end.in_flight
+STATEMENT: >>>
+When no earlier rule returned, `LogEndAnalyser.analyse` makes one CRITICAL finding of category SYSTEM and kind
+`log_end.in_flight`, titled "Log Stops in Flight (<height, 1 decimal> m Above Take-off)". The text gives the
+time the log stops; the state ("it was armed and the land detector's last state is flying", the land
+detector's state with "this log has no arming record", or armed and the ground speed with "this log has no
+landing record"); the source and the height above the take-off point; the vertical rate over the last
+`RATE_WINDOW_S` of height data when those samples span `RATE_MIN_SPAN_S` or more ("holding its height" below
+`STEADY_MS`, 0.2 m/s, else climbing or descending at the rate); that no landing or disarm is recorded before
+the end; and the last readings of LLR-ANL-112. The recommendation is a fixed text: inspect the power path to
+the flight controller, and when the aircraft landed normally treat the file as not whole. Neither text names a
+cause. Confidence is `confidence((height - threshold) / threshold, quality=q)` with `q` 1.0 when the log says
+both armed and flying and 0.8 when it has only one of the two records. The window runs from the first sample
+of the rate window to the end of the log.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+- TYPE: Parent
+  VALUE: HLR-ANL-011
+
+[REQUIREMENT]
+UID: LLR-ANL-112
+STATUS: Active
+TITLE: End of the log result and last readings
+STATEMENT: >>>
+`LogEndAnalyser._result` returns `key_metrics` with `ended_in_flight` (1.0 with the finding, else 0.0) and,
+when a height was measured, `end_height_m` (1 decimal), and `health_score` 0.0 with the finding, else 100.0.
+`_last_readings(topics, end_us)` takes the last finite value, no more than `FRESH_S` before the end of the log,
+of `voltage_v` and `current_a` of `battery_status` (or `_0`) and of `voltage5v_v` of `system_power` (or `_0`).
+It returns " Last readings: battery <V, 2 decimals> V at <A, 1 decimal> A, board supply <V, 2 decimals> V."
+with the battery part only for a voltage above 0, the current only when it is 0 or more, and the board part
+only for a voltage above 0; and an empty string when there is neither.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+- TYPE: Parent
+  VALUE: HLR-ANL-012
 
 [[/SECTION]]
 

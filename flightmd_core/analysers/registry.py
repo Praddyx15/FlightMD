@@ -28,6 +28,7 @@ from flightmd_core.analysers.parameters import ParameterAnalyser
 from flightmd_core.analysers.motors import MotorAnalyser
 from flightmd_core.analysers.ascent_profile import AscentProfileAnalyser
 from flightmd_core.analysers.power import PowerAnalyser
+from flightmd_core.analysers.log_end import LogEndAnalyser
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,7 @@ BUILTINS: list[type[BaseAnalyser]] = [
     MotorAnalyser,
     AscentProfileAnalyser,
     PowerAnalyser,
+    LogEndAnalyser,
 ]
 
 

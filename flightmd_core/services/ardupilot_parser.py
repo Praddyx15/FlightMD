@@ -68,6 +68,7 @@ FAMILIES = {
     "nkf4": (("NKF4",), "C", _EKF4),
     "rate": (("RATE",), None, [("roll", "RDes"), ("pitch", "PDes"), ("yaw", "YDes")]),
     "powr": (("POWR",), None, [("voltage5v_v", "Vcc"), ("servo_rail_v", "VServo"), ("power_flags", "Flags")]),
+    "pos": (("POS",), None, [("rel_home_alt", "RelHomeAlt")]),
 }
 
 TYPE_FAMILY = {t: fam for fam, (types, _, _) in FAMILIES.items() for t in types}
@@ -238,7 +239,7 @@ class ArduPilotBinParser:
     ) -> tuple[dict[str, pd.DataFrame], dict[str, float], FlightMetadata]:
         """progress, if given, is called now and then with the fraction done (0-1).
 
-        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, LLR-PRS-093, scope=function)"""
+        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, LLR-PRS-093, LLR-PRS-094, scope=function)"""
         if not os.path.exists(bin_path):
             raise FileNotFoundError(f"ArduPilot log file not found: {bin_path}")
 
@@ -368,6 +369,14 @@ class ArduPilotBinParser:
             power = powr.drop(columns="inst").dropna(axis=1, how="all").reset_index(drop=True)
             if len(power.columns) > 1:
                 topics["system_power"] = power
+
+        pos = frames.get("pos")
+        if pos is not None:
+            # PX4's z is down from the origin; here it is down from home
+            pos = pos.dropna(subset=["rel_home_alt"])
+            if not pos.empty:
+                topics["vehicle_local_position"] = pd.DataFrame({
+                    "timestamp": pos["timestamp"].to_numpy(), "z": -pos["rel_home_alt"].to_numpy(float)})
 
         status, arm_count = _vehicle_status(arm_msgs or arm_evs, modes, vehicle_type, t0,
                                             quadplane=vehicle_type == "Plane" and params.get("Q_ENABLE", 0) >= 1)

@@ -232,6 +232,16 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "A device on the flight controller's peripheral ports drew more current than the port allows.",
         "Find the device drawing too much (radio, GPS, camera, LEDs) and power it separately.",
     ),
+    "log_end.in_flight": (
+        "The recording stops while the aircraft was still flying, with no landing and no disarm in it. "
+        "A log normally runs on until after the landing, so this usually means the flight controller "
+        "lost power in the air or the logger stopped writing (a full or faulty card, a file size limit). "
+        "The last second or so before a loss of power is often not written at all, so the log cannot "
+        "show what happened next, or why.",
+        "Inspect the power path to the flight controller: battery connector, power module and its cable, "
+        "BEC, and any plug or solder joint that can open under vibration. If the aircraft landed "
+        "normally, the file is not whole: check the SD card and copy the log again.",
+    ),
     "params.pos_loop_risk": (
         "The position loop P gain is high relative to the velocity loop, which may cause position "
         "overshoot and oscillation.",

@@ -128,7 +128,7 @@ UID: SYS-008
 STATUS: Active
 TITLE: Health checks
 STATEMENT: >>>
-The system shall check rate-loop oscillation, vibration, estimator (EKF) health, battery, GPS, parameters, motors, board power and (for rockets and balloons) the ascent profile, each from fixed thresholds held in the code.
+The system shall check rate-loop oscillation, vibration, estimator (EKF) health, battery, GPS, parameters, motors, board power, whether the log stops in flight and (for rockets and balloons) the ascent profile, each from fixed thresholds held in the code.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

@@ -38,6 +38,9 @@ but not supported: recent aircraft encrypt them and there's no openly licensed d
   data fall back to the whole log, and the report says so.
 - The autopilot's own health numbers come first: PX4's vibration metrics and clip counters,
   ArduPilot's VIBE, EKF test ratios and board power.
+- A PX4 or ArduPilot log that stops while the aircraft is still armed and in the air is called out
+  as a critical finding. The log can't say why it stopped (power lost, logger stopped, file cut
+  short), so the finding says what the record shows and what to inspect.
 - Parameter checks against the firmware's own metadata (PX4 1.13–1.16, ArduPilot Copter, Plane and
   Rover 4.6–4.7), picked to match the log's firmware.
 - A parameter change sheet you can paste into Mission Planner (`NAME,VALUE`) or load into

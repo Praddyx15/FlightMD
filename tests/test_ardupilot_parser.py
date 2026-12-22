@@ -440,6 +440,18 @@ def test_powr_to_system_power(monkeypatch, tmp_bin_path):
     assert power["power_flags"].iloc[0] == 3
 
 
+# covers: HLR-PRS-010, LLR-PRS-094
+def test_pos_height_above_home_becomes_local_position_z(monkeypatch, tmp_bin_path):
+    messages = [
+        FakeDFMessage("POS", 100.0, Lat=1.0, Lng=2.0, Alt=914.35, RelHomeAlt=8.8, RelOriginAlt=10.1),
+        FakeDFMessage("POS", 100.1, Lat=1.0, Lng=2.0, Alt=914.30),
+    ]
+    topics, _, _ = parse(monkeypatch, tmp_bin_path, messages)
+    lp = topics["vehicle_local_position"]
+    assert list(lp.columns) == ["timestamp", "z"]
+    assert lp["z"].tolist() == [-8.8]
+
+
 # covers: HLR-PRS-012, LLR-PRS-028, LLR-PRS-047
 def test_board_and_airframe_from_startup_messages(monkeypatch, tmp_bin_path):
     messages = [

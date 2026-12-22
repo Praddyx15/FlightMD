@@ -26,6 +26,8 @@ const METRIC_META: Record<string, MetricMeta> = {
   "vibration.max_gyro_vibration_metric":  { unit: "rad/s", digits: 3 },
   "power.min_vcc_v":            { unit: "V", digits: 2 },
   "power.vcc_range_v":          { unit: "V", digits: 2 },
+  "log_end.ended_in_flight":    { unit: "", digits: 0 },
+  "log_end.end_height_m":       { unit: "m", digits: 1, qty: "altitude" },
   "battery.sag_per_cell_v":     { unit: "V", digits: 2 },
   "ekf.max_innovation_ratio":   { unit: "", digits: 2 },
   "gps.max_hdop":               { unit: "", digits: 1 },

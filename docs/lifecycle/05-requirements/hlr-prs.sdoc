@@ -199,11 +199,11 @@ STATUS: Active
 TITLE: Dataflash messages to topics
 STATEMENT: >>>
 `ArduPilotBinParser` (binary, through pymavlink `DFReader_binary`) and `ArduPilotTextParser` (text, through
-`DFReader_text`, same mapping) shall read the IMU, BAT, BCL, GPS, GPA, ESC, VIBE, XKF4, NKF4, RATE and POWR
-message families and the MODE, MSG, EV and ARM messages, and produce `vehicle_angular_velocity`,
+`DFReader_text`, same mapping) shall read the IMU, BAT, BCL, GPS, GPA, ESC, VIBE, XKF4, NKF4, RATE, POWR and
+POS message families and the MODE, MSG, EV and ARM messages, and produce `vehicle_angular_velocity`,
 `sensor_accel`, `battery_status`, `vehicle_gps_position`, `esc_status`, `vibration`, `ekf_test_ratios`,
-`vehicle_rates_setpoint`, `system_power`, `vehicle_status` and `vehicle_land_detected` with the units of
-HLR-PRS-003. All other message types are ignored.
+`vehicle_rates_setpoint`, `system_power`, `vehicle_local_position`, `vehicle_status` and
+`vehicle_land_detected` with the units of HLR-PRS-003. All other message types are ignored.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers

@@ -378,7 +378,7 @@ HDop, fix_type Status, gwk GWk, gms GMS. gpa (GPA, GPA2; `I`): eph HAcc, epv VAc
 (VIBE; `IMU`): vibration_x/y/z VibeX/Y/Z, clip Clip, clip0..2 Clip0..2. xkf4 (XKF4; `C`) and nkf4 (NKF4; `C`):
 sv SV, sp SP, sh SH, sm SM, svt SVT, fault_status FS, timeout_status TS, solution_status SS, gps_check_status
 GPS, primary_core PI. rate (RATE): roll RDes, pitch PDes, yaw YDes. powr (POWR): voltage5v_v Vcc, servo_rail_v
-VServo, power_flags Flags. The numbered types carry their instance in the name (`TYPE_INSTANCE`): IMU2 1,
+VServo, power_flags Flags. pos (POS): rel_home_alt RelHomeAlt. The numbered types carry their instance in the name (`TYPE_INSTANCE`): IMU2 1,
 IMU3 2, BAT2 1, GPS2 1, GPA2 1, ESC1..ESC8 0..7.
 <<<
 VERIFICATION: Test, Inspection
@@ -927,6 +927,22 @@ ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-PRS-012
+
+[REQUIREMENT]
+UID: LLR-PRS-094
+STATUS: Active
+TITLE: Dataflash height above home
+STATEMENT: >>>
+`ArduPilotBinParser.parse` produces `vehicle_local_position` from the POS messages that carry `RelHomeAlt`,
+with `timestamp` and `z` = minus `RelHomeAlt` (m, so down is positive as in PX4), and no other column. It
+adds no topic when no POS message carries the field. PX4's `z` is measured from the estimator's origin and
+this one from home; a reader that needs a height takes a difference of two samples.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-010
 
 [REQUIREMENT]
 UID: LLR-PRS-049

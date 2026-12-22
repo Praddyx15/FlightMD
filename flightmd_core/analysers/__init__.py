@@ -8,6 +8,7 @@ from flightmd_core.analysers.parameters     import ParameterAnalyser
 from flightmd_core.analysers.motors         import MotorAnalyser
 from flightmd_core.analysers.ascent_profile import AscentProfileAnalyser
 from flightmd_core.analysers.power          import PowerAnalyser
+from flightmd_core.analysers.log_end        import LogEndAnalyser
 from flightmd_core.analysers.registry       import load_analysers
 
 __all__ = [
@@ -20,5 +21,6 @@ __all__ = [
     "MotorAnalyser",
     "AscentProfileAnalyser",
     "PowerAnalyser",
+    "LogEndAnalyser",
     "load_analysers",
 ]

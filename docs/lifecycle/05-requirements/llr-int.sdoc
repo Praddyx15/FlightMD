@@ -466,7 +466,7 @@ TITLE: Entry path and key check
 STATEMENT: >>>
 `cache_dir()` is `<FLIGHTMD_DATA_DIR>/cache`, or `data/cache` under the working directory when the variable is
 unset or empty. `_path(sha256)` raises `ValueError` unless the key matches `^[0-9a-f]{64}$` and returns
-`<cache_dir>/<sha256>.v3.pkl.gz`, where 3 is `CACHE_VERSION`. `get` and `put` return before this check when the
+`<cache_dir>/<sha256>.v4.pkl.gz`, where 4 is `CACHE_VERSION`. `get` and `put` return before this check when the
 cache is off.
 <<<
 VERIFICATION: Test
@@ -541,7 +541,7 @@ TITLE: Pruning
 STATEMENT: >>>
 `prune()` does nothing when the cache directory does not exist. It deletes every `.tmp-` file older than 3600 s
 and every other `*.pkl.gz` file that is older than `FLIGHTMD_CACHE_TTL_S` (default 3600 s) or does not end in
-`.v3.pkl.gz`. It then deletes the remaining entries oldest first, by modification time, until their total size
+`.v4.pkl.gz`. It then deletes the remaining entries oldest first, by modification time, until their total size
 is at most `FLIGHTMD_CACHE_MAX_MB` (default 1024) times 1 000 000 bytes. Files that vanish meanwhile are
 skipped.
 <<<

@@ -472,7 +472,8 @@
     "parameters": "Parameters",
     "motors": "Motors / ESC",
     "ascent_profile": "Ascent & Recovery",
-    "power": "Power supply"
+    "power": "Power supply",
+    "log_end": "End of the log"
   },
   "metrics": {
     "oscillation": {
@@ -517,6 +518,10 @@
     "power": {
       "min_vcc_v": "Min board voltage (Vcc)",
       "vcc_range_v": "Board voltage range (Vcc)"
+    },
+    "log_end": {
+      "ended_in_flight": "Log stops in flight (1 = yes)",
+      "end_height_m": "Height above take-off at the end"
     }
   },
   "delta": {
