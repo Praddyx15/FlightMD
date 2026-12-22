@@ -278,8 +278,9 @@ async def run_analysis(
             except OSError:
                 logger.warning("topic cache write failed", exc_info=True)
 
-    # arming/landed state alone (a params-only tlog still has HEARTBEATs) isn't telemetry
-    if not any(not k.startswith(("vehicle_status", "vehicle_land_detected")) for k in topics):
+    # arming/landed state alone (a params-only tlog still has HEARTBEATs) isn't telemetry,
+    # nor is the table of parameter defaults
+    if not any(not k.startswith(("vehicle_status", "vehicle_land_detected", "parameter_defaults")) for k in topics):
         raise ValueError(
             "No analysable telemetry in this log (no IMU, GPS, battery or ESC data), "
             "so there is nothing to score."

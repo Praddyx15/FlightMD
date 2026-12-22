@@ -1380,7 +1380,8 @@ STATEMENT: >>>
 `load_tables()` reads every `*.json` file of `data/param_tables/` once per process, in name order, and adds to
 each a `series` tuple, the first two integers of its `version`. Each file holds `autopilot` (`px4` or
 `ardupilot`), `vehicle` (null, `copter`, `plane` or `rover`), `version`, `source`, `generated` and `params`, a
-map from parameter name to any of `default`, `min`, `max`, `unit`, `type`, `reboot_required`, `read_only`. The
+map from parameter name to any of `default`, `min`, `max`, `unit`, `type`, `reboot_required`, `read_only`,
+`zero` (ArduPilot: the metadata gives 0 a meaning although the range starts above it). The
 shipped files are PX4 1.13.3, 1.14.0, 1.15.0 and 1.16.0 and ArduPilot Copter, Plane and Rover 4.6.3 and 4.7.1; the
 ArduPilot tables hold no `default`.
 <<<
@@ -1704,6 +1705,66 @@ RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-021
 
+[REQUIREMENT]
+UID: LLR-ANL-101
+STATUS: Active
+TITLE: Firmware defaults recorded in the log
+STATEMENT: >>>
+`log_defaults(topics)` returns `{}` when `topics` has no `parameter_defaults` table or the table lacks a `name`
+or a `default` column. Otherwise it returns the name mapped to `f32` of the default for every row whose default
+is a finite real number.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-021
+
+[REQUIREMENT]
+UID: LLR-ANL-102
+STATUS: Active
+TITLE: ArduPilot values that are not setting errors
+STATEMENT: >>>
+`_ap_not_a_fault(pname, pval, fw, values, defaults)` returns true when `defaults` holds `pname` and `pval`
+equals it. Otherwise it returns false unless `pval` is 0 and the table entry `fw` has a `min` above 0; for such
+a zero it returns true when `fw` has `zero` true, or `defaults` does not hold `pname`, or `pname` matches
+`^(INS\d*_ACC\d*)SCAL_[XYZ]$` and the parameter named by the first group followed by `_ID` is 0 in `values`;
+and false otherwise.
+<<<
+RATIONALE: >>>
+ArduPilot does not hold a parameter inside its documented range, and the range often leaves out values the
+firmware itself uses: 0 for off or not set (notch filter index, filter frequency, fence point count), the stock
+1000 of `PSC_VELZ_IMAX` against a documented 1 to 8, the scale 0 of an accelerometer that is not fitted. Two
+public logs got 24 and 37 range findings, nearly all of these kinds, each with a change sheet entry (PR-057).
+The log's own record of the firmware default (ArduPilot 4.4 and later) and the metadata's own text decide;
+where the log records no defaults a zero below the range is not reported, because it cannot be told from the
+firmware's own value. A zero that is neither the default, nor given a meaning, nor on a sensor that is not
+fitted is still reported.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-021
+
+[REQUIREMENT]
+UID: LLR-ANL-103
+STATUS: Active
+TITLE: ArduPilot range check uses the log's defaults
+STATEMENT: >>>
+For an ArduPilot log `ParameterAnalyser.analyse` reads `log_defaults(topics)` once. For each parameter it adds
+the log's default to the table entry as `default` when the entry has none, and passes `_range_check` the entry
+without `min` and `max` when `_ap_not_a_fault` is true, so that only the recommended range applies. For any
+other autopilot no default from the log is used.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-021
+- TYPE: Parent
+  VALUE: HLR-ANL-023
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1767,7 +1828,9 @@ STATEMENT: >>>
 the `Range` field holds exactly two numbers, `unit` from `Units`, `type` `bitmask` when a `Bitmask` field exists
 else `enum` when it has `values`, `reboot_required` and `read_only` when those fields are `true`. When a name
 occurs twice the entries are merged, the later fields winning, and the range is the lower `min` and higher
-`max` of the two, or the earlier range when the later has none. No `default` is written.
+`max` of the two, or the earlier range when the later has none. No `default` is written. An entry whose `min` is
+above 0 gets `zero` `true` when `zero_documented` (LLR-ANL-100) is true for the element's `documentation` and
+the `code` of its `value` elements.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: No test calls `parse_pdef`. Review checks it against an `apm.pdef.xml` and the shipped ArduPilot tables.
@@ -1830,5 +1893,30 @@ RELATIONS:
   VALUE: HLR-ANL-026
 - TYPE: Parent
   VALUE: HLR-ANL-025
+
+[REQUIREMENT]
+UID: LLR-ANL-100
+STATUS: Active
+TITLE: Zero given a meaning by the metadata
+STATEMENT: >>>
+`zero_documented(doc, codes)` returns true when one of `codes` is the number 0, or when `doc` holds, in any
+letter case, a phrase that gives 0 a meaning and is not negated: "0" or "zero" followed by `=`, `:`, `-`, "to",
+"means", "is", "will", "disables" or "turns" and then one of disable(d/s), off, turn, use, no, not, unused,
+ignore(d), unlimited, automatic, auto, the, means; "if", "when" or "while" ... "0" or "zero" (optionally with
+"this is", "it is", "set to", "set at"); "set" or "setting" (this/it) "to 0" or "to zero"; "a value of 0" or
+"of zero"; "disabled", "unused" or "ignored" "if" or "when" (set to) "0" or "zero". A phrase is negated when
+"not", "never", "cannot", "can't", "don't" or "avoid" stands up to two words before it. It returns false
+otherwise.
+<<<
+RATIONALE: >>>
+ArduPilot's `Range` is advice to the ground station and often leaves out the 0 that the description itself
+gives a meaning ("0 to disable the check", "If 0, uses Q_PILOT_SPD_UP value"). The parameter check needs to
+know those from the firmware project's own text rather than from a list kept by hand (PR-057).
+<<<
+VERIFICATION: Test
+ALLOCATION: tools
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-026
 
 [[/SECTION]]

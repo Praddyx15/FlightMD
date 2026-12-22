@@ -5,7 +5,9 @@ current stable and the series before it.
 
 Each file maps a parameter name to whatever the metadata gives of
 default, min, max, unit, type, reboot_required. ArduPilot's metadata has no
-defaults (they live in the C++), so its tables don't either.
+defaults (they live in the C++), so its tables don't either. An ArduPilot
+entry whose range starts above 0 gets "zero": true when the parameter's own
+description or value list gives 0 a meaning ("0 = Disabled", "If 0, uses ...").
 
 Run: python scripts/gen_param_tables.py      (needs network; writes in place)
 
@@ -94,6 +96,29 @@ def parse_px4(xml: bytes) -> dict:
     return out
 
 
+# ways ArduPilot's descriptions give 0 a meaning of its own
+_ZERO_MEANS = re.compile(
+    r"\b(?:0|zero)\s*(?:=|:|-|to|means|is|will|disables?|turns?)\s*(?:disabled?|disables?|off\b|turn|use|no\b|not\b|"
+    r"unused|ignored?|unlimited|automatic|auto\b|the\b|means)"
+    r"|\b(?:if|when|while)\s+(?:this\s+|it\s+)?(?:is\s+|are\s+)?(?:set\s+)?(?:to\s+|at\s+)?(?:0|zero)\b"
+    r"|\bset(?:ting)?\s+(?:this\s+|it\s+)?to\s+(?:0|zero)\b"
+    r"|\ba\s+value\s+of\s+(?:0|zero)\b"
+    r"|\b(?:disabled?|unused|ignored)\s+(?:if|when)\s+(?:set\s+to\s+)?(?:0|zero)\b",
+    re.IGNORECASE,
+)
+_NEGATED = re.compile(r"\b(?:not|never|cannot|can't|don't|avoid)\W+(?:\w+\W+){0,2}$", re.IGNORECASE)
+
+
+def zero_documented(doc: str, codes: list) -> bool:
+    """True when the description gives 0 a meaning, or 0 is one of the listed
+    values. "Do not set to 0" is not a meaning.
+
+    @relation(LLR-ANL-100, scope=function)"""
+    if any(num(c) == 0 for c in codes):
+        return True
+    return any(not _NEGATED.search(doc[:m.start()]) for m in _ZERO_MEANS.finditer(doc or ""))
+
+
 def parse_pdef(xml: bytes) -> dict:
     """@relation(LLR-ANL-091, scope=function)"""
     out = {}
@@ -104,6 +129,9 @@ def parse_pdef(xml: bytes) -> dict:
         rng = fields.get("Range", "").split()
         if len(rng) == 2 and num(rng[0]) is not None and num(rng[1]) is not None:
             e["min"], e["max"] = num(rng[0]), num(rng[1])
+            codes = [v.get("code") for v in p.iter("value")]
+            if e["min"] > 0 and zero_documented(p.get("documentation") or "", codes):
+                e["zero"] = True
         if fields.get("Units"):
             e["unit"] = fields["Units"]
         if "Bitmask" in fields:

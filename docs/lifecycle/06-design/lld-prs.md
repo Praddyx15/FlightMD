@@ -14,7 +14,7 @@ and a `FlightMetadata`. The analysers only ever see that shape.
 | File | Parser | LLR |
 |---|---|---|
 | `flightmd_core/services/ulog_parser.py` | `ULogParser`, PX4 ULog through pyulog | LLR-PRS-001..018 |
-| `flightmd_core/services/ardupilot_parser.py` | `ArduPilotBinParser`, binary dataflash through pymavlink `DFReader` | LLR-PRS-019..048 |
+| `flightmd_core/services/ardupilot_parser.py` | `ArduPilotBinParser`, binary dataflash through pymavlink `DFReader` | LLR-PRS-019..048, 091 |
 | `flightmd_core/services/ardupilot_text_parser.py` | `ArduPilotTextParser`, the same with the text reader | LLR-PRS-049 |
 | `flightmd_core/services/mavlink_telemetry_parser.py` | `MavlinkTelemetryParser`, ground station `.tlog` through pymavlink | LLR-PRS-050..063 |
 | `flightmd_core/services/betaflight_parser.py` | `BetaflightParser`, own blackbox decoder | LLR-PRS-064..075 |

@@ -17,6 +17,7 @@ mean the same thing, so those go to ekf_test_ratios instead.
 """
 
 import logging
+import math
 import operator
 import os
 import re
@@ -342,6 +343,7 @@ class ArduPilotBinParser:
         log_start_utc = _gps_topics(topics, frames.get("gps"), frames.get("gpa"))
         _vibration_topics(topics, frames.get("vibe"))
         _ekf_topics(topics, frames.get("xkf4"), frames.get("nkf4"), params)
+        _parameter_defaults(topics, getattr(reader, "param_defaults", None))
 
         esc = frames.get("esc")
         if esc is not None:
@@ -618,6 +620,17 @@ def _ekf_topics(topics, xkf4, nkf4, params) -> None:
     topics["ekf_test_ratios"] = frames.pop(primary)
     for i, df in frames.items():
         topics[f"ekf_test_ratios_{primary if i == lowest else i}"] = df
+
+
+def _parameter_defaults(topics, defaults) -> None:
+    """ArduPilot 4.4 and later log each parameter's firmware default beside its value
+    (PARM.Default; pymavlink collects them). Kept as the table `parameter_defaults`
+    (timestamp 0, name, default) for the parameter check; nothing when the log has none.
+
+    @relation(LLR-PRS-091, scope=function)"""
+    rows = [(0, str(k), float(v)) for k, v in (defaults or {}).items() if _is_numeric(v) and math.isfinite(float(v))]
+    if rows:
+        topics["parameter_defaults"] = pd.DataFrame(rows, columns=["timestamp", "name", "default"])
 
 
 def _vehicle_status(arm, modes, vehicle_type, t0, quadplane=False):

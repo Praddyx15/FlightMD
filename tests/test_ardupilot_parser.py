@@ -502,3 +502,21 @@ def test_quadplane_status_says_hover_or_forward_flight():
     plain, _ = _vehicle_status(arm, modes, "Plane", 0)
     assert "vehicle_type" not in plain.columns
     assert plain["arming_state"].tolist() == status["arming_state"].tolist()
+
+
+# covers: HLR-PRS-012, LLR-PRS-091
+def test_parameter_defaults_from_the_log(monkeypatch, tmp_bin_path):
+    """ArduPilot 4.4+ logs PARM.Default; pymavlink collects them on the reader."""
+    from pymavlink import DFReader
+    messages = [FakeDFMessage("GPS", 1000.0, Lat=1.0, Lng=1.0, Alt=1.0, NSats=10, HDop=1.0, Status=3)]
+    reader = FakeDFReader(messages, {"PSC_VELZ_IMAX": 1000.0})
+    reader.param_defaults = {"PSC_VELZ_IMAX": 1000.0, "INS4_ACCSCAL_X": 1.0, "BROKEN": float("nan")}
+    monkeypatch.setattr(DFReader, "DFReader_binary", lambda *a, **k: reader)
+    topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
+    df = topics["parameter_defaults"]
+    assert dict(zip(df["name"], df["default"])) == {"PSC_VELZ_IMAX": 1000.0, "INS4_ACCSCAL_X": 1.0}
+    assert (df["timestamp"] == 0).all()
+
+    # an older log has none: no table
+    topics, _, _ = parse(monkeypatch, tmp_bin_path, messages)
+    assert "parameter_defaults" not in topics

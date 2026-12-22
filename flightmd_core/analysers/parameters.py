@@ -14,7 +14,16 @@ Two ranges per parameter:
                     it's tighter than the firmware's (each entry says why)
 
 The firmware default is the suggested value when it sits inside both;
-ArduPilot's metadata has no defaults, so there it's the nearest bound.
+ArduPilot's metadata has no defaults, so there it's the default the log
+itself records (ArduPilot 4.4 and later), else the nearest bound.
+
+ArduPilot's ranges are advice to the ground station, not limits the firmware
+holds, and many leave out values the firmware itself uses: 0 for "off" or
+"not set", the stock value of a controller term nobody tunes. So on
+ArduPilot a value is not held against the firmware range when it is the
+default the log records, when it is a 0 the parameter's description gives a
+meaning, when it is a 0 and the log has no defaults to compare with, or
+when it is the calibration of a sensor that isn't fitted (_ap_not_a_fault).
 
 There's no "deprecated parameter" check: a log carries exactly the
 parameters its firmware knows, so a name in a log is never stale.
@@ -130,6 +139,9 @@ _QUIET_UNITS = {"norm", "%/100"}
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 TABLE_DIR = os.path.join(DATA_DIR, "param_tables")
 
+# accelerometer scale factors, and the id of the sensor they belong to: 0 = not fitted
+_AP_ACCEL_SCALE = re.compile(r"^(INS\d*_ACC\d*)SCAL_[XYZ]$")
+
 _VERSION = re.compile(r"(\d+)\.(\d+)")
 _AP_VEHICLE = {"multirotor": "copter", "fixed_wing": "plane", "vtol": "plane", "rover": "rover"}
 
@@ -219,6 +231,33 @@ def pick_table(autopilot: str, vehicle: Optional[str], series) -> tuple[dict, st
     return merged, f"{name} metadata, widest range across releases"
 
 
+def log_defaults(topics) -> dict[str, float]:
+    """Firmware defaults the log records, by parameter name ({} when it has none).
+
+    @relation(LLR-ANL-101, scope=function)"""
+    df = (topics or {}).get("parameter_defaults")
+    if df is None or "name" not in df.columns or "default" not in df.columns:
+        return {}
+    return {str(n): f32(float(d)) for n, d in zip(df["name"], df["default"])
+            if isinstance(d, numbers.Real) and math.isfinite(d)}
+
+
+def _ap_not_a_fault(pname: str, pval: float, fw: dict, values: dict, defaults: dict) -> bool:
+    """True when ArduPilot's own data says a value outside the documented
+    range is not a setting error (see the module text).
+
+    @relation(LLR-ANL-102, scope=function)"""
+    default = defaults.get(pname)
+    if default is not None and pval == default:
+        return True
+    if pval != 0 or not (fw.get("min") is not None and fw["min"] > 0):
+        return False
+    if fw.get("zero") or default is None:
+        return True
+    m = _AP_ACCEL_SCALE.match(pname)
+    return bool(m) and values.get(m.group(1) + "_ID") == 0
+
+
 def newer_than_tables(autopilot: str, vehicle: Optional[str], series) -> bool:
     """True when the log's firmware series is later than every shipped table
     of that autopilot (and vehicle, for ArduPilot): the nearest table then
@@ -243,7 +282,7 @@ class ParameterAnalyser(BaseAnalyser):
         return True     # works off params, which every format has
 
     def analyse(self, topics, params):
-        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, scope=function)"""
+        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, LLR-ANL-103, scope=function)"""
         if not params:
             return self._skip("No parameters found in log.")
 
@@ -261,6 +300,7 @@ class ParameterAnalyser(BaseAnalyser):
         # limits of an older release say nothing certain about a newer one
         firmware_limits = not newer_than_tables(autopilot, ap_kind, series)
         safe = load_safe_ranges().get(autopilot, {})
+        defaults = log_defaults(topics) if autopilot == "ardupilot" else {}
 
         # an unrecognised set checked against tables it shares no name with is not a clean 100 (PR-030)
         combo_names = {p for c in DANGEROUS_COMBOS if c["autopilot"] == autopilot for p, _, _ in c["when"]}
@@ -277,6 +317,11 @@ class ParameterAnalyser(BaseAnalyser):
             fw = table.get(pname, {})
             if fw.get("read_only"):
                 continue
+            if autopilot == "ardupilot":
+                if "default" not in fw and pname in defaults:
+                    fw = {**fw, "default": defaults[pname]}
+                if _ap_not_a_fault(pname, pval, fw, values, defaults):
+                    fw = {k: v for k, v in fw.items() if k not in ("min", "max")}
             if not firmware_limits:
                 fw = {k: v for k, v in fw.items() if k not in ("min", "max")}
             f = self._range_check(pname, pval, fw, safe.get(pname, {}), source)

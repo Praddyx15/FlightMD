@@ -233,7 +233,8 @@ UID: HLR-PRS-012
 STATUS: Active
 TITLE: Dataflash parameters and metadata
 STATEMENT: >>>
-The dataflash parsers shall return the numeric parameters the reader collected, and metadata holding: duration
+The dataflash parsers shall return the numeric parameters the reader collected, the firmware default of each
+parameter where the log records it (as the table `parameter_defaults`), and metadata holding: duration
 from the earliest and latest message time, the firmware banner and the vehicle type taken from it, the board
 name from the board identity banner, the frame name from the frame parameters or the "Frame:" banner, the UTC
 start time from the GPS week and millisecond of the first 3D fix, the arm count and the mode names used.

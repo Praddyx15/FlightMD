@@ -825,8 +825,8 @@ STATUS: Active
 TITLE: No analysable telemetry
 STATEMENT: >>>
 `run_analysis` raises `ValueError` "No analysable telemetry in this log (no IMU, GPS, battery or ESC data), so
-there is nothing to score." when every topic name starts with `vehicle_status` or `vehicle_land_detected`, or
-there is no topic. The check comes after the cache write, so such a parse is cached and refused again on a hit.
+there is nothing to score." when every topic name starts with `vehicle_status`, `vehicle_land_detected` or
+`parameter_defaults`, or there is no topic. The check comes after the cache write, so such a parse is cached and refused again on a hit.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>

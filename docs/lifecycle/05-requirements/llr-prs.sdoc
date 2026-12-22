@@ -876,6 +876,23 @@ RELATIONS:
   VALUE: HLR-PRS-014
 
 [REQUIREMENT]
+UID: LLR-PRS-091
+STATUS: Active
+TITLE: Dataflash parameter defaults
+STATEMENT: >>>
+`_parameter_defaults(topics, defaults)` adds the table `parameter_defaults` with one row per entry of
+`defaults` whose value is a finite number: `timestamp` 0, `name` and `default`. It adds nothing when `defaults`
+is `None` or holds no such entry. `ArduPilotBinParser.parse` passes the reader's `param_defaults`, which
+pymavlink fills from the `Default` field of PARM messages (ArduPilot 4.4 and later), or `None` when the reader
+has none.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-012
+
+[REQUIREMENT]
 UID: LLR-PRS-049
 STATUS: Active
 TITLE: Text dataflash reader

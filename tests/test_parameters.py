@@ -4,6 +4,7 @@ tables, dangerous combos, PX4 and ArduPilot.
 """
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from flightmd_core.analysers.parameters import ParameterAnalyser, load_tables, newer_than_tables, pick_table
@@ -11,10 +12,14 @@ from flightmd_core.models.findings import Severity, Category
 from flightmd_core.models.metadata import FlightMetadata
 
 
-def run(params: dict, metadata=None):
+def run(params: dict, metadata=None, defaults=None):
     a = ParameterAnalyser()
     a.metadata = metadata
-    return a.safe_analyse({}, params)
+    topics = {}
+    if defaults is not None:
+        topics["parameter_defaults"] = pd.DataFrame(
+            {"timestamp": 0, "name": list(defaults), "default": [float(v) for v in defaults.values()]})
+    return a.safe_analyse(topics, params)
 
 
 def px4(version):
@@ -335,3 +340,95 @@ def test_unrecognised_parameter_set_is_not_a_clean_100():
     result = run({"FOO_GAIN": 1.5, "BAR_RATE": 400.0, "BAZ_MODE": 2.0})
     assert result.skipped and not result.assessed
     assert "None of the 3 parameters" in result.skip_reason
+
+
+class TestArduPilotValuesThatAreNotFaults:
+    """ArduPilot's documented ranges leave out values the firmware itself
+    uses. Two public logs got 24 and 37 range findings, nearly all for a 0
+    that means "off" or for a stock value, with a change sheet to "fix" them."""
+
+    COPTER = {"FRAME_CLASS": 1.0, "ATC_RAT_RLL_P": 0.135}
+
+    def kinds(self, params, defaults=None, version="ArduCopter V4.6.3 (3fc7011a)"):
+        result = run({**self.COPTER, **params}, copter(version), defaults)
+        assert not result.skipped
+        return [(f.kind, f.params) for f in result.findings]
+
+    # covers: HLR-ANL-021, LLR-ANL-101, LLR-ANL-102, LLR-ANL-103
+    def test_value_at_the_default_the_log_records_is_not_flagged(self):
+        stock = {"PSC_VELZ_IMAX": 1000.0, "PSC_VELZ_I": 0.0, "ATC_RAT_RLL_NTF": 0.0, "FENCE_TOTAL": 0.0,
+                 "PSC_ACCZ_FLTT": 0.0}
+        assert self.kinds(stock, defaults=stock) == []
+        # 1000 against a documented 1 to 8 is a finding when it is not the firmware's own value
+        assert self.kinds({"PSC_VELZ_IMAX": 1000.0}, defaults={"PSC_VELZ_IMAX": 4.0}) == [
+            ("params.above_range", ["PSC_VELZ_IMAX"])]
+        assert self.kinds({"PSC_VELZ_IMAX": 1000.0}) == [("params.above_range", ["PSC_VELZ_IMAX"])]
+
+    # covers: HLR-ANL-021, LLR-ANL-102
+    def test_accel_scale_of_an_imu_that_is_not_fitted(self):
+        absent = {"INS4_ACCSCAL_X": 0.0, "INS4_ACCSCAL_Y": 0.0, "INS4_ACCSCAL_Z": 0.0, "INS4_ACC_ID": 0.0,
+                  "INS_ACC3SCAL_X": 0.0, "INS_ACC3_ID": 0.0}
+        defaults = {"INS4_ACCSCAL_X": 1.0, "INS4_ACCSCAL_Y": 1.0, "INS4_ACCSCAL_Z": 1.0, "INS4_ACC_ID": 0.0,
+                    "INS_ACC3SCAL_X": 1.0, "INS_ACC3_ID": 0.0}
+        assert self.kinds(absent, defaults=defaults) == []
+        # the same zero on an IMU that is there is an accelerometer that was never calibrated
+        fitted = {**absent, "INS4_ACC_ID": 3867682.0}
+        assert self.kinds(fitted, defaults=defaults) == [
+            ("params.below_range", ["INS4_ACCSCAL_X"]), ("params.below_range", ["INS4_ACCSCAL_Y"]),
+            ("params.below_range", ["INS4_ACCSCAL_Z"])]
+
+    # covers: HLR-ANL-021, HLR-ANL-025, LLR-ANL-100, LLR-ANL-102
+    def test_zero_the_metadata_gives_a_meaning(self):
+        """BRD_VSERVO_MIN: "0 to disable the check". MOT_BAT_VOLT_MAX: "0 = Disabled"."""
+        params = {"BRD_VSERVO_MIN": 0.0, "MOT_BAT_VOLT_MAX": 0.0}
+        assert table("ardupilot", (4, 6), "copter")["params"]["BRD_VSERVO_MIN"]["zero"] is True
+        assert self.kinds(params, defaults={"BRD_VSERVO_MIN": 4.5, "MOT_BAT_VOLT_MAX": 16.8}) == []
+        # a non-zero value below the range is still a finding
+        assert self.kinds({"BRD_VSERVO_MIN": 1.0}, defaults={"BRD_VSERVO_MIN": 0.0}) == [
+            ("params.below_range", ["BRD_VSERVO_MIN"])]
+
+    # covers: HLR-ANL-021, LLR-ANL-102
+    def test_zero_with_no_defaults_in_the_log_is_not_flagged(self):
+        """Logs before ArduPilot 4.4, and telemetry logs, record no defaults."""
+        assert self.kinds({"ATC_RAT_RLL_NTF": 0.0, "PSC_VELZ_I": 0.0, "FENCE_TOTAL": 0.0, "INS_HNTCH_FREQ": 0.0}) == []
+
+    # covers: HLR-ANL-021, HLR-ANL-023, LLR-ANL-102, LLR-ANL-103
+    def test_zero_that_is_neither_default_nor_documented_is_flagged(self):
+        result = run({**self.COPTER, "INS_HNTCH_FREQ": 0.0, "VISO_POS_M_NSE": 0.01}, copter("ArduCopter V4.6.3"),
+                     {"INS_HNTCH_FREQ": 80.0, "VISO_POS_M_NSE": 0.2})
+        by_param = {f.params[0]: f for f in result.findings}
+        assert sorted(by_param) == ["INS_HNTCH_FREQ", "VISO_POS_M_NSE"]
+        # the default the log records is the suggestion, not the edge of the range
+        assert by_param["INS_HNTCH_FREQ"].param_changes[0].suggested_value == 80.0
+        assert by_param["VISO_POS_M_NSE"].param_changes[0].suggested_value == 0.2
+
+    # covers: LLR-ANL-101
+    def test_log_defaults(self):
+        from flightmd_core.analysers.parameters import log_defaults
+        assert log_defaults({}) == {}
+        assert log_defaults({"parameter_defaults": pd.DataFrame({"timestamp": [0]})}) == {}
+        df = pd.DataFrame({"timestamp": [0, 0, 0], "name": ["A", "B", "C"], "default": [0.135, float("nan"), 3.0]})
+        assert log_defaults({"parameter_defaults": df}) == {"A": 0.135, "C": 3.0}
+
+
+# covers: LLR-ANL-100
+@pytest.mark.parametrize("doc, codes, expected", [
+    ("Minimum voltage on the servo rail to allow the aircraft to arm. 0 to disable the check.", [], True),
+    ("Recommend 4.2 * cell count, 0 = Disabled", [], True),
+    ("If 0, uses Q_PILOT_SPD_UP value.", [], True),
+    ("If set to 0 there is no limit on takeoff time.", [], True),
+    ("When this is zero the Q_TILT_RATE_UP value is used.", [], True),
+    ("Roll Target notch filter index", ["0", "1"], True),
+    ("Roll Target notch filter index", [], False),
+    ("Set to a postive value > 1.0 to enable.", [], False),
+    ("Do not set to 0 or the vehicle will not fly.", [], False),
+    ("This should never be set to zero.", [], False),
+])
+def test_zero_documented(doc, codes, expected):
+    import importlib.util
+    import os
+    path = os.path.join(os.path.dirname(__file__), "..", "scripts", "gen_param_tables.py")
+    spec = importlib.util.spec_from_file_location("gen_param_tables", path)
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    assert gen.zero_documented(doc, codes) is expected
