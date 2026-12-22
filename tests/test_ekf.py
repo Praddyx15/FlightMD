@@ -245,6 +245,35 @@ class TestEKFAnalyser:
         assert "inf" not in result.findings[0].technical_summary
         assert result.key_metrics["max_innovation_ratio"] == 3.0
 
+    # covers: HLR-DYN-014, LLR-DYN-041, LLR-DYN-047
+    def test_estimator_status_fields_that_are_not_ratios(self):
+        """Without the ratio topic the ratios come from estimator_status,
+        whose device ids, inclination and GPS check flags share the sensor
+        prefixes. A PX4 1.16 log got "Baro Device Id" and "Mag Inclination
+        Deg" innovation findings."""
+        df = make_healthy_estimator_status()
+        df["mag_test_ratio"] = 0.2
+        df["hgt_test_ratio"] = 0.1
+        df["baro_device_id"] = 4027937
+        df["mag_device_id"] = 797737
+        df["mag_inclination_deg"] = 41.2
+        df["mag_inclination_ref_deg"] = 43.6
+        df["mag_strength_gs"] = 1.4
+        df["gps_check_fail_flags"] = 4
+        result = run({"estimator_status": df})
+        assert result.findings == []
+        assert result.key_metrics["max_innovation_ratio"] == 0.2
+
+        df["mag_test_ratio"] = window(1000, 200, 350, 2.5, 0.2)
+        assert [f.title for f in run({"estimator_status": df}).findings] == [
+            "EKF Innovation Ratio Exceeded: Magnetometer"]
+
+    # covers: HLR-DYN-014, LLR-DYN-041, LLR-DYN-047
+    def test_ardupilot_gps_check_status_is_not_a_ratio(self):
+        df = ap_ratios()
+        df["gps_check_status"] = 7
+        assert run_ap(df).findings == []
+
     # covers: HLR-DYN-018, LLR-DYN-053
     def test_chart_lengths_match(self):
         n = 3000

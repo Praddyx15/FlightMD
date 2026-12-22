@@ -763,7 +763,8 @@ STATEMENT: >>>
 `EKFAnalyser.analyse` takes the armed rows of `estimator_status` (solution column `solution_status_flags`) and
 of `ekf_test_ratios` (solution column `solution_status`, else `flags`), ignoring a topic with no `timestamp`.
 The ratio table is `estimator_innovation_test_ratios` limited to armed time when that topic has a `timestamp`;
-else `estimator_status` when it has a column ending `_test_ratio`; else `ekf_test_ratios`. When each of the
+else `estimator_status` when it has a column ending `_test_ratio`; else `ekf_test_ratios`. `analyse` passes
+`_ratio_groups` the column pattern of the table chosen (LLR-DYN-047). When each of the
 three has fewer than 2 rows it returns `_skip("No EKF status samples <phase>.")`. Otherwise it returns an
 assessed result, also when none of the columns it checks is present or every checked value is NaN; the result
 is then 100.0 with no findings.
@@ -871,11 +872,13 @@ STATUS: Active
 TITLE: Ratio columns
 STATEMENT: >>>
 `_ratio_groups` takes every column of the ratio table whose name does not start with `timestamp` and matches
-`RATIO_COL`: a name starting with `gps`, `ev`, `rng`, `baro`, `aux`, `flow`, `heading`, `mag`, `gravity`,
-`drag`, `airspeed`, `beta` or `hagl` followed by lower-case letters, digits or underscores and an optional
-`[n]`, or a lower-case name ending `_test_ratio`. Columns that differ only in `[n]` are merged into one series
-by the element-wise larger value, ignoring NaN. A value that is not finite (PX4 writes inf where the innovation
-variance is zero) is read as NaN, and a series with no finite value is left out. Any other column is ignored.
+the pattern of its source. For `estimator_innovation_test_ratios` that is `INNOV_TOPIC_COL`: a name starting
+with `gps`, `ev`, `rng`, `baro`, `aux`, `flow`, `heading`, `mag`, `gravity`, `drag`, `airspeed`, `beta` or
+`hagl` followed by lower-case letters, digits or underscores and an optional `[n]`. For `estimator_status` and
+`ekf_test_ratios` it is `TEST_RATIO_COL`: a lower-case name ending `_test_ratio`, and nothing else. Columns that
+differ only in `[n]` are merged into one series by the element-wise larger value, ignoring NaN. A value that is
+not finite (PX4 writes inf where the innovation variance is zero) is read as NaN, and a series with no finite
+value is left out. Any other column is ignored.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

@@ -154,12 +154,15 @@ AP_TIMEOUTS = {
     3: ("Magnetometer", "mag"),
 }
 
-# estimator_innovation_test_ratios / *_test_ratio columns that are ratios;
-# anything else (timestamp, timestamp_sample, unknown fields) is ignored
-RATIO_COL = re.compile(
+# Columns that are ratios; anything else (timestamp, timestamp_sample,
+# unknown fields) is ignored. Every field of estimator_innovation_test_ratios
+# is a ratio and is named after its sensor. estimator_status and ArduPilot's
+# ekf_test_ratios carry much else under the same prefixes (baro_device_id,
+# mag_inclination_deg, gps_check_fail_flags), so there only *_test_ratio counts.
+INNOV_TOPIC_COL = re.compile(
     r"^(gps|ev|rng|baro|aux|flow|heading|mag|gravity|drag|airspeed|beta|hagl)[a-z0-9_]*(\[\d+\])?$"
-    r"|^[a-z]+_test_ratio$"
 )
+TEST_RATIO_COL = re.compile(r"^[a-z]+_test_ratio$")
 RATIO_LABELS = {
     "gps_hvel": "GPS Horizontal Velocity", "gps_vvel": "GPS Vertical Velocity",
     "gps_hpos": "GPS Horizontal Position", "gps_vpos": "GPS Vertical Position",
@@ -244,9 +247,11 @@ class EKFAnalyser(BaseAnalyser):
             ap = None
 
         ratio_df = topics.get("estimator_innovation_test_ratios")
+        ratio_cols = TEST_RATIO_COL
         if ratio_df is not None and "timestamp" in ratio_df.columns:
             ratio_df = ratio_df.sort_values("timestamp")
             ratio_df = ratio_df[phases.mask(ratio_df["timestamp"].to_numpy(float), "armed")]
+            ratio_cols = INNOV_TOPIC_COL
         elif est is not None and any(c.endswith("_test_ratio") for c in est.columns):
             ratio_df = est
         else:
@@ -302,7 +307,7 @@ class EKFAnalyser(BaseAnalyser):
 
         groups = {}
         if n_ratio > 1:
-            groups = self._ratio_groups(ratio_df)
+            groups = self._ratio_groups(ratio_df, ratio_cols)
             f, p = self._innov_ratios(groups, ratio_df["timestamp"].to_numpy(float))
             findings += f
             health_score -= min(p, 30.0)
@@ -519,7 +524,7 @@ class EKFAnalyser(BaseAnalyser):
             ))
         return findings, penalty
 
-    def _ratio_groups(self, ratio_df) -> dict[str, np.ndarray]:
+    def _ratio_groups(self, ratio_df, ratio_cols=INNOV_TOPIC_COL) -> dict[str, np.ndarray]:
         """Ratio columns grouped by field (gps_hpos[0] and [1] -> gps_hpos,
         worst of the two). A value that isn't finite is no data: PX4 writes
         inf where the innovation variance is zero, i.e. the sensor isn't fused.
@@ -527,7 +532,7 @@ class EKFAnalyser(BaseAnalyser):
         @relation(LLR-DYN-047, scope=function)"""
         groups: dict[str, np.ndarray] = {}
         for col in ratio_df.columns:
-            if col.startswith("timestamp") or not RATIO_COL.match(col):
+            if col.startswith("timestamp") or not ratio_cols.match(col):
                 continue
             base = col.split("[")[0]
             v = ratio_df[col].to_numpy(float)
