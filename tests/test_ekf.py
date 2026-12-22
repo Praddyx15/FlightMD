@@ -61,12 +61,36 @@ class TestEKFAnalyser:
 
     # covers: HLR-DYN-014, LLR-DYN-042
     def test_innovation_bit_map_matches_px4(self):
-        # PX4 innovation_fault_status: 3 = ver_pos, 4 = mag_x, 7 = yaw
-        expected = {3: "Vertical Position", 4: "Magnetometer X", 7: "Yaw", 0: "Horizontal Velocity"}
+        # estimator_status.msg: 0 = vel, 2 = ver_pos, 3 = mag_x, 6 = yaw
+        expected = {2: "Vertical Position", 3: "Magnetometer X", 6: "Yaw", 0: "Velocity"}
         for bit, label in expected.items():
             result = run({"estimator_status": make_flagged_estimator_status(flag_bit=bit)})
             titles = [f.title for f in result.findings]
             assert titles == [f"EKF Innovation Failure: {label}"], (bit, titles)
+
+    # covers: HLR-DYN-014, LLR-DYN-042, LLR-DYN-068
+    def test_innovation_bit_map_follows_the_px4_release(self):
+        """EKF2.cpp publishes (flags >> 1) | (flags & 1) from 1.12 to 1.15,
+        which is the layout of estimator_status.msg; 1.11 published the
+        filter's 13-bit word unshifted. Bit 3 on a 1.14 log was reported as
+        "Vertical Position" (it is magnetometer X) and bit 9 as "Synthetic
+        Sideslip" (it is height above ground)."""
+        from flightmd_core.models.metadata import FlightMetadata
+
+        def titles(bit, version):
+            a = EKFAnalyser()
+            a.metadata = FlightMetadata(duration_seconds=20.0, px4_version=version)
+            return [f.title for f in a.safe_analyse(
+                {"estimator_status": make_flagged_estimator_status(flag_bit=bit)}, PX4).findings]
+
+        for version in ("v1.10.1", "v1.12.3", "v1.13.3", "v1.14.3", "v1.15.4", None):
+            assert titles(3, version) == ["EKF Innovation Failure: Magnetometer X"], version
+            assert titles(9, version) == ["EKF Innovation Failure: Height Above Ground"], version
+            assert titles(1, version) == ["EKF Innovation Failure: Horizontal Position"], version
+            assert titles(12, version) == [], version
+        assert titles(3, "v1.11.3") == ["EKF Innovation Failure: Vertical Position"]
+        assert titles(9, "v1.11.3") == ["EKF Innovation Failure: Synthetic Sideslip"]
+        assert titles(12, "v1.11.3") == ["EKF Innovation Failure: Optical Flow Y"]
 
     # covers: HLR-DYN-014, HLR-DYN-019, LLR-DYN-042, LLR-DYN-052
     def test_mag_rejection_points_at_compass(self):
@@ -361,7 +385,7 @@ class TestArduPilotEKF:
 
     # covers: HLR-DYN-019, LLR-DYN-052
     def test_px4_gps_advice_names_the_delay_param(self):
-        df = make_flagged_estimator_status(flag_bit=2)
+        df = make_flagged_estimator_status(flag_bit=1)     # horizontal position
         [f] = EKFAnalyser().safe_analyse({"estimator_status": df}, PX4).findings
         assert f.params == ["EKF2_GPS_DELAY"]
         assert "EKF2_GPS_DELAY" in f.recommendation

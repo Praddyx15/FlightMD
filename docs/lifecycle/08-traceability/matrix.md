@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 193 | 5 | 0 |
-| LLR | 568 | 0 | 0 |
+| LLR | 569 | 0 | 0 |
 
 Active HLR: 193; named by a test: 171; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; tagged in code: 566. Problems found by the check: 0.
+Active LLR: 569; named by a test: 476; verified by review or analysis only: 93; tagged in code: 567. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; 
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
 | `05-requirements/llr-anl.sdoc` | 94 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 116 | 0 | 0 |
-| `05-requirements/llr-dyn.sdoc` | 67 | 0 | 0 |
+| `05-requirements/llr-dyn.sdoc` | 68 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
 | `05-requirements/llr-prs.sdoc` | 90 | 0 | 0 |
 | `05-requirements/llr-rpt.sdoc` | 66 | 0 | 0 |
@@ -261,7 +261,7 @@ Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; 
 | HLR-ANL-006 | Active | Score weights | SYS-011, SYS-018 | LLR-ANL-011 | tests/test_registry.py:67<br>tests/test_registry.py:83 |
 | HLR-ANL-007 | Active | Armed and in-air windows | SYS-007 | LLR-ANL-018, LLR-ANL-019, LLR-ANL-020, LLR-ANL-021, LLR-ANL-022, LLR-ANL-023, LLR-ANL-024 | tests/test_phases.py:20<br>tests/test_phases.py:26<br>tests/test_phases.py:31<br>tests/test_phases.py:36<br>tests/test_phases.py:43<br>tests/test_phases.py:48<br>tests/test_phases.py:53<br>tests/test_phases.py:63 |
 | HLR-ANL-008 | Active | Autopilot and frame type from the parameters | SYS-013 | LLR-ANL-025, LLR-ANL-026, LLR-ANL-027, LLR-ANL-028 | tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88<br>tests/test_phases.py:95 |
-| HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:236<br>tests/test_oscillation.py:204<br>tests/test_report_builder.py:134 |
+| HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:260<br>tests/test_oscillation.py:204<br>tests/test_report_builder.py:134 |
 | HLR-ANL-010 | Active | Chart series on findings | SYS-009, SYS-019 | LLR-ANL-014, LLR-ANL-017, LLR-ANL-040, LLR-ANL-053, LLR-ANL-063 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:178<br>tests/test_gps.py:187<br>tests/test_motors.py:138 |
 | HLR-ANL-011 | Active | Module health score and fixed rules | SYS-011, SYS-012, SYS-009 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
 | HLR-ANL-012 | Active | Headline numbers per check | SYS-030, SYS-008 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
@@ -323,13 +323,13 @@ Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; 
 | HLR-DYN-010 | Active | Accelerometer clipping | SYS-008 | LLR-DYN-022, LLR-DYN-030, LLR-DYN-031, LLR-DYN-032 | tests/test_vibration.py:67<br>tests/test_vibration.py:76<br>tests/test_vibration.py:84<br>tests/test_vibration.py:200<br>tests/test_vibration.py:231<br>tests/test_vibration.py:239<br>tests/test_vibration.py:253 |
 | HLR-DYN-011 | Active | IMU disagreement and sensor errors | SYS-008 | LLR-DYN-029, LLR-DYN-033 | tests/test_vibration.py:106<br>tests/test_vibration.py:213<br>tests/test_vibration.py:270 |
 | HLR-DYN-012 | Active | Vibration score and what the result carries | SYS-008, SYS-009 | LLR-DYN-028, LLR-DYN-034, LLR-DYN-035, LLR-DYN-037 | tests/test_vibration.py:46<br>tests/test_vibration.py:53<br>tests/test_vibration.py:95<br>tests/test_vibration.py:99<br>tests/test_vibration.py:192 |
-| HLR-DYN-013 | Active | EKF inputs, armed time and not assessed | SYS-007, SYS-008, SYS-010 | LLR-DYN-038, LLR-DYN-039, LLR-DYN-040, LLR-DYN-041 | tests/test_ekf.py:96<br>tests/test_ekf.py:103<br>tests/test_ekf.py:130<br>tests/test_ekf.py:134<br>tests/test_ekf.py:147<br>tests/test_ekf.py:279 |
-| HLR-DYN-014 | Active | Innovation rejections and test ratios | SYS-008 | LLR-DYN-041, LLR-DYN-042, LLR-DYN-047, LLR-DYN-048, LLR-DYN-049 | tests/test_ekf.py:49<br>tests/test_ekf.py:55<br>tests/test_ekf.py:62<br>tests/test_ekf.py:71<br>tests/test_ekf.py:130<br>tests/test_ekf.py:147<br>tests/test_ekf.py:167<br>tests/test_ekf.py:185<br>tests/test_ekf.py:198<br>tests/test_ekf.py:279<br>tests/test_ekf.py:289<br>tests/test_ekf.py:298<br>tests/test_ekf.py:306<br>tests/test_ekf.py:352 |
-| HLR-DYN-015 | Active | Solution validity, GPS glitch and accelerometer error | SYS-008 | LLR-DYN-043, LLR-DYN-044 | tests/test_ekf.py:76<br>tests/test_ekf.py:85<br>tests/test_ekf.py:111<br>tests/test_ekf.py:310<br>tests/test_ekf.py:316<br>tests/test_ekf.py:338<br>tests/test_ekf.py:346 |
-| HLR-DYN-016 | Active | ArduPilot filter faults and measurement timeouts | SYS-008 | LLR-DYN-045, LLR-DYN-046 | tests/test_ekf.py:321<br>tests/test_ekf.py:327<br>tests/test_ekf.py:334 |
-| HLR-DYN-017 | Active | Wind estimate jumps | SYS-008 | LLR-DYN-050 | tests/test_ekf.py:123 |
-| HLR-DYN-018 | Active | EKF score and what the result carries | SYS-008, SYS-009 | LLR-DYN-051, LLR-DYN-053, LLR-DYN-054 | tests/test_ekf.py:42<br>tests/test_ekf.py:141<br>tests/test_ekf.py:224<br>tests/test_ekf.py:236 |
-| HLR-DYN-019 | Active | EKF advice by sensor and autopilot | SYS-013 | LLR-DYN-052 | tests/test_ekf.py:71<br>tests/test_ekf.py:362 |
+| HLR-DYN-013 | Active | EKF inputs, armed time and not assessed | SYS-007, SYS-008, SYS-010 | LLR-DYN-038, LLR-DYN-039, LLR-DYN-040, LLR-DYN-041 | tests/test_ekf.py:120<br>tests/test_ekf.py:127<br>tests/test_ekf.py:154<br>tests/test_ekf.py:158<br>tests/test_ekf.py:171<br>tests/test_ekf.py:303 |
+| HLR-DYN-014 | Active | Innovation rejections and test ratios | SYS-008 | LLR-DYN-041, LLR-DYN-042, LLR-DYN-047, LLR-DYN-048, LLR-DYN-049, LLR-DYN-068 | tests/test_ekf.py:49<br>tests/test_ekf.py:55<br>tests/test_ekf.py:62<br>tests/test_ekf.py:71<br>tests/test_ekf.py:95<br>tests/test_ekf.py:154<br>tests/test_ekf.py:171<br>tests/test_ekf.py:191<br>tests/test_ekf.py:209<br>tests/test_ekf.py:222<br>tests/test_ekf.py:303<br>tests/test_ekf.py:313<br>tests/test_ekf.py:322<br>tests/test_ekf.py:330<br>tests/test_ekf.py:376 |
+| HLR-DYN-015 | Active | Solution validity, GPS glitch and accelerometer error | SYS-008 | LLR-DYN-043, LLR-DYN-044 | tests/test_ekf.py:100<br>tests/test_ekf.py:109<br>tests/test_ekf.py:135<br>tests/test_ekf.py:334<br>tests/test_ekf.py:340<br>tests/test_ekf.py:362<br>tests/test_ekf.py:370 |
+| HLR-DYN-016 | Active | ArduPilot filter faults and measurement timeouts | SYS-008 | LLR-DYN-045, LLR-DYN-046 | tests/test_ekf.py:345<br>tests/test_ekf.py:351<br>tests/test_ekf.py:358 |
+| HLR-DYN-017 | Active | Wind estimate jumps | SYS-008 | LLR-DYN-050 | tests/test_ekf.py:147 |
+| HLR-DYN-018 | Active | EKF score and what the result carries | SYS-008, SYS-009 | LLR-DYN-051, LLR-DYN-053, LLR-DYN-054 | tests/test_ekf.py:42<br>tests/test_ekf.py:165<br>tests/test_ekf.py:248<br>tests/test_ekf.py:260 |
+| HLR-DYN-019 | Active | EKF advice by sensor and autopilot | SYS-013 | LLR-DYN-052 | tests/test_ekf.py:95<br>tests/test_ekf.py:386 |
 | HLR-DYN-020 | Active | Ascent profile scope and not assessed | SYS-008, SYS-010 | LLR-DYN-055, LLR-DYN-056, LLR-DYN-057, LLR-DYN-058, LLR-DYN-066, LLR-DYN-067 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:78<br>tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:257<br>tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:307<br>tests/test_ascent_profile.py:315<br>tests/test_ascent_profile.py:322 |
 | HLR-DYN-021 | Active | Apogee and boost | SYS-008, SYS-009 | LLR-DYN-058, LLR-DYN-059, LLR-DYN-060, LLR-DYN-061 | tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:143<br>tests/test_ascent_profile.py:151<br>tests/test_ascent_profile.py:158<br>tests/test_ascent_profile.py:340<br>tests/test_ascent_profile.py:352<br>tests/test_ascent_profile.py:365 |
 | HLR-DYN-022 | Active | Parachute deployment | SYS-008 | LLR-DYN-062, LLR-DYN-063, LLR-DYN-064, LLR-DYN-065 | tests/test_ascent_profile.py:192<br>tests/test_ascent_profile.py:203<br>tests/test_ascent_profile.py:220<br>tests/test_ascent_profile.py:235<br>tests/test_ascent_profile.py:271 |
@@ -703,23 +703,23 @@ Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; 
 | LLR-DYN-035 | Active | HLR-DYN-012 | flightmd_core/analysers/vibration.py:112 | inspection |
 | LLR-DYN-036 | Active | HLR-DYN-009 | flightmd_core/analysers/vibration.py:257 | tests/test_vibration.py:115 |
 | LLR-DYN-037 | Active | HLR-DYN-012 | flightmd_core/analysers/vibration.py:112 | tests/test_vibration.py:99 |
-| LLR-DYN-038 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:189 | tests/test_ekf.py:130<br>tests/test_ekf.py:134 |
-| LLR-DYN-039 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:166 | tests/test_ekf.py:96<br>tests/test_ekf.py:103 |
-| LLR-DYN-040 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:181 | inspection |
-| LLR-DYN-041 | Active | HLR-DYN-013, HLR-DYN-014 | flightmd_core/analysers/ekf.py:197 | tests/test_ekf.py:130<br>tests/test_ekf.py:147<br>tests/test_ekf.py:279 |
-| LLR-DYN-042 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:320 | tests/test_ekf.py:49<br>tests/test_ekf.py:55<br>tests/test_ekf.py:62<br>tests/test_ekf.py:71 |
-| LLR-DYN-043 | Active | HLR-DYN-015 | flightmd_core/analysers/ekf.py:351 | tests/test_ekf.py:76<br>tests/test_ekf.py:85 |
-| LLR-DYN-044 | Active | HLR-DYN-015 | flightmd_core/analysers/ekf.py:351 | tests/test_ekf.py:111<br>tests/test_ekf.py:310<br>tests/test_ekf.py:316<br>tests/test_ekf.py:338<br>tests/test_ekf.py:346 |
-| LLR-DYN-045 | Active | HLR-DYN-016 | flightmd_core/analysers/ekf.py:421 | tests/test_ekf.py:321 |
-| LLR-DYN-046 | Active | HLR-DYN-016 | flightmd_core/analysers/ekf.py:454 | tests/test_ekf.py:327<br>tests/test_ekf.py:334 |
-| LLR-DYN-047 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:494 | tests/test_ekf.py:167<br>tests/test_ekf.py:185<br>tests/test_ekf.py:198 |
-| LLR-DYN-048 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:39 | tests/test_ekf.py:289 |
-| LLR-DYN-049 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:545 | tests/test_ekf.py:298<br>tests/test_ekf.py:306<br>tests/test_ekf.py:352 |
-| LLR-DYN-050 | Active | HLR-DYN-017 | flightmd_core/analysers/ekf.py:576 | tests/test_ekf.py:123 |
-| LLR-DYN-051 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:197 | tests/test_ekf.py:42<br>tests/test_ekf.py:141 |
-| LLR-DYN-052 | Active | HLR-DYN-019 | flightmd_core/analysers/ekf.py:314 | tests/test_ekf.py:71<br>tests/test_ekf.py:362 |
-| LLR-DYN-053 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:197 | tests/test_ekf.py:224 |
-| LLR-DYN-054 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:320 | tests/test_ekf.py:236 |
+| LLR-DYN-038 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:222 | tests/test_ekf.py:154<br>tests/test_ekf.py:158 |
+| LLR-DYN-039 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:199 | tests/test_ekf.py:120<br>tests/test_ekf.py:127 |
+| LLR-DYN-040 | Active | HLR-DYN-013 | flightmd_core/analysers/ekf.py:214 | inspection |
+| LLR-DYN-041 | Active | HLR-DYN-013, HLR-DYN-014 | flightmd_core/analysers/ekf.py:230 | tests/test_ekf.py:154<br>tests/test_ekf.py:171<br>tests/test_ekf.py:303 |
+| LLR-DYN-042 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:353 | tests/test_ekf.py:49<br>tests/test_ekf.py:55<br>tests/test_ekf.py:62<br>tests/test_ekf.py:71<br>tests/test_ekf.py:95 |
+| LLR-DYN-043 | Active | HLR-DYN-015 | flightmd_core/analysers/ekf.py:384 | tests/test_ekf.py:100<br>tests/test_ekf.py:109 |
+| LLR-DYN-044 | Active | HLR-DYN-015 | flightmd_core/analysers/ekf.py:384 | tests/test_ekf.py:135<br>tests/test_ekf.py:334<br>tests/test_ekf.py:340<br>tests/test_ekf.py:362<br>tests/test_ekf.py:370 |
+| LLR-DYN-045 | Active | HLR-DYN-016 | flightmd_core/analysers/ekf.py:454 | tests/test_ekf.py:345 |
+| LLR-DYN-046 | Active | HLR-DYN-016 | flightmd_core/analysers/ekf.py:487 | tests/test_ekf.py:351<br>tests/test_ekf.py:358 |
+| LLR-DYN-047 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:527 | tests/test_ekf.py:191<br>tests/test_ekf.py:209<br>tests/test_ekf.py:222 |
+| LLR-DYN-048 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:45 | tests/test_ekf.py:313 |
+| LLR-DYN-049 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:578 | tests/test_ekf.py:322<br>tests/test_ekf.py:330<br>tests/test_ekf.py:376 |
+| LLR-DYN-050 | Active | HLR-DYN-017 | flightmd_core/analysers/ekf.py:609 | tests/test_ekf.py:147 |
+| LLR-DYN-051 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:230 | tests/test_ekf.py:42<br>tests/test_ekf.py:165 |
+| LLR-DYN-052 | Active | HLR-DYN-019 | flightmd_core/analysers/ekf.py:347 | tests/test_ekf.py:95<br>tests/test_ekf.py:386 |
+| LLR-DYN-053 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:230 | tests/test_ekf.py:248 |
+| LLR-DYN-054 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:353 | tests/test_ekf.py:260 |
 | LLR-DYN-055 | Active | HLR-DYN-020, HLR-DYN-023 | flightmd_core/analysers/ascent_profile.py:125 | inspection |
 | LLR-DYN-056 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:257 |
 | LLR-DYN-057 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:231 | tests/test_ascent_profile.py:78 |
@@ -733,6 +733,7 @@ Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; 
 | LLR-DYN-065 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:465 | tests/test_ascent_profile.py:192<br>tests/test_ascent_profile.py:271 |
 | LLR-DYN-066 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:104 | tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:307<br>tests/test_ascent_profile.py:315<br>tests/test_ascent_profile.py:322 |
 | LLR-DYN-067 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:315 |
+| LLR-DYN-068 | Active | HLR-DYN-014 | flightmd_core/analysers/ekf.py:102 | tests/test_ekf.py:71 |
 | LLR-INT-001 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:148 | tests/test_format_detector.py:26<br>tests/test_format_detector.py:31<br>tests/test_format_detector.py:36 |
 | LLR-INT-002 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:119 | tests/test_format_detector.py:42<br>tests/test_format_detector.py:47 |
 | LLR-INT-003 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:148 | tests/test_format_detector.py:181 |

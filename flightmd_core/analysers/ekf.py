@@ -18,11 +18,17 @@ measurement rejected; PX4's estimator_status and MAVLink ESTIMATOR_STATUS
 carry it as is. ArduPilot logs the square root (SV, SP...), and the parser
 squares it, so Mission Planner's 0.8 "warning" is 0.64 here.
 
-Bit maps follow PX4 ekf2 (estimator_status.msg, common.h), v1.12-v1.15:
+Bit maps follow PX4 ekf2 (estimator_status.msg, EKF2.cpp, common.h):
 
-innovation_check_flags (innovation_fault_status, set = rejected)
-  0 hor_vel  1 ver_vel  2 hor_pos  3 ver_pos  4-6 mag x/y/z  7 yaw
-  8 airspeed  9 sideslip  10 hagl  11-12 optflow x/y
+innovation_check_flags (set = rejected), as estimator_status.msg documents it
+  0 vel  1 hor_pos  2 ver_pos  3-5 mag x/y/z  6 yaw
+  7 airspeed  8 sideslip  9 hagl  10-11 optflow x/y
+The filter's own word (innovation_fault_status) grew a second velocity bit
+in 1.11 and has one bit more: 0 hor_vel 1 ver_vel 2 hor_pos ... 12 optflow y.
+PX4 1.11 published that word as it was. From 1.12 to 1.15 EKF2.cpp folds the
+two velocity bits into bit 0 and shifts the rest down by one,
+(flags >> 1) | (flags & 1), so those releases match the message file again.
+The field is gone from 1.16.
 
 solution_status_flags (ekf_solution_status, = MAVLink ESTIMATOR_STATUS_FLAGS)
   0 attitude  1 vel_horiz  2 vel_vert  3 pos_horiz_rel  4 pos_horiz_abs
@@ -47,14 +53,30 @@ from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import (
     confidence, downsample, find_col, find_runs, run_seconds, when,
 )
+from flightmd_core.analysers.parameters import firmware_series
 from flightmd_core.analysers.phases import flight_phases
 from flightmd_core.analysers.vehicle import vehicle_from_params
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
 
-# bit -> (label, sensor group)
+# bit -> (label, sensor group); the layout of estimator_status.msg
 INNOV_FLAGS = {
+    0:  ("Velocity", "gps"),
+    1:  ("Horizontal Position", "gps"),
+    2:  ("Vertical Position", "height"),
+    3:  ("Magnetometer X", "mag"),
+    4:  ("Magnetometer Y", "mag"),
+    5:  ("Magnetometer Z", "mag"),
+    6:  ("Yaw", "mag"),
+    7:  ("Airspeed", "airspeed"),
+    8:  ("Synthetic Sideslip", "airspeed"),
+    9:  ("Height Above Ground", "range"),
+    10: ("Optical Flow X", "flow"),
+    11: ("Optical Flow Y", "flow"),
+}
+# PX4 1.11 only: the filter's 13-bit word, not shifted
+INNOV_FLAGS_1_11 = {
     0:  ("Horizontal Velocity", "gps"),
     1:  ("Vertical Velocity", "gps"),
     2:  ("Horizontal Position", "gps"),
@@ -69,6 +91,17 @@ INNOV_FLAGS = {
     11: ("Optical Flow X", "flow"),
     12: ("Optical Flow Y", "flow"),
 }
+
+
+
+def innov_flag_map(metadata) -> dict:
+    """The innovation_check_flags layout of the log's PX4 release: the
+    unshifted 13-bit one for 1.11, the message file's for every other
+    release and when the release isn't known.
+
+    @relation(LLR-DYN-068, scope=function)"""
+    return INNOV_FLAGS_1_11 if firmware_series(metadata, "px4") == (1, 11) else INNOV_FLAGS
+
 
 SENSOR_ADVICE = {
     "gps": "Check the GPS: antenna placement and interference from other electronics.",
@@ -319,7 +352,7 @@ class EKFAnalyser(BaseAnalyser):
     def _innov_flags(self, flags, ts):
         """@relation(LLR-DYN-042, LLR-DYN-054, scope=function)"""
         findings, penalty = [], 0.0
-        for bit, (label, group) in INNOV_FLAGS.items():
+        for bit, (label, group) in innov_flag_map(self.metadata).items():
             on = (flags & (1 << bit)) != 0
             if not on.any():
                 continue

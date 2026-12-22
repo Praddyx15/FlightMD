@@ -277,10 +277,11 @@ UID: HLR-DYN-014
 STATUS: Active
 TITLE: Innovation rejections and test ratios
 STATEMENT: >>>
-The EKF check shall report each innovation check the estimator failed (PX4 `innovation_check_flags` bits 0 to
-12) and each innovation test ratio above 1.0, as a warning when the longest run lasts 0.5 s or more and as info
-otherwise. It shall report as a warning a test ratio that never exceeds 1.0 and stays above 0.64 for 2.0 s or
-more. All ratios are read on one scale on which 1.0 means the measurement was rejected.
+The EKF check shall report each innovation check the estimator failed (PX4 `innovation_check_flags`, read with
+the bit layout of the log's PX4 release) and each innovation test ratio above 1.0, as a warning when the longest
+run lasts 0.5 s or more and as info otherwise. It shall report as a warning a test ratio that never exceeds 1.0
+and stays above 0.64 for 2.0 s or more. All ratios are read on one scale on which 1.0 means the measurement was
+rejected.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

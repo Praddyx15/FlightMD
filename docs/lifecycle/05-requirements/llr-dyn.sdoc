@@ -785,13 +785,11 @@ UID: LLR-DYN-042
 STATUS: Active
 TITLE: Innovation check flags
 STATEMENT: >>>
-For each bit 0 to 12 of `innovation_check_flags` set in any armed sample `_innov_flags` adds one finding of
-`kind` `ekf.innovation_rejected` titled "EKF Innovation Failure: <label>" (0 Horizontal Velocity, 1 Vertical
-Velocity, 2 Horizontal Position, 3 Vertical Position, 4 to 6 Magnetometer X/Y/Z, 7 Yaw, 8 Airspeed, 9 Synthetic
-Sideslip, 10 Height Above Ground, 11 and 12 Optical Flow X/Y). It is a warning with penalty 15 when the longest
-run of set samples lasts `SUSTAINED_FAILURE_S` = 0.5 s or more, else info with penalty 5. A run lasts from its
-first sample to the next sample after it. The time window runs from the start of the first run to the end of the
-last.
+For each bit of the layout `innov_flag_map` returns (LLR-DYN-068) that is set in `innovation_check_flags` in any
+armed sample `_innov_flags` adds one finding of `kind` `ekf.innovation_rejected` titled "EKF Innovation Failure:
+<label>". It is a warning with penalty 15 when the longest run of set samples lasts `SUSTAINED_FAILURE_S` = 0.5
+s or more, else info with penalty 5. A run lasts from its first sample to the next sample after it. The time
+window runs from the start of the first run to the end of the last. A set bit outside the layout adds nothing.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1243,5 +1241,33 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-DYN-020
+
+[REQUIREMENT]
+UID: LLR-DYN-068
+STATUS: Active
+TITLE: Innovation flag layout by PX4 release
+STATEMENT: >>>
+`innov_flag_map(metadata)` returns `INNOV_FLAGS_1_11` when `firmware_series(metadata, "px4")` (LLR-ANL-073) is
+(1, 11): bits 0 Horizontal Velocity, 1 Vertical Velocity, 2 Horizontal Position, 3 Vertical Position, 4 to 6
+Magnetometer X/Y/Z, 7 Yaw, 8 Airspeed, 9 Synthetic Sideslip, 10 Height Above Ground, 11 and 12 Optical Flow X/Y.
+For every other release, and when the release is not known, it returns `INNOV_FLAGS`: bits 0 Velocity, 1
+Horizontal Position, 2 Vertical Position, 3 to 5 Magnetometer X/Y/Z, 6 Yaw, 7 Airspeed, 8 Synthetic Sideslip, 9
+Height Above Ground, 10 and 11 Optical Flow X/Y. The sensor groups are gps for velocity and horizontal position,
+height for vertical position, mag for magnetometer and yaw, airspeed for airspeed and sideslip, range for height
+above ground and flow for optical flow.
+<<<
+RATIONALE: >>>
+The layouts are those of the PX4 sources: `msg/estimator_status.msg` documents the 12-bit one; up to 1.10 the
+filter's word (`innovation_fault_status` in the ECL `common.h`) had that layout and was published as it was;
+1.11 split velocity into two bits and published the 13-bit word unshifted (`ekf2_main.cpp`); 1.12.0 to 1.15.4
+publish `(flags >> 1) | (flags & 0x1)` (`EKF2.cpp`), which is the 12-bit layout again; 1.16 has no such field.
+Checked at tags v1.10.2, v1.11.0, v1.11.3, v1.12.0, v1.12.3, v1.13.0, v1.13.3, v1.14.0, v1.14.4, v1.15.0,
+v1.15.4 and v1.16.0 on 2026-12-22. Issue 1 used the 13-bit layout for every release (PR-052).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-014
 
 [[/SECTION]]
