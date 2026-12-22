@@ -485,3 +485,20 @@ def test_progress_reported_through_the_index_and_the_read(monkeypatch, tmp_bin_p
     assert seen[0] == pytest.approx(0.2)
     assert seen[-1] == pytest.approx(0.6)
     assert all(0 <= f <= 1 for f in seen)
+
+
+# covers: HLR-PRS-011, LLR-PRS-031
+def test_quadplane_status_says_hover_or_forward_flight():
+    """Q modes fly on the lift motors, every other mode on the wing; the motor
+    check needs to know which (a stopped lift motor in FBWA is not a dropout)."""
+    from flightmd_core.services.ardupilot_parser import _vehicle_status
+
+    arm = [(1_000_000, True)]
+    modes = [(2_000_000, "QLOITER"), (5_000_000, "FBWA"), (9_000_000, "AUTO"), (12_000_000, "QRTL")]
+    status, _ = _vehicle_status(arm, modes, "Plane", 0, quadplane=True)
+    assert np.isnan(status["vehicle_type"].iloc[0])
+    assert status["vehicle_type"].tolist()[2:] == [1.0, 2.0, 2.0, 1.0]
+
+    plain, _ = _vehicle_status(arm, modes, "Plane", 0)
+    assert "vehicle_type" not in plain.columns
+    assert plain["arming_state"].tolist() == status["arming_state"].tolist()

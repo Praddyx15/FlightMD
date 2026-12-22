@@ -342,7 +342,9 @@ The motor check shall need the topic `esc_status` with a `timestamp` column and 
 that reports a non-zero value, shall ignore ESC slots at or beyond `esc_count` and slots that never report
 anything but zero, shall treat a missing sample as no data and never as a stopped motor, and shall return a
 skipped result when there are no timestamps or no RPM telemetry. Balance and dropout rules shall apply to in-air
-samples; when the phases are not known, in-air shall mean more than half of the motors above 500 RPM.
+samples; when the phases are not known, in-air shall mean more than half of the motors above 500 RPM. On a VTOL
+they shall apply to hover only, as `vehicle_status` gives it, and to the motors that spin in hover; a VTOL log
+that does not say when it hovered is not assessed for them.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

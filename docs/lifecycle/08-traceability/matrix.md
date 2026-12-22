@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 193 | 5 | 0 |
-| LLR | 570 | 0 | 0 |
+| LLR | 572 | 0 | 0 |
 
 Active HLR: 193; named by a test: 171; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; tagged in code: 568. Problems found by the check: 0.
+Active LLR: 572; named by a test: 479; verified by review or analysis only: 93; tagged in code: 570. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; 
 | `05-requirements/hlr-prs.sdoc` | 30 | 0 | 0 |
 | `05-requirements/hlr-rpt.sdoc` | 29 | 2 | 0 |
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
-| `05-requirements/llr-anl.sdoc` | 95 | 0 | 0 |
+| `05-requirements/llr-anl.sdoc` | 97 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 116 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 68 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
@@ -269,8 +269,8 @@ Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; 
 | HLR-ANL-014 | Active | GPS findings | SYS-008, SYS-009 | LLR-ANL-031, LLR-ANL-032, LLR-ANL-033, LLR-ANL-034, LLR-ANL-035, LLR-ANL-036, LLR-ANL-037, LLR-ANL-038, LLR-ANL-041 | tests/test_gps.py:48<br>tests/test_gps.py:55<br>tests/test_gps.py:65<br>tests/test_gps.py:94<br>tests/test_gps.py:101<br>tests/test_gps.py:106<br>tests/test_gps.py:113<br>tests/test_gps.py:120<br>tests/test_gps.py:125<br>tests/test_gps.py:132<br>tests/test_gps.py:142<br>tests/test_gps.py:147<br>tests/test_gps.py:155<br>tests/test_gps.py:163<br>tests/test_gps.py:171 |
 | HLR-ANL-015 | Active | Battery check inputs | SYS-008, SYS-010 | LLR-ANL-043, LLR-ANL-044, LLR-ANL-045, LLR-ANL-046, LLR-ANL-054, LLR-ANL-095 | tests/test_battery.py:117<br>tests/test_battery.py:132<br>tests/test_battery.py:143<br>tests/test_battery.py:185<br>tests/test_battery.py:211<br>tests/test_battery.py:220<br>tests/test_battery.py:233<br>tests/test_battery.py:241<br>tests/test_battery.py:267 |
 | HLR-ANL-016 | Active | Battery findings | SYS-008, SYS-009 | LLR-ANL-047, LLR-ANL-048, LLR-ANL-049, LLR-ANL-050, LLR-ANL-051, LLR-ANL-052 | tests/test_battery.py:63<br>tests/test_battery.py:71<br>tests/test_battery.py:81<br>tests/test_battery.py:87<br>tests/test_battery.py:95<br>tests/test_battery.py:101<br>tests/test_battery.py:106<br>tests/test_battery.py:112<br>tests/test_battery.py:132<br>tests/test_battery.py:179<br>tests/test_battery.py:241<br>tests/test_battery.py:253 |
-| HLR-ANL-017 | Active | Motor check inputs | SYS-008, SYS-007, SYS-010 | LLR-ANL-055, LLR-ANL-056, LLR-ANL-057, LLR-ANL-058, LLR-ANL-062, LLR-ANL-064 | tests/test_motors.py:36<br>tests/test_motors.py:43<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:100<br>tests/test_motors.py:108<br>tests/test_motors.py:126<br>tests/test_motors.py:131<br>tests/test_motors.py:147<br>tests/test_motors.py:153<br>tests/test_motors.py:160 |
-| HLR-ANL-018 | Active | Motor findings | SYS-008, SYS-009 | LLR-ANL-058, LLR-ANL-059, LLR-ANL-060, LLR-ANL-061, LLR-ANL-062 | tests/test_motors.py:36<br>tests/test_motors.py:53<br>tests/test_motors.py:64<br>tests/test_motors.py:72<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:116 |
+| HLR-ANL-017 | Active | Motor check inputs | SYS-008, SYS-007, SYS-010 | LLR-ANL-055, LLR-ANL-056, LLR-ANL-057, LLR-ANL-058, LLR-ANL-062, LLR-ANL-064, LLR-ANL-096, LLR-ANL-097 | tests/test_motors.py:36<br>tests/test_motors.py:43<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:100<br>tests/test_motors.py:108<br>tests/test_motors.py:126<br>tests/test_motors.py:131<br>tests/test_motors.py:147<br>tests/test_motors.py:153<br>tests/test_motors.py:160<br>tests/test_motors.py:191<br>tests/test_motors.py:211<br>tests/test_motors.py:228 |
+| HLR-ANL-018 | Active | Motor findings | SYS-008, SYS-009 | LLR-ANL-058, LLR-ANL-059, LLR-ANL-060, LLR-ANL-061, LLR-ANL-062, LLR-ANL-097 | tests/test_motors.py:36<br>tests/test_motors.py:53<br>tests/test_motors.py:64<br>tests/test_motors.py:72<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:116<br>tests/test_motors.py:191<br>tests/test_motors.py:200 |
 | HLR-ANL-019 | Active | Board power check | SYS-008, SYS-007, SYS-010 | LLR-ANL-065, LLR-ANL-066, LLR-ANL-067, LLR-ANL-068, LLR-ANL-069 | tests/test_power.py:23<br>tests/test_power.py:31<br>tests/test_power.py:41<br>tests/test_power.py:57<br>tests/test_power.py:63<br>tests/test_power.py:71<br>tests/test_power.py:76 |
 | HLR-ANL-020 | Active | Parameter table chosen from the firmware in the log | SYS-014, SYS-010 | LLR-ANL-073, LLR-ANL-074, LLR-ANL-075, LLR-ANL-076, LLR-ANL-077, LLR-ANL-087 | tests/test_parameters.py:66<br>tests/test_parameters.py:75<br>tests/test_parameters.py:86<br>tests/test_parameters.py:173<br>tests/test_parameters.py:183<br>tests/test_parameters.py:193<br>tests/test_parameters.py:252<br>tests/test_parameters.py:258<br>tests/test_parameters.py:298 |
 | HLR-ANL-021 | Active | Parameter range findings | SYS-014, SYS-009, SYS-013 | LLR-ANL-078, LLR-ANL-079, LLR-ANL-080, LLR-ANL-082 | tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:91<br>tests/test_parameters.py:98<br>tests/test_parameters.py:104<br>tests/test_parameters.py:137<br>tests/test_parameters.py:146<br>tests/test_parameters.py:153<br>tests/test_parameters.py:183<br>tests/test_parameters.py:271<br>tests/test_parameters.py:275<br>tests/test_parameters.py:286 |
@@ -372,7 +372,7 @@ Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; 
 | HLR-PRS-008 | Active | ULog parameters and metadata | SYS-004 | LLR-PRS-009, LLR-PRS-010, LLR-PRS-011, LLR-PRS-012, LLR-PRS-013, LLR-PRS-015, LLR-PRS-016, LLR-PRS-017, LLR-PRS-018 | tests/test_ulog_parser.py:108<br>tests/test_ulog_parser.py:114<br>tests/test_ulog_parser.py:120<br>tests/test_ulog_parser.py:129<br>tests/test_ulog_parser.py:138<br>tests/test_ulog_parser.py:162<br>tests/test_ulog_parser.py:188<br>tests/test_ulog_parser.py:236<br>tests/test_ulog_parser.py:242<br>tests/test_ulog_parser.py:256<br>tests/test_ulog_parser.py:263<br>tests/test_ulog_parser.py:276<br>tests/test_ulog_parser.py:283 |
 | HLR-PRS-009 | Active | ULog parse warnings | SYS-005 | LLR-PRS-014 | tests/test_ulog_parser.py:193 |
 | HLR-PRS-010 | Active | Dataflash messages to topics | SYS-001, SYS-004 | LLR-PRS-019, LLR-PRS-020, LLR-PRS-022, LLR-PRS-023, LLR-PRS-024, LLR-PRS-035, LLR-PRS-037, LLR-PRS-038, LLR-PRS-039, LLR-PRS-040, LLR-PRS-042, LLR-PRS-043, LLR-PRS-045, LLR-PRS-046, LLR-PRS-049 | tests/test_ardupilot_parser.py:52<br>tests/test_ardupilot_parser.py:89<br>tests/test_ardupilot_parser.py:101<br>tests/test_ardupilot_parser.py:119<br>tests/test_ardupilot_parser.py:137<br>tests/test_ardupilot_parser.py:167<br>tests/test_ardupilot_parser.py:195<br>tests/test_ardupilot_parser.py:215<br>tests/test_ardupilot_parser.py:230<br>tests/test_ardupilot_parser.py:241<br>tests/test_ardupilot_parser.py:305<br>tests/test_ardupilot_parser.py:339<br>tests/test_ardupilot_parser.py:358<br>tests/test_ardupilot_parser.py:396<br>tests/test_ardupilot_parser.py:409<br>tests/test_ardupilot_parser.py:424<br>tests/test_ardupilot_parser.py:433<br>tests/test_ardupilot_text_parser.py:36<br>tests/test_ardupilot_text_parser.py:85 |
-| HLR-PRS-011 | Active | Dataflash arming, mode and landed state | SYS-004 | LLR-PRS-027, LLR-PRS-030, LLR-PRS-031, LLR-PRS-032, LLR-PRS-033 | tests/test_ardupilot_parser.py:255<br>tests/test_ardupilot_parser.py:275<br>tests/test_ardupilot_parser.py:289<br>tests/test_mavlink_telemetry_parser.py:261 |
+| HLR-PRS-011 | Active | Dataflash arming, mode and landed state | SYS-004 | LLR-PRS-027, LLR-PRS-030, LLR-PRS-031, LLR-PRS-032, LLR-PRS-033 | tests/test_ardupilot_parser.py:255<br>tests/test_ardupilot_parser.py:275<br>tests/test_ardupilot_parser.py:289<br>tests/test_ardupilot_parser.py:490<br>tests/test_mavlink_telemetry_parser.py:261 |
 | HLR-PRS-012 | Active | Dataflash parameters and metadata | SYS-004 | LLR-PRS-026, LLR-PRS-028, LLR-PRS-029, LLR-PRS-034, LLR-PRS-041, LLR-PRS-047 | tests/test_ardupilot_parser.py:180<br>tests/test_ardupilot_parser.py:311<br>tests/test_ardupilot_parser.py:320<br>tests/test_ardupilot_parser.py:330<br>tests/test_ardupilot_parser.py:443<br>tests/test_ardupilot_parser.py:457 |
 | HLR-PRS-013 | Active | Dataflash parsers give no parse warnings | SYS-005 | LLR-PRS-048 | tests/test_ardupilot_parser.py:296<br>inspection |
 | HLR-PRS-014 | Active | No guessed estimator status for ArduPilot and telemetry logs | SYS-004 | LLR-PRS-044, LLR-PRS-048, LLR-PRS-058 | tests/test_ardupilot_parser.py:296<br>tests/test_ardupilot_parser.py:367<br>tests/test_ardupilot_parser.py:386<br>tests/test_mavlink_telemetry_parser.py:336<br>tests/test_mavlink_telemetry_parser.py:409<br>tests/test_mavlink_telemetry_parser.py:420<br>tests/test_mavlink_telemetry_parser.py:431<br>tests/test_mavlink_telemetry_parser.py:446 |
@@ -511,16 +511,18 @@ Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; 
 | LLR-ANL-053 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-010 | flightmd_core/analysers/battery.py:53 | tests/test_battery.py:199<br>tests/test_battery.py:203 |
 | LLR-ANL-054 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:53 | tests/test_battery.py:267<br>tests/test_battery.py:278 |
 | LLR-ANL-095 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:149 | tests/test_battery.py:143<br>tests/test_battery.py:165 |
-| LLR-ANL-055 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:43 | tests/test_motors.py:126<br>tests/test_motors.py:147 |
-| LLR-ANL-056 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:131 | tests/test_motors.py:43<br>tests/test_motors.py:131 |
-| LLR-ANL-057 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:50 | tests/test_motors.py:100<br>tests/test_motors.py:108 |
-| LLR-ANL-058 | Active | HLR-ANL-017, HLR-ANL-018 | flightmd_core/analysers/motors.py:150 | tests/test_motors.py:36 |
-| LLR-ANL-059 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:159 | tests/test_motors.py:53<br>tests/test_motors.py:64 |
-| LLR-ANL-060 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:159 | tests/test_motors.py:72 |
-| LLR-ANL-061 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:50 | tests/test_motors.py:116 |
-| LLR-ANL-062 | Active | HLR-ANL-018, HLR-ANL-017 | flightmd_core/analysers/motors.py:245 | tests/test_motors.py:80<br>tests/test_motors.py:89 |
-| LLR-ANL-063 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-010 | flightmd_core/analysers/motors.py:50 | tests/test_motors.py:138 |
-| LLR-ANL-064 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:50 | tests/test_motors.py:153<br>tests/test_motors.py:160 |
+| LLR-ANL-055 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:101 | tests/test_motors.py:126<br>tests/test_motors.py:147 |
+| LLR-ANL-056 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:200 | tests/test_motors.py:43<br>tests/test_motors.py:131 |
+| LLR-ANL-057 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:108 | tests/test_motors.py:100<br>tests/test_motors.py:108 |
+| LLR-ANL-058 | Active | HLR-ANL-017, HLR-ANL-018 | flightmd_core/analysers/motors.py:219 | tests/test_motors.py:36 |
+| LLR-ANL-059 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:228 | tests/test_motors.py:53<br>tests/test_motors.py:64 |
+| LLR-ANL-060 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:228 | tests/test_motors.py:72 |
+| LLR-ANL-061 | Active | HLR-ANL-018 | flightmd_core/analysers/motors.py:108 | tests/test_motors.py:116 |
+| LLR-ANL-062 | Active | HLR-ANL-018, HLR-ANL-017 | flightmd_core/analysers/motors.py:317 | tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:191<br>tests/test_motors.py:200 |
+| LLR-ANL-063 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-010 | flightmd_core/analysers/motors.py:108 | tests/test_motors.py:138 |
+| LLR-ANL-064 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:108 | tests/test_motors.py:153<br>tests/test_motors.py:160 |
+| LLR-ANL-096 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:60 | tests/test_motors.py:191<br>tests/test_motors.py:200<br>tests/test_motors.py:211<br>tests/test_motors.py:228<br>tests/test_motors.py:235 |
+| LLR-ANL-097 | Active | HLR-ANL-017, HLR-ANL-018 | flightmd_core/analysers/motors.py:108 | tests/test_motors.py:191<br>tests/test_motors.py:211<br>tests/test_motors.py:228 |
 | LLR-ANL-065 | Active | HLR-ANL-019 | flightmd_core/analysers/power.py:31 | tests/test_power.py:63<br>tests/test_power.py:71<br>tests/test_power.py:76 |
 | LLR-ANL-066 | Active | HLR-ANL-019 | flightmd_core/analysers/power.py:39 | tests/test_power.py:41<br>tests/test_power.py:57 |
 | LLR-ANL-067 | Active | HLR-ANL-019 | flightmd_core/analysers/power.py:39 | tests/test_power.py:23<br>tests/test_power.py:31 |
@@ -835,22 +837,22 @@ Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; 
 | LLR-PRS-026 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:240 | inspection |
 | LLR-PRS-027 | Active | HLR-PRS-011 | flightmd_core/services/ardupilot_parser.py:240 | inspection |
 | LLR-PRS-028 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:311<br>tests/test_ardupilot_parser.py:320<br>tests/test_ardupilot_parser.py:443 |
-| LLR-PRS-029 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:667 | tests/test_ardupilot_parser.py:311<br>tests/test_ardupilot_parser.py:330 |
+| LLR-PRS-029 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:676 | tests/test_ardupilot_parser.py:311<br>tests/test_ardupilot_parser.py:330 |
 | LLR-PRS-030 | Active | HLR-PRS-011 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:255<br>tests/test_ardupilot_parser.py:275 |
-| LLR-PRS-031 | Active | HLR-PRS-011, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:626 | tests/test_ardupilot_parser.py:255<br>tests/test_ardupilot_parser.py:289 |
+| LLR-PRS-031 | Active | HLR-PRS-011, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:632 | tests/test_ardupilot_parser.py:255<br>tests/test_ardupilot_parser.py:289<br>tests/test_ardupilot_parser.py:490 |
 | LLR-PRS-032 | Active | HLR-PRS-011 | flightmd_core/services/ardupilot_parser.py:122 | tests/test_mavlink_telemetry_parser.py:261 |
 | LLR-PRS-033 | Active | HLR-PRS-011 | flightmd_core/services/ardupilot_parser.py:240 | inspection |
 | LLR-PRS-034 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:240 | inspection |
-| LLR-PRS-035 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:456 | tests/test_ardupilot_parser.py:52<br>tests/test_ardupilot_parser.py:89 |
-| LLR-PRS-036 | Active | HLR-PRS-004 | flightmd_core/services/ardupilot_parser.py:411 | tests/test_ardupilot_parser.py:72<br>tests/test_ardupilot_parser.py:126<br>tests/test_ardupilot_parser.py:154 |
-| LLR-PRS-037 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:474 | tests/test_ardupilot_parser.py:101<br>tests/test_ardupilot_parser.py:119 |
-| LLR-PRS-038 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:501 | tests/test_ardupilot_parser.py:409 |
-| LLR-PRS-039 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:520 | tests/test_ardupilot_parser.py:137<br>tests/test_ardupilot_parser.py:167 |
-| LLR-PRS-040 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:520 | tests/test_ardupilot_parser.py:396 |
-| LLR-PRS-041 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:520 | tests/test_ardupilot_parser.py:180 |
+| LLR-PRS-035 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:457 | tests/test_ardupilot_parser.py:52<br>tests/test_ardupilot_parser.py:89 |
+| LLR-PRS-036 | Active | HLR-PRS-004 | flightmd_core/services/ardupilot_parser.py:412 | tests/test_ardupilot_parser.py:72<br>tests/test_ardupilot_parser.py:126<br>tests/test_ardupilot_parser.py:154 |
+| LLR-PRS-037 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:475 | tests/test_ardupilot_parser.py:101<br>tests/test_ardupilot_parser.py:119 |
+| LLR-PRS-038 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:502 | tests/test_ardupilot_parser.py:409 |
+| LLR-PRS-039 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:521 | tests/test_ardupilot_parser.py:137<br>tests/test_ardupilot_parser.py:167 |
+| LLR-PRS-040 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:521 | tests/test_ardupilot_parser.py:396 |
+| LLR-PRS-041 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:521 | tests/test_ardupilot_parser.py:180 |
 | LLR-PRS-042 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:195<br>tests/test_ardupilot_parser.py:215<br>tests/test_ardupilot_parser.py:230<br>tests/test_ardupilot_parser.py:241 |
-| LLR-PRS-043 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:561 | tests/test_ardupilot_parser.py:339<br>tests/test_ardupilot_parser.py:358 |
-| LLR-PRS-044 | Active | HLR-PRS-014 | flightmd_core/services/ardupilot_parser.py:592 | tests/test_ardupilot_parser.py:367<br>tests/test_ardupilot_parser.py:386 |
+| LLR-PRS-043 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:562 | tests/test_ardupilot_parser.py:339<br>tests/test_ardupilot_parser.py:358 |
+| LLR-PRS-044 | Active | HLR-PRS-014 | flightmd_core/services/ardupilot_parser.py:593 | tests/test_ardupilot_parser.py:367<br>tests/test_ardupilot_parser.py:386 |
 | LLR-PRS-045 | Active | HLR-PRS-010, HLR-PRS-003 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:424 |
 | LLR-PRS-046 | Active | HLR-PRS-010 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:433 |
 | LLR-PRS-047 | Active | HLR-PRS-012 | flightmd_core/services/ardupilot_parser.py:240 | tests/test_ardupilot_parser.py:443<br>tests/test_ardupilot_parser.py:457 |

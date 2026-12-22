@@ -21,7 +21,7 @@ checks that are not flight dynamics.
 | `analysers/vehicle.py` | Autopilot and frame type from the parameters; rate gain names | 025..028 |
 | `analysers/gps.py` | GPS check | 029..042 |
 | `analysers/battery.py` | Battery check | 043..054, 095 |
-| `analysers/motors.py` | Motor and ESC check | 055..064 |
+| `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
 | `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087 |
 | `scripts/gen_param_tables.py` | Generator of the firmware parameter tables (data) | 088..094 |
@@ -58,6 +58,7 @@ score calculator of the report item.
 | Motors | Current imbalance at hover | 20 % | 060 |
 | Motors | ESC temperature warning | 80 deg C | 061 |
 | Motors | Dropout (`STOPPED_RPM`, `OTHERS_FLYING_RPM`, `RPM_DROPOUT_MS`) | 100 rpm, 1000 rpm, 100 ms | 062 |
+| Motors | VTOL: time in hover before a motor is judged (`VTOL_HOVER_SETTLE_S`) | 2.0 s | 096 |
 | Power | 5 V rail outside | 4.3 to 5.8 V | 067 |
 | Parameters | Firmware range and recommended range | per parameter, from the tables | 079..082 |
 

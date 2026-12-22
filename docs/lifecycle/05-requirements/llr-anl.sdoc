@@ -1141,12 +1141,12 @@ UID: LLR-ANL-062
 STATUS: Active
 TITLE: motors.dropout
 STATEMENT: >>>
-`MotorAnalyser._dropouts` marks, for each motor, the in-air rows where its RPM is below `STOPPED_RPM` (100)
-and the median RPM of the other motors (NaN counted as 0; infinity when there is one motor) is above
-`OTHERS_FLYING_RPM` (1000). For the first such run lasting more than `RPM_DROPOUT_MS` (100 ms, by
-`run_seconds`) it adds one CRITICAL finding of kind `motors.dropout`, penalty 30, confidence
-`confidence(duration_ms / 100 - 1, duration in s)`, and looks no further for that motor. A NaN sample is never
-below the threshold.
+`MotorAnalyser._dropouts` marks, for each motor that `lift` names, the in-air rows where its RPM is below
+`STOPPED_RPM` (100) and the median RPM of the other motors that `lift` names (NaN counted as 0; infinity when
+there is no other) is above `OTHERS_FLYING_RPM` (1000). For the first such run lasting more than
+`RPM_DROPOUT_MS` (100 ms, by `run_seconds`) it adds one CRITICAL finding of kind `motors.dropout`, penalty 30,
+confidence `confidence(duration_ms / 100 - 1, duration in s)`, and looks no further for that motor. A NaN sample
+is never below the threshold. `lift` names every motor unless the vehicle is a VTOL (LLR-ANL-097).
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1195,6 +1195,50 @@ Problem report PR-029, fixed for the case with no in-air row: before, it gave an
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-017
+
+[REQUIREMENT]
+UID: LLR-ANL-096
+STATUS: Active
+TITLE: Hover phases of a VTOL
+STATEMENT: >>>
+`vtol_hover_mask(topics, params, ts)` returns `None` when the frame of `vehicle_from_params` (LLR-ANL-025) is
+not `vtol` and `vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per
+time in `ts` (us), true where the latest `vehicle_status` row at or before that time is hover and hover has held
+for `VTOL_HOVER_SETTLE_S` = 2.0 s or more, or has held since the first status row. A status row is hover when
+`vehicle_type` is `ROTARY_WING` = 1 (when that column has a value; else when `is_rotary_wing` is true) and
+neither `in_transition_mode` nor `in_transition_to_fw` is true. The mask is all false when there is no
+`vehicle_status` with a `timestamp`, or it has neither column.
+<<<
+RATIONALE: >>>
+A VTOL stops its lift motors in forward flight and its pusher in hover. Read as a multirotor, a public
+tiltrotor log got a critical "Motor 3 Dropout Detected (81759ms)" with "Do NOT fly" for a motor that was off by
+design (PR-055). The 2.0 s is for lift motors spinning up on the way back to hover in logs that do not flag the
+transition.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-017
+
+[REQUIREMENT]
+UID: LLR-ANL-097
+STATUS: Active
+TITLE: Motor rules on a VTOL
+STATEMENT: >>>
+When `vtol_hover_mask` returns a mask, `MotorAnalyser.analyse` limits the in-air rows to it before any rule,
+and takes as lift motors those whose median RPM over those rows (NaN counted as 0) is above `SPINNING_RPM`
+(500). The balance rules run only when every motor is a lift motor; `_dropouts` gets the lift motors
+(LLR-ANL-062). With no row left and no finite ESC temperature it returns a skipped result with the reason "No
+ESC RPM samples in the hover phases of this VTOL log and no ESC temperature."
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-017
+- TYPE: Parent
+  VALUE: HLR-ANL-018
 
 [[/SECTION]]
 

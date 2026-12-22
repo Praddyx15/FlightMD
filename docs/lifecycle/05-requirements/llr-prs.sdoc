@@ -567,7 +567,9 @@ with one row per event in time order (an arm event before a mode at the same tim
 (event time - t0, us), `arming_state` (2 armed, 1 disarmed) and `nav_state` (from `ardupilot_nav_state`, NaN
 until the first mode). When there are arm events it puts a first row at timestamp 0 with the state opposite
 to the first event, and `arming_state` is int64; with no arm events the `arming_state` column is left out. The
-arm count is the number of armed events that arrive while disarmed.
+arm count is the number of armed events that arrive while disarmed. When `quadplane` is true (the parser
+passes it for a Plane log whose `Q_ENABLE` is 1 or more) the frame also has `vehicle_type`: 1.0 from a mode
+whose name starts with `Q`, 2.0 from any other mode, NaN until the first mode.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers

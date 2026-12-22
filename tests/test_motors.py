@@ -162,3 +162,83 @@ def test_esc_rows_all_outside_the_flight_are_not_assessed():
     df = make_esc_df()   # 0-60 s
     armed = pd.DataFrame({"timestamp": [0, 100_000_000, 200_000_000], "arming_state": [1, 2, 1]})
     assert run(df, vehicle_status=armed).skipped
+
+
+QUADPLANE = {"Q_ENABLE": 1.0, "ARMING_CHECK": 1.0, "RLL_RATE_P": 0.2}
+
+
+def vtol_status(phases, **extra) -> pd.DataFrame:
+    """Armed throughout; phases is [(start_s, vehicle_type)], 1 = hover, 2 = forward flight."""
+    df = pd.DataFrame({
+        "timestamp": [int(t * 1e6) for t, _ in phases],
+        "arming_state": [2] * len(phases),
+        "vehicle_type": [v for _, v in phases],
+    })
+    for k, v in extra.items():
+        df[k] = v
+    return df
+
+
+def set_rpm(df, motor, start_s, end_s, value):
+    t = df["timestamp"] / 1e6
+    df.loc[(t >= start_s) & (t < end_s), f"esc[{motor}].esc_rpm"] = value
+
+
+class TestVtol:
+    """A tiltrotor's rear lift motor is stopped in forward flight. On a
+    public ArduPlane log it was a critical "Motor 3 Dropout (81759ms)"."""
+
+    # covers: HLR-ANL-017, HLR-ANL-018, LLR-ANL-062, LLR-ANL-096, LLR-ANL-097
+    def test_lift_motor_stopped_in_forward_flight_is_not_a_dropout(self):
+        df = make_esc_df(rpms=(7000, 7000, 7000), seconds=120.0)
+        set_rpm(df, 2, 20.0, 80.5, 0.0)       # stops at the transition, back 0.5 s after it
+        status = vtol_status([(0, 1), (20, 2), (80, 1)])
+        result = MotorAnalyser().safe_analyse({"esc_status": df, "vehicle_status": status}, QUADPLANE)
+        assert not result.skipped
+        assert [f.kind for f in result.findings] == []
+
+    # covers: HLR-ANL-018, LLR-ANL-062, LLR-ANL-096
+    def test_dropout_in_hover_on_a_vtol_is_still_found(self):
+        df = make_esc_df(rpms=(7000, 7000, 7000), seconds=120.0)
+        set_rpm(df, 2, 20.0, 80.5, 0.0)
+        set_rpm(df, 1, 100.0, 101.0, 0.0)     # 1 s, well inside the second hover
+        status = vtol_status([(0, 1), (20, 2), (80, 1)])
+        result = MotorAnalyser().safe_analyse({"esc_status": df, "vehicle_status": status}, QUADPLANE)
+        drops = [f for f in result.findings if f.kind == "motors.dropout"]
+        assert len(drops) == 1 and "Motor 2" in drops[0].title
+        assert drops[0].severity == Severity.CRITICAL
+
+    # covers: HLR-ANL-017, LLR-ANL-096, LLR-ANL-097
+    def test_px4_standard_vtol_pusher_and_transition(self):
+        """Four lift motors and a pusher (motor 5): the pusher is off in hover,
+        the lift motors are off in forward flight and spin up in the back
+        transition, which PX4 flags."""
+        df = make_esc_df(rpms=(6000, 6000, 6000, 6000, 6000), seconds=120.0)
+        set_rpm(df, 4, 0.0, 28.0, 0.0)
+        set_rpm(df, 4, 82.0, 120.0, 0.0)
+        for m in range(4):
+            set_rpm(df, m, 32.0, 81.0, 0.0)
+        status = vtol_status(
+            [(0, 1), (28, 1), (32, 2), (80, 1), (84, 1)],
+            is_vtol=True, in_transition_mode=[False, True, False, True, False])
+        result = MotorAnalyser().safe_analyse({"esc_status": df, "vehicle_status": status}, {})
+        assert not result.skipped
+        assert result.findings == []
+
+    # covers: HLR-ANL-017, LLR-ANL-096, LLR-ANL-097
+    def test_vtol_without_phase_data_is_not_assessed(self):
+        df = make_esc_df(rpms=(7000, 7000, 7000), seconds=60.0)
+        set_rpm(df, 2, 20.0, 50.0, 0.0)
+        result = MotorAnalyser().safe_analyse({"esc_status": df}, QUADPLANE)
+        assert result.skipped and "VTOL" in result.skip_reason
+
+    # covers: LLR-ANL-096
+    def test_hover_mask(self):
+        from flightmd_core.analysers.motors import vtol_hover_mask
+        ts = np.arange(0, 100, 1.0) * 1e6
+        assert vtol_hover_mask({}, {"FRAME_CLASS": 1.0, "ATC_RAT_RLL_P": 0.1}, ts) is None
+        status = vtol_status([(0, 1), (20, 2), (80, 1)])
+        hover = vtol_hover_mask({"vehicle_status": status}, QUADPLANE, ts)
+        assert hover[:20].all()                  # hovering from the start: no settle time
+        assert not hover[20:82].any()            # forward flight, then 2 s to spin up
+        assert hover[82:].all()

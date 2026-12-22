@@ -366,7 +366,8 @@ class ArduPilotBinParser:
             if len(power.columns) > 1:
                 topics["system_power"] = power
 
-        status, arm_count = _vehicle_status(arm_msgs or arm_evs, modes, vehicle_type, t0)
+        status, arm_count = _vehicle_status(arm_msgs or arm_evs, modes, vehicle_type, t0,
+                                            quadplane=vehicle_type == "Plane" and params.get("Q_ENABLE", 0) >= 1)
         if status is not None:
             topics["vehicle_status"] = status
         if land:
@@ -619,9 +620,14 @@ def _ekf_topics(topics, xkf4, nkf4, params) -> None:
         topics[f"ekf_test_ratios_{primary if i == lowest else i}"] = df
 
 
-def _vehicle_status(arm, modes, vehicle_type, t0):
+def _vehicle_status(arm, modes, vehicle_type, t0, quadplane=False):
     """vehicle_status rows from arm/disarm and mode changes; arming_state only when the
     log has any arm information. Returns (df or None, arm count).
+
+    For a QuadPlane the frame also gets PX4's vehicle_type column: 1 (rotary wing)
+    in the Q modes, 2 (fixed wing) in every other mode, NaN before the first mode.
+    AUTO and GUIDED count as fixed wing although they can hover; nothing in a
+    mode change says which.
 
     @relation(LLR-PRS-031, scope=function)"""
     if not arm and not modes:
@@ -631,10 +637,10 @@ def _vehicle_status(arm, modes, vehicle_type, t0):
 
     # before the first event the vehicle was in the opposite state
     armed = (not arm[0][1]) if arm else None
-    nav = np.nan
+    nav = wing = np.nan
     rows, count = [], 0
     if arm:
-        rows.append((0, 2 if armed else 1, nav))
+        rows.append((0, 2 if armed else 1, nav, wing))
     for ts, kind, v in events:
         if kind == 0:
             if v and not armed:
@@ -642,9 +648,12 @@ def _vehicle_status(arm, modes, vehicle_type, t0):
             armed = v
         else:
             nav = ardupilot_nav_state(v, vehicle_type)
-        rows.append((ts - t0, (2 if armed else 1) if armed is not None else np.nan, nav))
+            wing = 1.0 if str(v).upper().startswith("Q") else 2.0
+        rows.append((ts - t0, (2 if armed else 1) if armed is not None else np.nan, nav, wing))
 
-    df = pd.DataFrame(rows, columns=["timestamp", "arming_state", "nav_state"])
+    df = pd.DataFrame(rows, columns=["timestamp", "arming_state", "nav_state", "vehicle_type"])
+    if not quadplane:
+        df = df.drop(columns="vehicle_type")
     if not arm:
         df = df.drop(columns="arming_state")
     else:

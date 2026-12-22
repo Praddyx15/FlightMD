@@ -6,6 +6,11 @@ Most logs have none and the module is skipped.
 Only real ESCs count: PX4 always logs 8 esc[] slots, so columns beyond
 esc_count, or that never report anything, are dropped. Missing samples stay
 NaN; NaN is "no data", never "motor stopped".
+
+A VTOL stops motors on purpose: the lift motors in forward flight, the
+pusher in hover. On a VTOL the balance and dropout rules therefore only
+look at hover (vehicle_status says which is which), and only at motors
+that spin in hover.
 """
 
 import re
@@ -15,6 +20,7 @@ import numpy as np
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, downsample, find_runs, run_seconds, when
 from flightmd_core.analysers.phases import flight_phases
+from flightmd_core.analysers.vehicle import vehicle_from_params
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
@@ -36,7 +42,59 @@ RPM_DROPOUT_MS = 100.0
 HOVER_BAND = 0.15      # within ±15% of the in-flight median mean-RPM
 MIN_HOVER_SAMPLES = 50
 
+# vehicle_status.vehicle_type: PX4's VEHICLE_TYPE_ROTARY_WING. The ArduPilot
+# parser writes the same value for the Q modes of a QuadPlane.
+ROTARY_WING = 1
+# lift motors need a moment to spin up when a VTOL comes back to hover
+VTOL_HOVER_SETTLE_S = 2.0
+
 _ESC_COL = re.compile(r"^esc\[(\d+)\]\.esc_(\w+)$")
+
+
+def vtol_hover_mask(topics, params, ts):
+    """For a VTOL, which of the times ts (µs) are hover on the lift motors:
+    vehicle_status says rotary wing (or is_rotary_wing on old PX4), no
+    transition is running, and that has held for VTOL_HOVER_SETTLE_S. All
+    False when a VTOL log doesn't say. None when the vehicle is not a VTOL.
+
+    @relation(LLR-ANL-096, scope=function)"""
+    status = topics.get("vehicle_status")
+    if status is None or "timestamp" not in status.columns or not len(status):
+        status = None
+    is_vtol = vehicle_from_params(params).frame == "vtol"
+    if not is_vtol and status is not None and "is_vtol" in status.columns:
+        is_vtol = bool(status["is_vtol"].fillna(0).astype(bool).any())
+    if not is_vtol:
+        return None
+
+    ts = np.asarray(ts, dtype=float)
+    hover = np.zeros(len(ts), dtype=bool)
+    if status is None:
+        return hover
+    status = status.sort_values("timestamp")
+    if "vehicle_type" in status.columns and status["vehicle_type"].notna().any():
+        rotary = (status["vehicle_type"] == ROTARY_WING).to_numpy()
+    elif "is_rotary_wing" in status.columns:
+        rotary = status["is_rotary_wing"].fillna(0).astype(bool).to_numpy()
+    else:
+        return hover
+    for col in ("in_transition_mode", "in_transition_to_fw"):
+        if col in status.columns:
+            rotary = rotary & ~status[col].fillna(0).astype(bool).to_numpy()
+
+    st = status["timestamp"].to_numpy(float)
+    # time each status row's hover state began; inf where it isn't hover
+    since = np.full(len(st), np.inf)
+    for i in range(len(st)):
+        if rotary[i]:
+            since[i] = since[i - 1] if i and rotary[i - 1] else st[i]
+    row = np.searchsorted(st, ts, side="right") - 1
+    known = row >= 0
+    hover[known] = ts[known] - since[row[known]] >= VTOL_HOVER_SETTLE_S * 1e6
+    # already hovering at the first status row: nothing to settle from
+    first = int(np.argmin(rotary)) if not rotary.all() else len(st)
+    hover[known & (row < first)] = True
+    return hover
 
 
 class MotorAnalyser(BaseAnalyser):
@@ -47,7 +105,7 @@ class MotorAnalyser(BaseAnalyser):
     weight          = 5.0
 
     def analyse(self, topics, params):
-        """@relation(LLR-ANL-057, LLR-ANL-061, LLR-ANL-063, LLR-ANL-064, scope=function)"""
+        """@relation(LLR-ANL-057, LLR-ANL-061, LLR-ANL-063, LLR-ANL-064, LLR-ANL-097, scope=function)"""
         df = topics["esc_status"]
         if "timestamp" not in df.columns:
             return self._skip("esc_status has no timestamps.")
@@ -71,9 +129,20 @@ class MotorAnalyser(BaseAnalyser):
             # no arming data: "flying" = most motors clearly spinning
             in_air &= (np.nan_to_num(rpm) > SPINNING_RPM).mean(axis=1) > 0.5
 
+        # on a VTOL only hover is judged, and only the motors that spin in it
+        lift = np.ones(rpm.shape[1], dtype=bool)
+        vtol_hover = vtol_hover_mask(topics, params, ts)
+        if vtol_hover is not None:
+            in_air &= vtol_hover
+            if in_air.any():
+                lift = np.median(np.nan_to_num(rpm[in_air]), axis=0) > SPINNING_RPM
+
         has_temp = any(np.isfinite(df[c].to_numpy(float)).any() for _, c in temp_cols)
         if not in_air.any() and not has_temp:
             # no in-air rows: balance and dropouts have nothing to look at (PR-029)
+            if vtol_hover is not None:
+                return self._skip("No ESC RPM samples in the hover phases of this VTOL log "
+                                  "and no ESC temperature.")
             return self._skip("No in-air ESC RPM samples and no ESC temperature.")
 
         findings: list[Finding] = []
@@ -81,7 +150,7 @@ class MotorAnalyser(BaseAnalyser):
         key_metrics: dict[str, float] = {}
 
         hover = self._hover_mask(rpm, in_air)
-        if hover.sum() > MIN_HOVER_SAMPLES and len(rpm_cols) >= 2:
+        if hover.sum() > MIN_HOVER_SAMPLES and len(rpm_cols) >= 2 and lift.all():
             f, p = self._balance(df, rpm, hover, ts, rpm_cols, curr_cols, key_metrics)
             findings += f
             health_score -= p
@@ -108,7 +177,7 @@ class MotorAnalyser(BaseAnalyser):
                 **when(ts[hot[0]], ts[hot[-1]]),
             ))
 
-        f, p = self._dropouts(rpm, in_air, ts, rpm_cols)
+        f, p = self._dropouts(rpm, in_air, ts, rpm_cols, lift)
         findings += f
         health_score -= p
 
@@ -241,15 +310,24 @@ class MotorAnalyser(BaseAnalyser):
                     ))
         return findings, penalty
 
-    def _dropouts(self, rpm, in_air, ts, rpm_cols):
-        """@relation(LLR-ANL-062, scope=function)"""
+    def _dropouts(self, rpm, in_air, ts, rpm_cols, lift=None):
+        """lift: per motor, whether it is one the vehicle flies on in the
+        rows of in_air (all of them unless it's a VTOL).
+
+        @relation(LLR-ANL-062, scope=function)"""
         findings, penalty = [], 0.0
-        n = rpm.shape[1]
+        if lift is None:
+            lift = np.ones(rpm.shape[1], dtype=bool)
+        # a motor that is off by design is no witness that "the rest kept flying"
+        flying = rpm[:, lift]
         for k, (i, col) in enumerate(rpm_cols):
+            if not lift[k]:
+                continue
             mine = rpm[:, k]
-            if n > 1:
+            rest = np.delete(flying, int(lift[:k].sum()), axis=1)
+            if rest.shape[1]:
                 # missing samples count as 0 here, i.e. "not clearly flying"
-                others = np.median(np.nan_to_num(np.delete(rpm, k, axis=1)), axis=1)
+                others = np.median(np.nan_to_num(rest), axis=1)
             else:
                 others = np.full(len(mine), np.inf)
             # this motor stopped while the rest kept flying; a spin-down
