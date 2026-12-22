@@ -417,7 +417,8 @@ TITLE: Parameter table chosen from the firmware in the log
 STATEMENT: >>>
 The parameter check shall take the firmware major and minor version from the flight metadata and use the
 shipped table of that autopilot (and, for ArduPilot, of that vehicle) whose version is nearest, preferring the
-later one on a tie. With no version, or an ArduPilot log whose vehicle is not copter, plane or rover, it shall
+later one on a tie. For a version marked as a development build (dev, alpha, beta, rc) it shall use that table merged to the widest
+range with the shipped tables next before and after it. With no version, or an ArduPilot log whose vehicle is not copter, plane or rover, it shall
 use all tables of that autopilot merged to the widest range. A parameter set with no PX4 or ArduPilot marker
 shall be checked against the PX4 tables. When the firmware in the log is later than every shipped table of its
 autopilot (and vehicle), the firmware's minimum and maximum shall not be applied; the recommended ranges and the

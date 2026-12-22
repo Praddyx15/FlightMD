@@ -1489,12 +1489,13 @@ UID: LLR-ANL-075
 STATUS: Active
 TITLE: pick_table: nearest table
 STATEMENT: >>>
-`pick_table(autopilot, vehicle, series)` takes the tables of the autopilot (for ArduPilot with a known vehicle,
+`pick_table(autopilot, vehicle, series, prerelease=False)` takes the tables of the autopilot (for ArduPilot with a known vehicle,
 of that vehicle only) and returns `({}, "")` when there are none. With a series, and for ArduPilot a known
 vehicle, it returns the `params` of the table with the lowest
 `abs(major difference) * 100 + abs(minor difference)`, the higher minor winning a tie, and the text
 `"<name> <major>.<minor> metadata"` with name `PX4` or `Ardu<Vehicle>`. There is no limit on the distance: any
-older or newer version gets the nearest table.
+older or newer version gets the nearest table. This holds when `prerelease` is false; LLR-ANL-106 states the
+other case.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1528,8 +1529,8 @@ STATEMENT: >>>
 `weight` 5.0 and `is_applicable` always `True`. `analyse` returns `_skip("No parameters found in log.")` for an
 empty parameter set. It takes the vehicle from `vehicle_from_params`, uses autopilot `"px4"` when that is
 `"unknown"`, keeps the parameters that are real numbers and finite, converted with `f32`, and takes the table
-from `pick_table(autopilot, ap_vehicle(...), firmware_series(...))` and the recommended ranges of that
-autopilot.
+from `pick_table(autopilot, ap_vehicle(...), firmware_series(...), is_prerelease(...))` and the recommended
+ranges of that autopilot.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1825,6 +1826,30 @@ RELATIONS:
   VALUE: HLR-ANL-021
 - TYPE: Parent
   VALUE: HLR-ANL-023
+
+[REQUIREMENT]
+UID: LLR-ANL-106
+STATUS: Active
+TITLE: Table for a development build
+STATEMENT: >>>
+`is_prerelease(metadata, autopilot)` returns true when the version text of the log (`px4_version` then
+`firmware_version` for PX4, `firmware_version` for ArduPilot) holds a version number followed, with or without
+a hyphen, by `dev`, `alpha`, `beta` or `rc` in any letter case; false otherwise and for no metadata. With
+`prerelease` true, a series and (for ArduPilot) a known vehicle, `pick_table` takes the nearest table as in
+LLR-ANL-075 and the shipped tables next before and next after it in series order, and returns them merged as in
+LLR-ANL-076 with the text `"<name> <first> to <last> metadata, widest range for a development build"`; when
+the nearest table has no neighbour it is returned alone with the text of LLR-ANL-075.
+<<<
+RATIONALE: >>>
+A development build lies between two releases and its version number does not say where. A public log reports
+v1.15.0-dev and carries `COM_ARM_BAT_MIN` = -1 and `EKF2_GPS_CHECK` = 1023, which are defaults of 1.16; against
+the 1.15 table both were critical findings (PR-056).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-020
 
 [[/SECTION]]
 

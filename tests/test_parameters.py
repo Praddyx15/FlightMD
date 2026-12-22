@@ -7,7 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from flightmd_core.analysers.parameters import ParameterAnalyser, load_tables, newer_than_tables, pick_table
+from flightmd_core.analysers.parameters import (
+    ParameterAnalyser, is_prerelease, load_tables, newer_than_tables, pick_table,
+)
 from flightmd_core.models.findings import Severity, Category
 from flightmd_core.models.metadata import FlightMetadata
 
@@ -115,6 +117,44 @@ class TestParameterAnalyser:
         result = run({"MC_YAWRATE_P": 0.01, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.07, "MAV_TYPE": 2}, later)
         assert sorted(f.kind for f in result.findings) == ["params.bat_thr_inverted", "params.below_range"]
         assert "recommended minimum" in result.findings[0].technical_summary
+
+    # covers: HLR-ANL-020, LLR-ANL-106
+    def test_development_build_gets_the_ranges_of_the_releases_around_it(self):
+        """A public log reports v1.15.0-dev and carries the 1.16 defaults
+        COM_ARM_BAT_MIN = -1 and EKF2_GPS_CHECK = 1023."""
+        params = {"COM_ARM_BAT_MIN": -1.0, "EKF2_GPS_CHECK": 1023.0, "MAV_TYPE": 2}
+        assert run(params, px4("v1.15.0-dev")).findings == []
+        assert len(run(params, px4("v1.15.0")).findings) == 2
+        # still a limit: outside every release around it
+        [f] = run({"EKF2_GPS_CHECK": 4095.0, "MAV_TYPE": 2}, px4("v1.15.0-dev")).findings
+        assert "PX4 1.14 to 1.16 metadata, widest range for a development build" in f.technical_summary
+
+    # covers: LLR-ANL-106
+    def test_development_build_table(self):
+        merged, source = pick_table("px4", None, (1, 15), prerelease=True)
+        assert source == "PX4 1.14 to 1.16 metadata, widest range for a development build"
+        assert merged["EKF2_GPS_CHECK"]["max"] == 1023 and merged["COM_ARM_BAT_MIN"]["min"] == -1
+        _, source = pick_table("px4", None, (1, 16), prerelease=True)
+        assert source.startswith("PX4 1.15 to 1.16 metadata")
+        _, source = pick_table("px4", None, (1, 13), prerelease=True)
+        assert source.startswith("PX4 1.13 to 1.14 metadata")
+        _, source = pick_table("ardupilot", "copter", (4, 7), prerelease=True)
+        assert source.startswith("ArduCopter 4.6 to 4.7 metadata")
+
+    # covers: LLR-ANL-106
+    @pytest.mark.parametrize("version, expected", [
+        ("v1.15.0-dev", True), ("v1.16.0-alpha", True), ("v1.14.0-beta", True), ("v1.15.0-rc", True),
+        ("v1.15.4", False), (None, False),
+    ])
+    def test_is_prerelease(self, version, expected):
+        assert is_prerelease(px4(version), "px4") is expected
+
+    # covers: LLR-ANL-106
+    def test_is_prerelease_ardupilot(self):
+        assert is_prerelease(copter("ArduCopter V4.7.0-dev (1234abcd)"), "ardupilot")
+        assert is_prerelease(copter("ArduCopter V4.6.0-beta3 (1234abcd)"), "ardupilot")
+        assert not is_prerelease(copter("ArduCopter V4.6.3 (3fc7011a)"), "ardupilot")
+        assert not is_prerelease(None, "px4")
 
     # covers: LLR-ANL-098
     def test_newer_than_tables(self):

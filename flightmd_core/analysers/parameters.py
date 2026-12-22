@@ -201,12 +201,39 @@ def ap_vehicle(metadata, frame: str) -> Optional[str]:
     return _AP_VEHICLE.get(frame)
 
 
-def pick_table(autopilot: str, vehicle: Optional[str], series) -> tuple[dict, str]:
+_PRERELEASE = re.compile(r"\d+\.\d+(?:\.\d+)?-?(?:dev|alpha|beta|rc)", re.IGNORECASE)
+
+
+def is_prerelease(metadata, autopilot: str) -> bool:
+    """True when the firmware version in the log is marked as a development
+    build (-dev, -alpha, -beta, -rc) and not a release.
+
+    @relation(LLR-ANL-106, scope=function)"""
+    fields = ["px4_version", "firmware_version"] if autopilot == "px4" else ["firmware_version"]
+    return any(_PRERELEASE.search(getattr(metadata, f, None) or "") for f in fields) if metadata is not None else False
+
+
+def _merge(tables) -> dict:
+    merged: dict[str, dict] = {}
+    for t in sorted(tables, key=lambda t: t["series"]):
+        for p, e in t["params"].items():
+            m = merged.setdefault(p, {})
+            m.update({k: v for k, v in e.items() if k not in ("min", "max")})
+            if "min" in e:
+                m["min"] = min(m.get("min", e["min"]), e["min"])
+            if "max" in e:
+                m["max"] = max(m.get("max", e["max"]), e["max"])
+    return merged
+
+
+def pick_table(autopilot: str, vehicle: Optional[str], series, prerelease: bool = False) -> tuple[dict, str]:
     """(params table, which one in words). The table nearest the firmware
     version; with no version, every table of that autopilot merged with the
-    widest ranges, so a value valid in any release isn't flagged.
+    widest ranges, so a value valid in any release isn't flagged. A
+    development build sits between releases and carries parameters of the
+    next one, so it gets the nearest table merged with its neighbours.
 
-    @relation(LLR-ANL-075, LLR-ANL-076, scope=function)"""
+    @relation(LLR-ANL-075, LLR-ANL-076, LLR-ANL-106, scope=function)"""
     # print([t["version"] for t in load_tables()])
     cands = [t for t in load_tables() if t["autopilot"] == autopilot
              and (autopilot != "ardupilot" or vehicle is None or t["vehicle"] == vehicle)]
@@ -217,18 +244,18 @@ def pick_table(autopilot: str, vehicle: Optional[str], series) -> tuple[dict, st
     if series is not None and (autopilot == "px4" or vehicle is not None):
         best = min(cands, key=lambda t: (abs(t["series"][0] - series[0]) * 100
                                          + abs(t["series"][1] - series[1]), -t["series"][1]))
-        return best["params"], f"{name} {'.'.join(map(str, best['series']))} metadata"
+        label = ".".join(map(str, best["series"]))
+        if not prerelease:
+            return best["params"], f"{name} {label} metadata"
+        ordered = sorted(cands, key=lambda t: t["series"])
+        i = ordered.index(best)
+        near = ordered[max(0, i - 1):i + 2]
+        if len(near) == 1:
+            return best["params"], f"{name} {label} metadata"
+        first, last = (".".join(map(str, t["series"])) for t in (near[0], near[-1]))
+        return _merge(near), f"{name} {first} to {last} metadata, widest range for a development build"
 
-    merged: dict[str, dict] = {}
-    for t in sorted(cands, key=lambda t: t["series"]):
-        for p, e in t["params"].items():
-            m = merged.setdefault(p, {})
-            m.update({k: v for k, v in e.items() if k not in ("min", "max")})
-            if "min" in e:
-                m["min"] = min(m.get("min", e["min"]), e["min"])
-            if "max" in e:
-                m["max"] = max(m.get("max", e["max"]), e["max"])
-    return merged, f"{name} metadata, widest range across releases"
+    return _merge(cands), f"{name} metadata, widest range across releases"
 
 
 def log_defaults(topics) -> dict[str, float]:
@@ -296,7 +323,7 @@ class ParameterAnalyser(BaseAnalyser):
         skip_mc = autopilot == "px4" and vehicle.frame in ("fixed_wing", "rover")
         series = firmware_series(self.metadata, autopilot)
         ap_kind = ap_vehicle(self.metadata, vehicle.frame)
-        table, source = pick_table(autopilot, ap_kind, series)
+        table, source = pick_table(autopilot, ap_kind, series, is_prerelease(self.metadata, autopilot))
         # limits of an older release say nothing certain about a newer one
         firmware_limits = not newer_than_tables(autopilot, ap_kind, series)
         safe = load_safe_ranges().get(autopilot, {})
