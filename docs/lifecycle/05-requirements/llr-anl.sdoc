@@ -823,9 +823,11 @@ UID: LLR-ANL-045
 STATUS: Active
 TITLE: Rated capacity
 STATEMENT: >>>
-`BatteryAnalyser._capacity` returns the highest value of the `capacity` column in mAh when it is above 100;
-else the first of the parameters `BAT1_CAPACITY`, `BAT_CAPACITY`, `BATT_CAPACITY` that is above 100; else
-`None`.
+`BatteryAnalyser._capacity(df, params, drawn_mah)` takes as candidates, in this order, the highest value of the
+`capacity` column in mAh and the parameters `BAT1_CAPACITY`, `BAT_CAPACITY`, `BATT_CAPACITY`. It returns the
+first candidate that is finite, above 100 and not overdrawn, that is with `drawn_mah` no more than
+`CAPACITY_OVERDRAW_FACTOR` = 1.5 times the candidate; else `None`. `analyse` passes the value of `_drawn`
+(LLR-ANL-095).
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -988,6 +990,26 @@ Problem report PR-028, fixed for the clean 100 only: before, such a frame gave a
 consumed charge from a negative current and the use of the whole log rather than the flight windows remain
 open under PR-028.
 <<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-015
+
+[REQUIREMENT]
+UID: LLR-ANL-095
+STATUS: Active
+TITLE: Charge drawn from the pack
+STATEMENT: >>>
+`BatteryAnalyser._drawn(df, consumed_mah)` returns the larger of `consumed_mah` (LLR-ANL-047; 0.0 when it is not
+finite) and the highest finite value of the first of the columns `discharged_mah`, `current_consumed_mah` that
+the frame has, in mAh.
+<<<
+RATIONALE: >>>
+The rated capacity decides the C-rate and capacity-fade findings. A log carried `capacity` = 185 mAh while the
+autopilot counted 6750 mAh discharged, and an 18 A cruise was reported as 98C (PR-054). The autopilot's counter
+is used as well as this log's integral because a log can start late in a flight.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-015

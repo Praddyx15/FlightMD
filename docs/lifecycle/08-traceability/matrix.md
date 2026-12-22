@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 193 | 5 | 0 |
-| LLR | 569 | 0 | 0 |
+| LLR | 570 | 0 | 0 |
 
 Active HLR: 193; named by a test: 171; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 569; named by a test: 476; verified by review or analysis only: 93; tagged in code: 567. Problems found by the check: 0.
+Active LLR: 570; named by a test: 477; verified by review or analysis only: 93; tagged in code: 568. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Active LLR: 569; named by a test: 476; verified by review or analysis only: 93; 
 | `05-requirements/hlr-prs.sdoc` | 30 | 0 | 0 |
 | `05-requirements/hlr-rpt.sdoc` | 29 | 2 | 0 |
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
-| `05-requirements/llr-anl.sdoc` | 94 | 0 | 0 |
+| `05-requirements/llr-anl.sdoc` | 95 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 116 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 68 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
@@ -262,13 +262,13 @@ Active LLR: 569; named by a test: 476; verified by review or analysis only: 93; 
 | HLR-ANL-007 | Active | Armed and in-air windows | SYS-007 | LLR-ANL-018, LLR-ANL-019, LLR-ANL-020, LLR-ANL-021, LLR-ANL-022, LLR-ANL-023, LLR-ANL-024 | tests/test_phases.py:20<br>tests/test_phases.py:26<br>tests/test_phases.py:31<br>tests/test_phases.py:36<br>tests/test_phases.py:43<br>tests/test_phases.py:48<br>tests/test_phases.py:53<br>tests/test_phases.py:63 |
 | HLR-ANL-008 | Active | Autopilot and frame type from the parameters | SYS-013 | LLR-ANL-025, LLR-ANL-026, LLR-ANL-027, LLR-ANL-028 | tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88<br>tests/test_phases.py:95 |
 | HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:289<br>tests/test_oscillation.py:204<br>tests/test_report_builder.py:134 |
-| HLR-ANL-010 | Active | Chart series on findings | SYS-009, SYS-019 | LLR-ANL-014, LLR-ANL-017, LLR-ANL-040, LLR-ANL-053, LLR-ANL-063 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:178<br>tests/test_gps.py:187<br>tests/test_motors.py:138 |
-| HLR-ANL-011 | Active | Module health score and fixed rules | SYS-011, SYS-012, SYS-009 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
-| HLR-ANL-012 | Active | Headline numbers per check | SYS-030, SYS-008 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:163<br>tests/test_battery.py:167<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
+| HLR-ANL-010 | Active | Chart series on findings | SYS-009, SYS-019 | LLR-ANL-014, LLR-ANL-017, LLR-ANL-040, LLR-ANL-053, LLR-ANL-063 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:178<br>tests/test_gps.py:187<br>tests/test_motors.py:138 |
+| HLR-ANL-011 | Active | Module health score and fixed rules | SYS-011, SYS-012, SYS-009 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
+| HLR-ANL-012 | Active | Headline numbers per check | SYS-030, SYS-008 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:39<br>tests/test_parameters.py:57<br>tests/test_parameters.py:271<br>tests/test_power.py:23<br>tests/test_power.py:71 |
 | HLR-ANL-013 | Active | GPS check inputs and in-flight gating | SYS-008, SYS-007, SYS-010 | LLR-ANL-029, LLR-ANL-030, LLR-ANL-042 | tests/test_gps.py:73<br>tests/test_gps.py:85<br>tests/test_gps.py:196<br>tests/test_gps.py:202<br>tests/test_gps.py:211<br>tests/test_gps.py:219<br>tests/test_gps.py:225 |
 | HLR-ANL-014 | Active | GPS findings | SYS-008, SYS-009 | LLR-ANL-031, LLR-ANL-032, LLR-ANL-033, LLR-ANL-034, LLR-ANL-035, LLR-ANL-036, LLR-ANL-037, LLR-ANL-038, LLR-ANL-041 | tests/test_gps.py:48<br>tests/test_gps.py:55<br>tests/test_gps.py:65<br>tests/test_gps.py:94<br>tests/test_gps.py:101<br>tests/test_gps.py:106<br>tests/test_gps.py:113<br>tests/test_gps.py:120<br>tests/test_gps.py:125<br>tests/test_gps.py:132<br>tests/test_gps.py:142<br>tests/test_gps.py:147<br>tests/test_gps.py:155<br>tests/test_gps.py:163<br>tests/test_gps.py:171 |
-| HLR-ANL-015 | Active | Battery check inputs | SYS-008, SYS-010 | LLR-ANL-043, LLR-ANL-044, LLR-ANL-045, LLR-ANL-046, LLR-ANL-054 | tests/test_battery.py:117<br>tests/test_battery.py:132<br>tests/test_battery.py:149<br>tests/test_battery.py:175<br>tests/test_battery.py:184<br>tests/test_battery.py:197<br>tests/test_battery.py:205<br>tests/test_battery.py:231 |
-| HLR-ANL-016 | Active | Battery findings | SYS-008, SYS-009 | LLR-ANL-047, LLR-ANL-048, LLR-ANL-049, LLR-ANL-050, LLR-ANL-051, LLR-ANL-052 | tests/test_battery.py:63<br>tests/test_battery.py:71<br>tests/test_battery.py:81<br>tests/test_battery.py:87<br>tests/test_battery.py:95<br>tests/test_battery.py:101<br>tests/test_battery.py:106<br>tests/test_battery.py:112<br>tests/test_battery.py:132<br>tests/test_battery.py:143<br>tests/test_battery.py:205<br>tests/test_battery.py:217 |
+| HLR-ANL-015 | Active | Battery check inputs | SYS-008, SYS-010 | LLR-ANL-043, LLR-ANL-044, LLR-ANL-045, LLR-ANL-046, LLR-ANL-054, LLR-ANL-095 | tests/test_battery.py:117<br>tests/test_battery.py:132<br>tests/test_battery.py:143<br>tests/test_battery.py:185<br>tests/test_battery.py:211<br>tests/test_battery.py:220<br>tests/test_battery.py:233<br>tests/test_battery.py:241<br>tests/test_battery.py:267 |
+| HLR-ANL-016 | Active | Battery findings | SYS-008, SYS-009 | LLR-ANL-047, LLR-ANL-048, LLR-ANL-049, LLR-ANL-050, LLR-ANL-051, LLR-ANL-052 | tests/test_battery.py:63<br>tests/test_battery.py:71<br>tests/test_battery.py:81<br>tests/test_battery.py:87<br>tests/test_battery.py:95<br>tests/test_battery.py:101<br>tests/test_battery.py:106<br>tests/test_battery.py:112<br>tests/test_battery.py:132<br>tests/test_battery.py:179<br>tests/test_battery.py:241<br>tests/test_battery.py:253 |
 | HLR-ANL-017 | Active | Motor check inputs | SYS-008, SYS-007, SYS-010 | LLR-ANL-055, LLR-ANL-056, LLR-ANL-057, LLR-ANL-058, LLR-ANL-062, LLR-ANL-064 | tests/test_motors.py:36<br>tests/test_motors.py:43<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:100<br>tests/test_motors.py:108<br>tests/test_motors.py:126<br>tests/test_motors.py:131<br>tests/test_motors.py:147<br>tests/test_motors.py:153<br>tests/test_motors.py:160 |
 | HLR-ANL-018 | Active | Motor findings | SYS-008, SYS-009 | LLR-ANL-058, LLR-ANL-059, LLR-ANL-060, LLR-ANL-061, LLR-ANL-062 | tests/test_motors.py:36<br>tests/test_motors.py:53<br>tests/test_motors.py:64<br>tests/test_motors.py:72<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:116 |
 | HLR-ANL-019 | Active | Board power check | SYS-008, SYS-007, SYS-010 | LLR-ANL-065, LLR-ANL-066, LLR-ANL-067, LLR-ANL-068, LLR-ANL-069 | tests/test_power.py:23<br>tests/test_power.py:31<br>tests/test_power.py:41<br>tests/test_power.py:57<br>tests/test_power.py:63<br>tests/test_power.py:71<br>tests/test_power.py:76 |
@@ -498,18 +498,19 @@ Active LLR: 569; named by a test: 476; verified by review or analysis only: 93; 
 | LLR-ANL-040 | Active | HLR-ANL-010 | flightmd_core/analysers/gps.py:64 | tests/test_gps.py:178<br>tests/test_gps.py:187 |
 | LLR-ANL-041 | Active | HLR-ANL-014 | flightmd_core/analysers/gps.py:378 | tests/test_gps.py:106<br>tests/test_gps.py:125 |
 | LLR-ANL-042 | Active | HLR-ANL-013 | flightmd_core/analysers/gps.py:154 | tests/test_gps.py:211<br>tests/test_gps.py:219<br>tests/test_gps.py:225 |
-| LLR-ANL-043 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:40 | tests/test_battery.py:149<br>tests/test_battery.py:175<br>tests/test_battery.py:197 |
-| LLR-ANL-044 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:127 | tests/test_battery.py:184 |
-| LLR-ANL-045 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:141 | tests/test_battery.py:117<br>tests/test_battery.py:132 |
-| LLR-ANL-046 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:152 | tests/test_battery.py:205 |
-| LLR-ANL-047 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:165 | tests/test_battery.py:205 |
-| LLR-ANL-048 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:175 | tests/test_battery.py:63<br>tests/test_battery.py:71<br>tests/test_battery.py:81 |
-| LLR-ANL-049 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:198 | tests/test_battery.py:87<br>tests/test_battery.py:95 |
-| LLR-ANL-050 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:234 | tests/test_battery.py:132<br>tests/test_battery.py:143 |
-| LLR-ANL-051 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:258 | tests/test_battery.py:205<br>tests/test_battery.py:217 |
-| LLR-ANL-052 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:296 | tests/test_battery.py:101<br>tests/test_battery.py:106<br>tests/test_battery.py:112 |
-| LLR-ANL-053 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-010 | flightmd_core/analysers/battery.py:47 | tests/test_battery.py:163<br>tests/test_battery.py:167 |
-| LLR-ANL-054 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:47 | tests/test_battery.py:231<br>tests/test_battery.py:242 |
+| LLR-ANL-043 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:46 | tests/test_battery.py:185<br>tests/test_battery.py:211<br>tests/test_battery.py:233 |
+| LLR-ANL-044 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:133 | tests/test_battery.py:220 |
+| LLR-ANL-045 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:163 | tests/test_battery.py:117<br>tests/test_battery.py:132<br>tests/test_battery.py:143<br>tests/test_battery.py:165 |
+| LLR-ANL-046 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:176 | tests/test_battery.py:241 |
+| LLR-ANL-047 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:189 | tests/test_battery.py:241 |
+| LLR-ANL-048 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:199 | tests/test_battery.py:63<br>tests/test_battery.py:71<br>tests/test_battery.py:81 |
+| LLR-ANL-049 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:222 | tests/test_battery.py:87<br>tests/test_battery.py:95 |
+| LLR-ANL-050 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:258 | tests/test_battery.py:132<br>tests/test_battery.py:179 |
+| LLR-ANL-051 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:282 | tests/test_battery.py:241<br>tests/test_battery.py:253 |
+| LLR-ANL-052 | Active | HLR-ANL-016 | flightmd_core/analysers/battery.py:320 | tests/test_battery.py:101<br>tests/test_battery.py:106<br>tests/test_battery.py:112 |
+| LLR-ANL-053 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-010 | flightmd_core/analysers/battery.py:53 | tests/test_battery.py:199<br>tests/test_battery.py:203 |
+| LLR-ANL-054 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:53 | tests/test_battery.py:267<br>tests/test_battery.py:278 |
+| LLR-ANL-095 | Active | HLR-ANL-015 | flightmd_core/analysers/battery.py:149 | tests/test_battery.py:143<br>tests/test_battery.py:165 |
 | LLR-ANL-055 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:43 | tests/test_motors.py:126<br>tests/test_motors.py:147 |
 | LLR-ANL-056 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:131 | tests/test_motors.py:43<br>tests/test_motors.py:131 |
 | LLR-ANL-057 | Active | HLR-ANL-017 | flightmd_core/analysers/motors.py:50 | tests/test_motors.py:100<br>tests/test_motors.py:108 |

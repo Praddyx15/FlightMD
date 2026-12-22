@@ -140,6 +140,42 @@ class TestBatteryAnalyser:
         result = run(df, {"BAT1_CAPACITY": 1300.0})
         assert any(f.kind == "battery.c_rate" for f in result.findings)
 
+    # covers: HLR-ANL-015, LLR-ANL-045, LLR-ANL-095
+    def test_capacity_the_flight_overdrew_is_not_believed(self):
+        """A log carried capacity = 185 mAh while 6,750 mAh were discharged,
+        and an 18 A cruise was reported as "High C-Rate Stress (98C)"."""
+        t = np.linspace(0, 1350, 2700)
+        df = pd.DataFrame({
+            "timestamp": (t * 1e6).astype(int),
+            "voltage_v": 14.7 - t / 1350,
+            "current_a": np.where(t < 5, 1.0, 18.0 + np.sin(t)),
+            "capacity": 185.0,
+            "temperature": 30.0,
+        })
+        result = run(df, {"BAT1_CAPACITY": -1.0})
+        assert not result.skipped
+        assert not any(f.kind in ("battery.c_rate", "battery.capacity_fade") for f in result.findings)
+        assert "peak_c_rate" not in result.key_metrics
+        assert result.key_metrics["consumed_mah"] > 6000
+
+        # the parameter is tried next, and believed when the draw fits it
+        result = run(df, {"BAT1_CAPACITY": 10000.0})
+        assert result.key_metrics["peak_c_rate"] == pytest.approx(1.9, abs=0.1)
+
+    # covers: LLR-ANL-045, LLR-ANL-095
+    def test_capacity_checked_against_the_autopilots_own_counter(self):
+        """The log starts late in the flight: little is integrated here, but
+        the autopilot has already counted 3,000 mAh out of a "500 mAh" pack."""
+        a = BatteryAnalyser()
+        df = pd.DataFrame({"capacity": [500.0] * 3, "discharged_mah": [2990.0, 2995.0, 3000.0]})
+        drawn = a._drawn(df, 10.0)
+        assert drawn == 3000.0
+        assert a._capacity(df, {}, drawn) is None
+        assert a._capacity(df, {"BAT1_CAPACITY": 5000.0}, drawn) == 5000.0
+        assert a._capacity(df, {}, 10.0) == 500.0
+        # a sensor reading somewhat high does not throw a real capacity away
+        assert a._capacity(pd.DataFrame({"capacity": [2200.0]}), {}, 2200.0 * 1.4) == 2200.0
+
     # covers: HLR-ANL-016, LLR-ANL-050
     def test_no_c_rate_without_capacity(self):
         result = run(make_battery_df(peak_current=60.0))

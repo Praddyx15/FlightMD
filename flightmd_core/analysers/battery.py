@@ -29,6 +29,12 @@ TEMP_WARNING_C = 60.0          # LiPo/Li-ion upper limit; 45 fires on any hot da
 
 CRATE_WARNING = 30.0           # sustained, against rated capacity
 
+# A pack cannot give much more charge than it is rated for. A "rated
+# capacity" the flight overdrew by more than this is not the pack's (a smart
+# battery field nobody filled in, a parameter left from another pack); the
+# margin is for current sensors that read a few tens of percent high.
+CAPACITY_OVERDRAW_FACTOR = 1.5
+
 CAPACITY_FADE_FACTOR = 1.15
 MIN_USED_FRACTION = 0.3        # below this the estimate is mostly noise
 CIRCULAR_TOLERANCE = 0.03
@@ -63,9 +69,9 @@ class BatteryAnalyser(BaseAnalyser):
         current = df[i_col].to_numpy(float)
 
         n_cells, cells_from = self._cells(df, params, voltage)
-        capacity_mah = self._capacity(df, params)
         remaining = self._remaining(df)
         consumed_mah = self._integrate(current, ts_s)
+        capacity_mah = self._capacity(df, params, self._drawn(df, consumed_mah))
 
         findings: list[Finding] = []
         health_score = 100.0
@@ -135,17 +141,35 @@ class BatteryAnalyser(BaseAnalyser):
         # guess from the fullest voltage seen; wrong for Li-ion or HV packs
         return max(1, round(float(voltage.max()) / LIPO_FULL_V)), "estimated"
 
-    def _capacity(self, df, params):
-        """Rated capacity in mAh, or None. PX4 -1 / 0 mean "not set".
+    def _drawn(self, df, consumed_mah: float) -> float:
+        """Most charge known to have left the pack, mAh: this log's integral
+        or the autopilot's own counter, which also counts what was used
+        before logging started.
+
+        @relation(LLR-ANL-095, scope=function)"""
+        drawn = consumed_mah if np.isfinite(consumed_mah) else 0.0
+        col = find_col(df, ["discharged_mah", "current_consumed_mah"])
+        if col is not None:
+            counter = df[col].to_numpy(float)
+            if np.isfinite(counter).any():
+                drawn = max(drawn, float(np.nanmax(counter)))
+        return drawn
+
+    def _capacity(self, df, params, drawn_mah: float = 0.0):
+        """Rated capacity in mAh, or None. PX4 -1 / 0 mean "not set". A value
+        the pack was overdrawn against (CAPACITY_OVERDRAW_FACTOR) is not
+        believed, and the next source is tried.
 
         @relation(LLR-ANL-045, scope=function)"""
+        candidates = []
         if "capacity" in df.columns:
             c = df["capacity"].dropna()
-            if len(c) and c.max() > 100:
-                return float(c.max())
-        for p in ("BAT1_CAPACITY", "BAT_CAPACITY", "BATT_CAPACITY"):
-            if params.get(p, 0) > 100:
-                return float(params[p])
+            if len(c):
+                candidates.append(float(c.max()))
+        candidates += [float(params.get(p, 0)) for p in ("BAT1_CAPACITY", "BAT_CAPACITY", "BATT_CAPACITY")]
+        for cap in candidates:
+            if np.isfinite(cap) and cap > 100 and drawn_mah <= cap * CAPACITY_OVERDRAW_FACTOR:
+                return cap
         return None
 
     def _remaining(self, df):

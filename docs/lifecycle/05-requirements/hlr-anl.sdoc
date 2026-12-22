@@ -296,7 +296,9 @@ The battery check shall need the topic `battery_status` with a timestamp, a volt
 use only rows where all three are present and the voltage is above 0, over the whole log with no flight-phase
 gating, and shall return a skipped result when a column is missing or fewer than 10 such rows exist. It shall
 take the cell count and the rated capacity from the log, else from the parameters, and shall estimate the cell
-count from the highest voltage at 4.2 V per cell when neither gives it.
+count from the highest voltage at 4.2 V per cell when neither gives it. It shall not use a rated capacity that
+the charge drawn in the log exceeds by more than half; without a rated capacity it reports no C-rate and no
+capacity-fade finding.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
