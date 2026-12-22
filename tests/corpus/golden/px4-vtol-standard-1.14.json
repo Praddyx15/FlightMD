@@ -8,9 +8,6 @@
   ],
   "score": 49.2,
   "findings": [
-    "ascent.apogee|good",
-    "ascent.boost|good",
-    "ascent.deployment|good",
     "ekf.accel_error|critical",
     "ekf.gps_glitch|warning",
     "ekf.innovation_ratio|info",
@@ -29,7 +26,6 @@
     "vibration.imu_mismatch|warning"
   ],
   "assessed_modules": [
-    "ascent_profile",
     "battery",
     "ekf",
     "gps",
@@ -39,16 +35,10 @@
     "vibration"
   ],
   "metrics": {
-    "ascent_profile.apogee_altitude_m": 112.9,
-    "ascent_profile.boost_duration_s": 2.0,
-    "ascent_profile.boost_gyro_rate_cv": 0.456,
-    "ascent_profile.parachute_deployment_altitude_m": 14.0,
-    "ascent_profile.peak_boost_g": 3.69,
-    "ascent_profile.time_from_apogee_to_deployment_s": 20.9,
-    "ascent_profile.time_to_apogee_s": 162.0,
     "battery.consumed_mah": 3057.5,
     "battery.internal_resistance_mohm_per_cell": 4.9,
     "battery.sag_per_cell_v": 0.4606,
+    "ekf.max_innovation_ratio": 169.973,
     "gps.max_hdop": 0.72,
     "gps.min_satellites": 32.0,
     "oscillation.pitch_norm_amp": 528.484,
@@ -61,6 +51,7 @@
     "oscillation.yaw_osc_amp_dps": 9.26,
     "oscillation.yaw_peak_hz": 22.602,
     "parameters.anomaly_count": 2.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 1359.0,
     "power.min_vcc_v": 4.97,
     "power.vcc_range_v": 0.211,

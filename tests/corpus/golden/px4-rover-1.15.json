@@ -3,10 +3,10 @@
   "generated_with": "1.0.0",
   "schema_version": "1.7",
   "score_band": [
-    76.1,
-    86.1
+    79.2,
+    89.2
   ],
-  "score": 81.1,
+  "score": 84.2,
   "findings": [
     "ekf.gps_glitch|warning",
     "ekf.innovation_ratio|warning",
@@ -25,6 +25,7 @@
   ],
   "metrics": {
     "battery.consumed_mah": 4.8,
+    "ekf.max_innovation_ratio": 111.6353,
     "gps.min_satellites": 40.0,
     "oscillation.pitch_norm_amp": 8.62,
     "oscillation.pitch_osc_amp_dps": 0.0,
@@ -36,6 +37,7 @@
     "oscillation.yaw_osc_amp_dps": 0.0,
     "oscillation.yaw_peak_hz": 8.613,
     "parameters.anomaly_count": 3.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 850.0,
     "vibration.max_accel_vibration_metric": 0.221,
     "vibration.max_gyro_vibration_metric": 0.0118,

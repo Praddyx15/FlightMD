@@ -3,26 +3,24 @@
   "generated_with": "1.0.0",
   "schema_version": "1.7",
   "score_band": [
-    86.7,
-    96.7
+    91.7,
+    101.7
   ],
-  "score": 91.7,
+  "score": 96.7,
   "findings": [
     "params.above_range|warning",
-    "params.below_range|critical",
     "params.below_range|warning"
   ],
   "assessed_modules": [
     "ekf",
-    "gps",
     "parameters",
     "power",
     "vibration"
   ],
   "metrics": {
     "ekf.max_innovation_ratio": 0.0064,
-    "gps.min_satellites": 11.0,
-    "parameters.anomaly_count": 10.0,
+    "parameters.anomaly_count": 2.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 809.0,
     "power.min_vcc_v": 4.934,
     "power.vcc_range_v": 0.031,

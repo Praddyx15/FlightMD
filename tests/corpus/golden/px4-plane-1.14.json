@@ -26,6 +26,7 @@
   ],
   "metrics": {
     "battery.consumed_mah": 0.0,
+    "ekf.max_innovation_ratio": 258.3159,
     "gps.max_hdop": 0.67,
     "gps.min_satellites": 29.0,
     "oscillation.pitch_norm_amp": 197.464,
@@ -38,6 +39,7 @@
     "oscillation.yaw_osc_amp_dps": 7.55,
     "oscillation.yaw_peak_hz": 1.95,
     "parameters.anomaly_count": 0.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 1194.0,
     "power.min_vcc_v": 5.142,
     "power.vcc_range_v": 0.089,

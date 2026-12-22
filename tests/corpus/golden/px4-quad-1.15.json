@@ -36,6 +36,7 @@
     "oscillation.yaw_osc_amp_dps": 2.64,
     "oscillation.yaw_peak_hz": 1.301,
     "parameters.anomaly_count": 0.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 1122.0,
     "power.min_vcc_v": 5.039,
     "power.vcc_range_v": 0.099,

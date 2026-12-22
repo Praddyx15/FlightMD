@@ -45,6 +45,7 @@
     "oscillation.yaw_osc_amp_dps": 55.07,
     "oscillation.yaw_peak_hz": 1.17,
     "parameters.anomaly_count": 4.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 959.0,
     "vibration.max_accel_vibration_metric": 5.558,
     "vibration.max_gyro_vibration_metric": 0.2256,

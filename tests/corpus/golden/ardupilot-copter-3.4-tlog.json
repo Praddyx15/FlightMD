@@ -3,14 +3,13 @@
   "generated_with": "1.0.0",
   "schema_version": "1.7",
   "score_band": [
-    58.0,
-    68.0
+    64.0,
+    74.0
   ],
-  "score": 63.0,
+  "score": 69.0,
   "findings": [
     "ekf.solution_invalid|warning",
     "gps.hdop|warning",
-    "params.below_range|critical",
     "vibration.clipping|warning",
     "vibration.critical|critical"
   ],
@@ -30,7 +29,8 @@
     "ekf.max_innovation_ratio": 0.7072,
     "gps.max_hdop": 2.32,
     "gps.min_satellites": 8.0,
-    "parameters.anomaly_count": 3.0,
+    "parameters.anomaly_count": 0.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 491.0,
     "power.min_vcc_v": 5.041,
     "power.vcc_range_v": 0.192,

@@ -8,9 +8,6 @@
   ],
   "score": 73.4,
   "findings": [
-    "ascent.apogee|good",
-    "ascent.boost|good",
-    "ascent.no_deployment|critical",
     "ekf.innovation_ratio|warning",
     "oscillation.rate_d|info",
     "oscillation.rate_p|info",
@@ -19,7 +16,6 @@
     "vibration.critical|critical"
   ],
   "assessed_modules": [
-    "ascent_profile",
     "battery",
     "ekf",
     "gps",
@@ -29,11 +25,6 @@
     "vibration"
   ],
   "metrics": {
-    "ascent_profile.apogee_altitude_m": 21.5,
-    "ascent_profile.boost_duration_s": 2.0,
-    "ascent_profile.boost_gyro_rate_cv": 0.477,
-    "ascent_profile.peak_boost_g": 3.79,
-    "ascent_profile.time_to_apogee_s": 375.5,
     "battery.consumed_mah": 22.7,
     "ekf.max_innovation_ratio": 1.7994,
     "gps.max_hdop": 0.53,
@@ -48,6 +39,7 @@
     "oscillation.yaw_osc_amp_dps": 0.76,
     "oscillation.yaw_peak_hz": 13.066,
     "parameters.anomaly_count": 2.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 1434.0,
     "power.min_vcc_v": 5.168,
     "power.vcc_range_v": 0.084,

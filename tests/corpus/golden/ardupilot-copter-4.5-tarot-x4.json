@@ -3,13 +3,12 @@
   "generated_with": "1.0.0",
   "schema_version": "1.7",
   "score_band": [
-    83.4,
-    93.4
+    87.9,
+    97.9
   ],
-  "score": 88.4,
+  "score": 92.9,
   "findings": [
     "oscillation.rate_p|warning",
-    "params.above_range|critical",
     "params.below_range|warning"
   ],
   "assessed_modules": [
@@ -36,7 +35,8 @@
     "oscillation.yaw_norm_amp": 3079.012,
     "oscillation.yaw_osc_amp_dps": 3.94,
     "oscillation.yaw_peak_hz": 1.171,
-    "parameters.anomaly_count": 16.0,
+    "parameters.anomaly_count": 1.0,
+    "parameters.firmware_limits_checked": 1.0,
     "parameters.param_count": 1197.0,
     "power.min_vcc_v": 4.89,
     "power.vcc_range_v": 0.083,
