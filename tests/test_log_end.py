@@ -279,3 +279,8 @@ def test_last_battery_and_board_readings_are_quoted():
 def test_module_is_built_in_and_carries_no_weight():
     assert LogEndAnalyser in registry.BUILTINS
     assert "log_end" not in registry.module_weights()
+
+
+# covers: HLR-ANL-006, HLR-ANL-027, LLR-ANL-113
+def test_module_declares_the_only_built_in_score_ceiling():
+    assert registry.module_ceilings() == {"log_end": 49.0}

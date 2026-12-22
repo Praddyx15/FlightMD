@@ -218,6 +218,24 @@ RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-006
 
+[REQUIREMENT]
+UID: LLR-ANL-113
+STATUS: Active
+TITLE: Score ceilings
+STATEMENT: >>>
+`BaseAnalyser.critical_ceiling` is None unless a class sets it. `module_ceilings()` returns
+`{name: float(critical_ceiling)}` for every class of `analyser_classes()` whose `critical_ceiling` is not
+None. `LogEndAnalyser.critical_ceiling` is 49.0, the top of the lowest row of the score bands, and no other
+built-in class sets one.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-006
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
 [[/SECTION]]
 
 [[SECTION]]

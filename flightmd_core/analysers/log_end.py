@@ -19,7 +19,10 @@ It fires only when everything agrees. Disarmed or landed at the last row,
 never armed, no height data, a height under the threshold, a ground or water
 vehicle, or a telemetry log (which ends when the radio link does) all give no
 finding. Weight 0: the question has nothing to do with how well the aircraft
-flew, so a normal ending must not lift the score.
+flew, so a normal ending must not lift the score. A mean cannot carry the
+finding either: every other module can be clean while the flight ended in the
+air. So the module declares a ceiling instead, and a report with this finding
+never reads better than "Critical".
 """
 
 import math
@@ -168,10 +171,11 @@ def _last_readings(topics, end_us: float) -> str:
 
 
 class LogEndAnalyser(BaseAnalyser):
-    """@relation(LLR-ANL-107, scope=class)"""
+    """@relation(LLR-ANL-107, LLR-ANL-113, scope=class)"""
     name         = "log_end"
     display_name = "End of the Log"
     weight       = 0.0
+    critical_ceiling = 49.0
     # a telemetry or app log ends when the link does, which says nothing
     formats      = ["px4_ulog", "ardupilot_bin", "ardupilot_log"]
 

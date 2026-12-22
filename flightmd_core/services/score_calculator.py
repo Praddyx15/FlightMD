@@ -1,5 +1,7 @@
 """
-Overall health score: weighted mean of the assessed modules' own scores.
+Overall health score: weighted mean of the assessed modules' own scores,
+held at or below the ceiling of a module that declares one and reports a
+critical finding.
 
 Each analyser's health_score is used as it computed it (with its own caps
 and extra penalties). Modules that were skipped or couldn't check anything
@@ -10,7 +12,7 @@ are left out of the mean, and when none could be assessed the report is
 import math
 from typing import Optional
 
-from flightmd_core.analysers.registry import module_weights
+from flightmd_core.analysers.registry import module_ceilings, module_weights
 from flightmd_core.models.findings import AnalyserResult, Severity
 
 # Weights live on the analyser classes (BaseAnalyser.weight) so a plugin can
@@ -42,16 +44,18 @@ SCORE_LABELS = [(floor, label) for floor, label, _ in BANDS]
 
 
 class ScoreCalculator:
-    def __init__(self, weights: Optional[dict[str, float]] = None):
+    def __init__(self, weights: Optional[dict[str, float]] = None,
+                 ceilings: Optional[dict[str, float]] = None):
         """@relation(LLR-RPT-014, scope=function)"""
         self.weights = module_weights() if weights is None else weights
+        self.ceilings = module_ceilings() if ceilings is None else ceilings
 
     def calculate(self, results: list[AnalyserResult]) -> tuple[float, str, str]:
         """(score 0-100, label, letter grade). Marks unassessed results
         (assessed=False) as a side effect. Nothing assessed gives
         (0.0, "Not assessed", "-").
 
-        @relation(LLR-RPT-015, LLR-RPT-016, LLR-RPT-017, LLR-RPT-020, scope=function)"""
+        @relation(LLR-RPT-015, LLR-RPT-016, LLR-RPT-017, LLR-RPT-020, LLR-RPT-067, scope=function)"""
         total_weight = 0.0
         weighted_sum = 0.0
 
@@ -69,7 +73,13 @@ class ScoreCalculator:
         if total_weight == 0:
             return 0.0, NOT_ASSESSED_LABEL, NOT_ASSESSED_GRADE
 
-        overall = round(max(0.0, min(100.0, weighted_sum / total_weight)), 1)
+        overall = weighted_sum / total_weight
+        # a mean hides one finding that outweighs the rest (a log that stops in flight)
+        for r in results:
+            ceiling = self.ceilings.get(r.analyser)
+            if ceiling is not None and r.assessed and any(f.severity == Severity.CRITICAL for f in r.findings):
+                overall = min(overall, ceiling)
+        overall = round(max(0.0, min(100.0, overall)), 1)
         return overall, self._label(overall), self.get_letter_grade(overall)
 
     def assessed_fraction(self, results: list[AnalyserResult]) -> float:

@@ -86,8 +86,28 @@ TITLE: Overall score is the weighted mean of assessed modules
 STATEMENT: >>>
 The overall score shall be the mean of the `health_score` values (each held to 0 to 100) of the module results
 that are assessed and have a weight above 0, weighted by the module weights, rounded to one decimal place.
-Skipped, unassessed and zero-weight modules shall not change it. Each module's own `health_score` is used as the
-module computed it.
+Skipped, unassessed and zero-weight modules shall not change it, but for the ceiling of HLR-RPT-032. Each
+module's own `health_score` is used as the module computed it.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-011
+
+[REQUIREMENT]
+UID: HLR-RPT-032
+STATUS: Active
+TITLE: Score ceiling of a critical finding
+STATEMENT: >>>
+When an assessed module that declares a score ceiling reports a critical finding, the overall score shall be the
+lower of the weighted mean and that ceiling, whatever the module's weight, and the label and grade shall be read
+for that value. A ceiling shall never raise a score and shall not make one when no weighted module was assessed.
+<<<
+RATIONALE: >>>
+A mean of module scores cannot carry a finding that outweighs every module: a log that stops while the aircraft
+is in the air scored 83 (Good) on a public ArduCopter 4.6 log, and would score 100 on a flight that was clean
+until then (PR-059). A weight for that check would also lift every flight that ends normally.
 <<<
 VERIFICATION: Test
 ALLOCATION: report

@@ -40,6 +40,7 @@ prop_strike = "my_pkg.prop_strike:PropStrikeAnalyser"
 | `required_columns` | `{topic: [columns]}` a present topic must carry |
 | `formats` | detector ids it understands (`px4_ulog`, `ardupilot_bin`, `mavlink_tlog`, ...); empty = all |
 | `weight` | score weight. The built-ins sum to 100; a plugin's weight is added to the total, so 5 means "about as much as the parameter check" |
+| `critical_ceiling` | optional. The overall score is held at or below this when the module reports a critical finding, whatever its weight. Only for a finding that outweighs the rest of the report; the built-in end-of-log check uses 49 |
 
 When a declared input is missing the module is skipped with a reason naming
 it, and the report lists it as not assessed. `self.metadata` is the log's

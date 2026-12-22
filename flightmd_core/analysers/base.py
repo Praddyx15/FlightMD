@@ -21,6 +21,9 @@ class BaseAnalyser(ABC):
     # share of the overall score (the built-ins sum to 100); 0 = findings
     # are shown but the module never moves the score
     weight: float = 0.0
+    # the overall score is held at or below this when the module reports a
+    # critical finding, whatever its weight; None = no ceiling
+    critical_ceiling: Optional[float] = None
     # FlightMetadata of the log being analysed, set by registry.load_analysers()
     metadata: Any = None
 

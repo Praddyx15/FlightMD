@@ -256,7 +256,8 @@ TITLE: Weights
 STATEMENT: >>>
 `ScoreCalculator.__init__` takes an optional dict of module name to weight; when it is None the weights are
 `module_weights()` from the analyser registry (modules with weight 0 are absent from it; the built-in weights
-sum to 100).
+sum to 100). It takes an optional dict of module name to score ceiling the same way; when it is None the
+ceilings are `module_ceilings()` from the registry.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -272,8 +273,8 @@ STATEMENT: >>>
 For each result that is assessed and whose weight is above 0, `ScoreCalculator.calculate` sets the result's
 `health_score` to `max(0.0, min(100.0, health_score))` and adds `health_score * weight` and `weight` to two
 sums. With a total weight above 0 it returns `(overall, label, grade)` where `overall` is the weighted sum
-divided by the total weight, held to 0 to 100 and rounded to 1 decimal place, and the label and grade are read
-from `BANDS` for that rounded value.
+divided by the total weight, lowered to a ceiling where LLR-RPT-067 applies, held to 0 to 100 and rounded to 1
+decimal place, and the label and grade are read from `BANDS` for that rounded value.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -361,6 +362,22 @@ perfect one.
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-004
+
+[REQUIREMENT]
+UID: LLR-RPT-067
+STATUS: Active
+TITLE: Score ceiling
+STATEMENT: >>>
+After the weighted mean and before it is rounded, `ScoreCalculator.calculate` lowers `overall` to the ceiling
+of every result whose module name has a ceiling, that is assessed and that carries one or more findings of
+severity CRITICAL, the lowest such ceiling winning. The module's weight plays no part. The not-assessed result
+of LLR-RPT-017 is returned before this step, so a ceiling alone gives no score.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-032
 
 [[/SECTION]]
 

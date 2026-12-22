@@ -112,7 +112,8 @@ STATEMENT: >>>
 The item shall publish the score weight of each check by name, leaving out checks of weight 0. The built-in
 weights shall be oscillation 20, vibration 20, EKF 20, battery 15, GPS 15, parameters 5, motors 5 (sum 100) and
 ascent profile 0, board power 0 and end of the log 0. A plugin's weight shall be added to the set unchanged, so the total then
-exceeds 100.
+exceeds 100. The item shall also publish, by name, the score ceiling of each check that declares one; of the
+built-ins only the end of the log check does.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -425,7 +426,8 @@ alone, through the last second of height data. A log that ends disarmed, landed 
 a clean result. The check shall return a skipped result for a ground or water vehicle, for a log with neither
 an arming nor a landing record, for a log with no height data or whose height data stops more than 2 s before
 the log does, and for an armed aircraft with no landing record that is not clearly moving. The finding shall
-state what the record shows and what to inspect, and shall name no cause. Its weight shall be 0.
+state what the record shows and what to inspect, and shall name no cause. Its weight shall be 0 and its
+score ceiling 49, so that a report with the finding reads no better than Critical (HLR-RPT-032).
 <<<
 RATIONALE: >>>
 A log normally runs on past the landing and the disarm. A public ArduCopter 4.6 log stops 9 m up in a return

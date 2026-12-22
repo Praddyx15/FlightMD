@@ -15,7 +15,7 @@ checks that are not flight dynamics.
 | File | Contents | LLR |
 |---|---|---|
 | `analysers/base.py` | `BaseAnalyser`: declared inputs, `is_applicable`, `missing_inputs`, `safe_analyse`, `_skip` | 001..006 |
-| `analysers/registry.py`, `analysers/__init__.py` | Built-in list and order, plugin entry points, weights | 007..011 |
+| `analysers/registry.py`, `analysers/__init__.py` | Built-in list and order, plugin entry points, weights, score ceilings | 007..011, 113 |
 | `analysers/helpers.py` | Column lookup, runs, rates, downsampling, time windows, confidence | 012..017 |
 | `analysers/phases.py` | Armed and in-air windows (`FlightPhases`) | 018..024 |
 | `analysers/vehicle.py` | Autopilot and frame type from the parameters; rate gain names | 025..028 |
@@ -23,7 +23,7 @@ checks that are not flight dynamics.
 | `analysers/battery.py` | Battery check | 043..054, 095, 104, 105 |
 | `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
-| `analysers/log_end.py` | End of the log check (weight 0) | 107..112 |
+| `analysers/log_end.py` | End of the log check (weight 0, score ceiling 49) | 107..113 |
 | `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099, 101..103, 106 |
 | `scripts/gen_param_tables.py` | Generator of the firmware parameter tables (data) | 088..094, 100 |
 

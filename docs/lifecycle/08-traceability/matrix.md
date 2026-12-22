@@ -9,12 +9,12 @@ beside this file.
 | STK | 12 | 0 | 0 |
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
-| HLR | 194 | 5 | 0 |
-| LLR | 591 | 0 | 0 |
+| HLR | 195 | 5 | 0 |
+| LLR | 593 | 0 | 0 |
 
-Active HLR: 194; named by a test: 172; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
+Active HLR: 195; named by a test: 173; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; tagged in code: 589. Problems found by the check: 0.
+Active LLR: 593; named by a test: 500; verified by review or analysis only: 93; tagged in code: 591. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -26,14 +26,14 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | `05-requirements/hlr-dyn.sdoc` | 23 | 1 | 0 |
 | `05-requirements/hlr-int.sdoc` | 27 | 0 | 0 |
 | `05-requirements/hlr-prs.sdoc` | 30 | 0 | 0 |
-| `05-requirements/hlr-rpt.sdoc` | 29 | 2 | 0 |
+| `05-requirements/hlr-rpt.sdoc` | 30 | 2 | 0 |
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
-| `05-requirements/llr-anl.sdoc` | 112 | 0 | 0 |
+| `05-requirements/llr-anl.sdoc` | 113 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 116 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 68 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
 | `05-requirements/llr-prs.sdoc` | 94 | 0 | 0 |
-| `05-requirements/llr-rpt.sdoc` | 66 | 0 | 0 |
+| `05-requirements/llr-rpt.sdoc` | 67 | 0 | 0 |
 | `05-requirements/llr-web.sdoc` | 63 | 0 | 0 |
 
 ## Open
@@ -219,7 +219,7 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | SYS-008 | Active | Health checks | STK-001, SAF-002 | HLR-ANL-001, HLR-ANL-004, HLR-ANL-012, HLR-ANL-013, HLR-ANL-014, HLR-ANL-015, HLR-ANL-016, HLR-ANL-017, HLR-ANL-018, HLR-ANL-019, HLR-ANL-027, HLR-DYN-001, HLR-DYN-002, HLR-DYN-003, HLR-DYN-007, HLR-DYN-008, HLR-DYN-010, HLR-DYN-011, HLR-DYN-012, HLR-DYN-013, HLR-DYN-014, HLR-DYN-015, HLR-DYN-016, HLR-DYN-017, HLR-DYN-018, HLR-DYN-020, HLR-DYN-021, HLR-DYN-022 |
 | SYS-009 | Active | What a finding carries | SAF-005, STK-001 | HLR-ANL-009, HLR-ANL-010, HLR-ANL-011, HLR-ANL-014, HLR-ANL-016, HLR-ANL-018, HLR-ANL-021, HLR-DYN-004, HLR-DYN-012, HLR-DYN-018, HLR-DYN-021, HLR-RPT-002, HLR-WEB-006, HLR-WEB-007 |
 | SYS-010 | Active | Not assessed is not healthy | SAF-001 | HLR-ANL-002, HLR-ANL-003, HLR-ANL-013, HLR-ANL-015, HLR-ANL-017, HLR-ANL-019, HLR-ANL-020, HLR-ANL-027, HLR-DYN-001, HLR-DYN-007, HLR-DYN-013, HLR-DYN-020, HLR-INT-019, HLR-RPT-003, HLR-RPT-005, HLR-RPT-010, HLR-WEB-005 |
-| SYS-011 | Active | Health score | STK-001, SAF-001 | HLR-ANL-006, HLR-ANL-011, HLR-DYN-023, HLR-RPT-004, HLR-RPT-005, HLR-RPT-006, HLR-RPT-007, HLR-WEB-004, HLR-WEB-005 |
+| SYS-011 | Active | Health score | STK-001, SAF-001 | HLR-ANL-006, HLR-ANL-011, HLR-DYN-023, HLR-RPT-004, HLR-RPT-005, HLR-RPT-006, HLR-RPT-007, HLR-RPT-032, HLR-WEB-004, HLR-WEB-005 |
 | SYS-012 | Active | Rules only | SAF-002, STK-004 | HLR-ANL-011, HLR-DYN-024, HLR-INT-019, HLR-RPT-008, HLR-RPT-010, HLR-RPT-011, HLR-RPT-031 |
 | SYS-013 | Active | Explanations and vehicle-aware advice | STK-001, STK-002, SAF-007 | HLR-ANL-008, HLR-ANL-021, HLR-ANL-023, HLR-DYN-005, HLR-DYN-019, HLR-INT-020, HLR-RPT-008, HLR-RPT-009, HLR-WEB-006 |
 | SYS-014 | Active | Parameter checks against firmware metadata | STK-002 | HLR-ANL-020, HLR-ANL-021, HLR-ANL-022, HLR-ANL-023, HLR-ANL-025 |
@@ -258,7 +258,7 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | HLR-ANL-003 | Active | A failing check does not stop the others | SYS-010 | LLR-ANL-006 | inspection |
 | HLR-ANL-004 | Active | The set of checks: ten built-ins plus plugins | SYS-008, SYS-018 | LLR-ANL-007, LLR-ANL-008, LLR-ANL-010 | tests/test_registry.py:60<br>tests/test_registry.py:72<br>tests/test_registry.py:101 |
 | HLR-ANL-005 | Active | Bad plugins are left out with a warning | SYS-018 | LLR-ANL-008, LLR-ANL-009, LLR-ANL-010 | tests/test_registry.py:72<br>tests/test_registry.py:101 |
-| HLR-ANL-006 | Active | Score weights | SYS-011, SYS-018 | LLR-ANL-011 | tests/test_registry.py:67<br>tests/test_registry.py:83 |
+| HLR-ANL-006 | Active | Score weights | SYS-011, SYS-018 | LLR-ANL-011, LLR-ANL-113 | tests/test_log_end.py:284<br>tests/test_registry.py:67<br>tests/test_registry.py:83 |
 | HLR-ANL-007 | Active | Armed and in-air windows | SYS-007 | LLR-ANL-018, LLR-ANL-019, LLR-ANL-020, LLR-ANL-021, LLR-ANL-022, LLR-ANL-023, LLR-ANL-024 | tests/test_phases.py:20<br>tests/test_phases.py:26<br>tests/test_phases.py:31<br>tests/test_phases.py:36<br>tests/test_phases.py:43<br>tests/test_phases.py:48<br>tests/test_phases.py:53<br>tests/test_phases.py:63 |
 | HLR-ANL-008 | Active | Autopilot and frame type from the parameters | SYS-013 | LLR-ANL-025, LLR-ANL-026, LLR-ANL-027, LLR-ANL-028 | tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88<br>tests/test_phases.py:95 |
 | HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:289<br>tests/test_oscillation.py:204<br>tests/test_report_builder.py:134 |
@@ -272,7 +272,7 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | HLR-ANL-017 | Active | Motor check inputs | SYS-008, SYS-007, SYS-010 | LLR-ANL-055, LLR-ANL-056, LLR-ANL-057, LLR-ANL-058, LLR-ANL-062, LLR-ANL-064, LLR-ANL-096, LLR-ANL-097 | tests/test_motors.py:36<br>tests/test_motors.py:43<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:100<br>tests/test_motors.py:108<br>tests/test_motors.py:126<br>tests/test_motors.py:131<br>tests/test_motors.py:147<br>tests/test_motors.py:153<br>tests/test_motors.py:160<br>tests/test_motors.py:191<br>tests/test_motors.py:211<br>tests/test_motors.py:228 |
 | HLR-ANL-018 | Active | Motor findings | SYS-008, SYS-009 | LLR-ANL-058, LLR-ANL-059, LLR-ANL-060, LLR-ANL-061, LLR-ANL-062, LLR-ANL-097 | tests/test_motors.py:36<br>tests/test_motors.py:53<br>tests/test_motors.py:64<br>tests/test_motors.py:72<br>tests/test_motors.py:80<br>tests/test_motors.py:89<br>tests/test_motors.py:116<br>tests/test_motors.py:191<br>tests/test_motors.py:200 |
 | HLR-ANL-019 | Active | Board power check | SYS-008, SYS-007, SYS-010 | LLR-ANL-065, LLR-ANL-066, LLR-ANL-067, LLR-ANL-068, LLR-ANL-069 | tests/test_power.py:23<br>tests/test_power.py:31<br>tests/test_power.py:41<br>tests/test_power.py:57<br>tests/test_power.py:63<br>tests/test_power.py:71<br>tests/test_power.py:76 |
-| HLR-ANL-027 | Active | A log that stops in flight | SYS-008, SYS-007, SYS-010 | LLR-ANL-107, LLR-ANL-108, LLR-ANL-109, LLR-ANL-110, LLR-ANL-111, LLR-ANL-112 | tests/test_log_end.py:69<br>tests/test_log_end.py:85<br>tests/test_log_end.py:94<br>tests/test_log_end.py:107<br>tests/test_log_end.py:120<br>tests/test_log_end.py:129<br>tests/test_log_end.py:138<br>tests/test_log_end.py:148<br>tests/test_log_end.py:157<br>tests/test_log_end.py:167<br>tests/test_log_end.py:175<br>tests/test_log_end.py:182<br>tests/test_log_end.py:191<br>tests/test_log_end.py:199<br>tests/test_log_end.py:212<br>tests/test_log_end.py:226<br>tests/test_log_end.py:235<br>tests/test_log_end.py:249<br>tests/test_log_end.py:267<br>tests/test_log_end.py:278 |
+| HLR-ANL-027 | Active | A log that stops in flight | SYS-008, SYS-007, SYS-010 | LLR-ANL-107, LLR-ANL-108, LLR-ANL-109, LLR-ANL-110, LLR-ANL-111, LLR-ANL-112, LLR-ANL-113 | tests/test_log_end.py:69<br>tests/test_log_end.py:85<br>tests/test_log_end.py:94<br>tests/test_log_end.py:107<br>tests/test_log_end.py:120<br>tests/test_log_end.py:129<br>tests/test_log_end.py:138<br>tests/test_log_end.py:148<br>tests/test_log_end.py:157<br>tests/test_log_end.py:167<br>tests/test_log_end.py:175<br>tests/test_log_end.py:182<br>tests/test_log_end.py:191<br>tests/test_log_end.py:199<br>tests/test_log_end.py:212<br>tests/test_log_end.py:226<br>tests/test_log_end.py:235<br>tests/test_log_end.py:249<br>tests/test_log_end.py:267<br>tests/test_log_end.py:278<br>tests/test_log_end.py:284 |
 | HLR-ANL-020 | Active | Parameter table chosen from the firmware in the log | SYS-014, SYS-010 | LLR-ANL-073, LLR-ANL-074, LLR-ANL-075, LLR-ANL-076, LLR-ANL-077, LLR-ANL-087, LLR-ANL-098, LLR-ANL-099, LLR-ANL-106 | tests/test_parameters.py:73<br>tests/test_parameters.py:82<br>tests/test_parameters.py:94<br>tests/test_parameters.py:99<br>tests/test_parameters.py:109<br>tests/test_parameters.py:121<br>tests/test_parameters.py:252<br>tests/test_parameters.py:262<br>tests/test_parameters.py:272<br>tests/test_parameters.py:331<br>tests/test_parameters.py:337<br>tests/test_parameters.py:377 |
 | HLR-ANL-021 | Active | Parameter range findings | SYS-014, SYS-009, SYS-013 | LLR-ANL-078, LLR-ANL-079, LLR-ANL-080, LLR-ANL-082, LLR-ANL-099, LLR-ANL-101, LLR-ANL-102, LLR-ANL-103 | tests/test_parameters.py:46<br>tests/test_parameters.py:64<br>tests/test_parameters.py:170<br>tests/test_parameters.py:177<br>tests/test_parameters.py:183<br>tests/test_parameters.py:216<br>tests/test_parameters.py:225<br>tests/test_parameters.py:232<br>tests/test_parameters.py:262<br>tests/test_parameters.py:350<br>tests/test_parameters.py:354<br>tests/test_parameters.py:365<br>tests/test_parameters.py:397<br>tests/test_parameters.py:407<br>tests/test_parameters.py:420<br>tests/test_parameters.py:430<br>tests/test_parameters.py:435 |
 | HLR-ANL-022 | Active | Risky parameter combinations | SYS-014 | LLR-ANL-083, LLR-ANL-084, LLR-ANL-085 | tests/test_parameters.py:277<br>tests/test_parameters.py:285<br>tests/test_parameters.py:290<br>tests/test_parameters.py:295<br>tests/test_parameters.py:300<br>tests/test_parameters.py:306<br>tests/test_parameters.py:318<br>tests/test_parameters.py:326<br>tests/test_parameters.py:345 |
@@ -396,10 +396,11 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | HLR-RPT-001 | Active | The report identifies itself and its input | SYS-020, SYS-019, SYS-024 | LLR-RPT-010, LLR-RPT-011, LLR-RPT-013, LLR-RPT-027 | tests/test_report_builder.py:37<br>tests/test_report_builder.py:42<br>tests/test_schema.py:26<br>tests/test_schema.py:45 |
 | HLR-RPT-002 | Active | What a finding carries | SYS-009 | LLR-RPT-001, LLR-RPT-003, LLR-RPT-004, LLR-RPT-005, LLR-RPT-006, LLR-RPT-007 | tests/test_report_builder.py:111<br>tests/test_report_builder.py:134<br>tests/test_schema.py:26<br>tests/test_schema.py:38 |
 | HLR-RPT-003 | Active | A skipped module is never assessed | SYS-010 | LLR-RPT-008, LLR-RPT-009, LLR-RPT-016 | tests/test_schema.py:26<br>tests/test_score_calculator.py:18 |
-| HLR-RPT-004 | Active | Overall score is the weighted mean of assessed modules | SYS-011 | LLR-RPT-014, LLR-RPT-015, LLR-RPT-016, LLR-RPT-020 | tests/test_score_calculator.py:37<br>tests/test_score_calculator.py:49<br>tests/test_score_calculator.py:55<br>tests/test_score_calculator.py:101<br>tests/test_score_calculator.py:117 |
-| HLR-RPT-005 | Active | Nothing assessed gives no score and no grade | SYS-011, SYS-010 | LLR-RPT-017 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:27<br>tests/test_score_calculator.py:32 |
-| HLR-RPT-006 | Active | Label and grade come from one band table | SYS-011 | LLR-RPT-018 | tests/test_score_calculator.py:61 |
-| HLR-RPT-007 | Active | Share of the weight assessed | SYS-011 | LLR-RPT-019, LLR-RPT-027 | tests/test_report_builder.py:125<br>tests/test_score_calculator.py:78 |
+| HLR-RPT-004 | Active | Overall score is the weighted mean of assessed modules | SYS-011 | LLR-RPT-014, LLR-RPT-015, LLR-RPT-016, LLR-RPT-020 | tests/test_score_calculator.py:76<br>tests/test_score_calculator.py:88<br>tests/test_score_calculator.py:94<br>tests/test_score_calculator.py:140<br>tests/test_score_calculator.py:156 |
+| HLR-RPT-032 | Active | Score ceiling of a critical finding | SYS-011 | LLR-RPT-067 | tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:41<br>tests/test_score_calculator.py:52<br>tests/test_score_calculator.py:60 |
+| HLR-RPT-005 | Active | Nothing assessed gives no score and no grade | SYS-011, SYS-010 | LLR-RPT-017 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:52<br>tests/test_score_calculator.py:66<br>tests/test_score_calculator.py:71 |
+| HLR-RPT-006 | Active | Label and grade come from one band table | SYS-011 | LLR-RPT-018 | tests/test_score_calculator.py:100 |
+| HLR-RPT-007 | Active | Share of the weight assessed | SYS-011 | LLR-RPT-019, LLR-RPT-027 | tests/test_report_builder.py:125<br>tests/test_score_calculator.py:117 |
 | HLR-RPT-008 | Active | Plain-English text from templates keyed by kind | SYS-013, SYS-012 | LLR-RPT-028, LLR-RPT-029, LLR-RPT-031 | tests/test_explanation_engine.py:83<br>tests/test_explanation_engine.py:93<br>tests/test_explanation_engine.py:116<br>tests/test_explanation_engine.py:124<br>tests/test_explanation_engine.py:133 |
 | HLR-RPT-009 | Active | The module's own recommendation is kept | SYS-013 | LLR-RPT-030 | tests/test_explanation_engine.py:105 |
 | HLR-RPT-010 | Active | Executive summary from fixed sentences | SYS-010, SYS-012 | LLR-RPT-032, LLR-RPT-033, LLR-RPT-034 | tests/test_explanation_engine.py:143<br>tests/test_explanation_engine.py:152<br>tests/test_explanation_engine.py:160<br>tests/test_explanation_engine.py:172 |
@@ -458,16 +459,17 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | LLR | Status | Up | Code | Verified by |
 |---|---|---|---|---|
 | LLR-ANL-001 | Active | HLR-ANL-001 | flightmd_core/analysers/base.py:11 | tests/test_registry.py:126 |
-| LLR-ANL-002 | Active | HLR-ANL-001, HLR-ANL-002 | flightmd_core/analysers/base.py:38 | tests/test_gps.py:202<br>tests/test_registry.py:134 |
-| LLR-ANL-003 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:47 | tests/test_registry.py:110<br>tests/test_registry.py:118<br>tests/test_registry.py:152 |
-| LLR-ANL-004 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:67<br>flightmd_core/analysers/base.py:71 | tests/test_registry.py:147 |
-| LLR-ANL-005 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:88 | tests/test_registry.py:110<br>tests/test_registry.py:126 |
-| LLR-ANL-006 | Active | HLR-ANL-003 | flightmd_core/analysers/base.py:88 | inspection |
+| LLR-ANL-002 | Active | HLR-ANL-001, HLR-ANL-002 | flightmd_core/analysers/base.py:41 | tests/test_gps.py:202<br>tests/test_registry.py:134 |
+| LLR-ANL-003 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:50 | tests/test_registry.py:110<br>tests/test_registry.py:118<br>tests/test_registry.py:152 |
+| LLR-ANL-004 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:70<br>flightmd_core/analysers/base.py:74 | tests/test_registry.py:147 |
+| LLR-ANL-005 | Active | HLR-ANL-002 | flightmd_core/analysers/base.py:91 | tests/test_registry.py:110<br>tests/test_registry.py:126 |
+| LLR-ANL-006 | Active | HLR-ANL-003 | flightmd_core/analysers/base.py:91 | inspection |
 | LLR-ANL-007 | Active | HLR-ANL-004 | flightmd_core/analysers/__init__.py:1<br>flightmd_core/analysers/registry.py:15<br>flightmd_core/analysers/registry.py:74 | tests/test_registry.py:60 |
 | LLR-ANL-008 | Active | HLR-ANL-005, HLR-ANL-004 | flightmd_core/analysers/registry.py:52 | tests/test_registry.py:72<br>tests/test_registry.py:101 |
 | LLR-ANL-009 | Active | HLR-ANL-005 | flightmd_core/analysers/registry.py:52 | inspection |
 | LLR-ANL-010 | Active | HLR-ANL-004, HLR-ANL-005 | flightmd_core/analysers/registry.py:82 | tests/test_registry.py:72 |
 | LLR-ANL-011 | Active | HLR-ANL-006 | flightmd_core/analysers/registry.py:98 | tests/test_registry.py:67<br>tests/test_registry.py:83 |
+| LLR-ANL-113 | Active | HLR-ANL-006, HLR-ANL-027 | flightmd_core/analysers/log_end.py:174<br>flightmd_core/analysers/registry.py:105 | tests/test_log_end.py:284 |
 | LLR-ANL-012 | Active | HLR-ANL-009 | flightmd_core/analysers/helpers.py:13 | inspection |
 | LLR-ANL-013 | Active | HLR-ANL-009 | flightmd_core/analysers/helpers.py:35 | inspection |
 | LLR-ANL-014 | Active | HLR-ANL-010 | flightmd_core/analysers/helpers.py:55 | inspection |
@@ -531,12 +533,12 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | LLR-ANL-067 | Active | HLR-ANL-019 | flightmd_core/analysers/power.py:39 | tests/test_power.py:23<br>tests/test_power.py:31 |
 | LLR-ANL-068 | Active | HLR-ANL-019 | flightmd_core/analysers/power.py:39 | inspection |
 | LLR-ANL-069 | Active | HLR-ANL-011, HLR-ANL-012, HLR-ANL-019 | flightmd_core/analysers/power.py:39 | tests/test_power.py:23<br>tests/test_power.py:71 |
-| LLR-ANL-107 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:171<br>flightmd_core/analysers/log_end.py:179 | tests/test_log_end.py:69<br>tests/test_log_end.py:138<br>tests/test_log_end.py:167<br>tests/test_log_end.py:175<br>tests/test_log_end.py:278 |
-| LLR-ANL-108 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:64<br>flightmd_core/analysers/log_end.py:81 | tests/test_log_end.py:69<br>tests/test_log_end.py:94<br>tests/test_log_end.py:107<br>tests/test_log_end.py:120<br>tests/test_log_end.py:129<br>tests/test_log_end.py:138<br>tests/test_log_end.py:235 |
-| LLR-ANL-109 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:100<br>flightmd_core/analysers/log_end.py:179 | tests/test_log_end.py:69<br>tests/test_log_end.py:148<br>tests/test_log_end.py:157<br>tests/test_log_end.py:212<br>tests/test_log_end.py:226 |
-| LLR-ANL-110 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:122<br>flightmd_core/analysers/log_end.py:179 | tests/test_log_end.py:182<br>tests/test_log_end.py:191<br>tests/test_log_end.py:199<br>tests/test_log_end.py:249 |
-| LLR-ANL-111 | Active | HLR-ANL-027, HLR-ANL-011 | flightmd_core/analysers/log_end.py:179 | tests/test_log_end.py:69<br>tests/test_log_end.py:85<br>tests/test_log_end.py:235<br>tests/test_log_end.py:249 |
-| LLR-ANL-112 | Active | HLR-ANL-027, HLR-ANL-012 | flightmd_core/analysers/log_end.py:158<br>flightmd_core/analysers/log_end.py:258 | tests/test_log_end.py:69<br>tests/test_log_end.py:94<br>tests/test_log_end.py:267 |
+| LLR-ANL-107 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:174<br>flightmd_core/analysers/log_end.py:183 | tests/test_log_end.py:69<br>tests/test_log_end.py:138<br>tests/test_log_end.py:167<br>tests/test_log_end.py:175<br>tests/test_log_end.py:278 |
+| LLR-ANL-108 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:67<br>flightmd_core/analysers/log_end.py:84 | tests/test_log_end.py:69<br>tests/test_log_end.py:94<br>tests/test_log_end.py:107<br>tests/test_log_end.py:120<br>tests/test_log_end.py:129<br>tests/test_log_end.py:138<br>tests/test_log_end.py:235 |
+| LLR-ANL-109 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:103<br>flightmd_core/analysers/log_end.py:183 | tests/test_log_end.py:69<br>tests/test_log_end.py:148<br>tests/test_log_end.py:157<br>tests/test_log_end.py:212<br>tests/test_log_end.py:226 |
+| LLR-ANL-110 | Active | HLR-ANL-027 | flightmd_core/analysers/log_end.py:125<br>flightmd_core/analysers/log_end.py:183 | tests/test_log_end.py:182<br>tests/test_log_end.py:191<br>tests/test_log_end.py:199<br>tests/test_log_end.py:249 |
+| LLR-ANL-111 | Active | HLR-ANL-027, HLR-ANL-011 | flightmd_core/analysers/log_end.py:183 | tests/test_log_end.py:69<br>tests/test_log_end.py:85<br>tests/test_log_end.py:235<br>tests/test_log_end.py:249 |
+| LLR-ANL-112 | Active | HLR-ANL-027, HLR-ANL-012 | flightmd_core/analysers/log_end.py:161<br>flightmd_core/analysers/log_end.py:262 | tests/test_log_end.py:69<br>tests/test_log_end.py:94<br>tests/test_log_end.py:267 |
 | LLR-ANL-070 | Active | HLR-ANL-023 | flightmd_core/analysers/parameters.py:154 | tests/test_parameters.py:199<br>tests/test_parameters.py:208 |
 | LLR-ANL-071 | Active | HLR-ANL-025 | flightmd_core/analysers/parameters.py:164 | tests/test_parameters.py:170<br>tests/test_parameters.py:216 |
 | LLR-ANL-072 | Active | HLR-ANL-025 | flightmd_core/analysers/parameters.py:172 | tests/test_parameters.py:73<br>tests/test_parameters.py:99 |
@@ -932,13 +934,14 @@ Active LLR: 591; named by a test: 498; verified by review or analysis only: 93; 
 | LLR-RPT-011 | Active | HLR-RPT-001 | flightmd_core/models/metadata.py:1 | tests/test_schema.py:26<br>tests/test_schema.py:45 |
 | LLR-RPT-012 | Active | HLR-RPT-028 | flightmd_core/models/metadata.py:12 | inspection |
 | LLR-RPT-013 | Active | HLR-RPT-001 | flightmd_core/models/__init__.py:1<br>flightmd_core/services/__init__.py:1 | inspection |
-| LLR-RPT-014 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:46 | tests/test_score_calculator.py:85<br>tests/test_score_calculator.py:94 |
-| LLR-RPT-015 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:54 | tests/test_score_calculator.py:37<br>tests/test_score_calculator.py:55<br>tests/test_score_calculator.py:94 |
-| LLR-RPT-016 | Active | HLR-RPT-004, HLR-RPT-003 | flightmd_core/services/score_calculator.py:54 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:49<br>tests/test_score_calculator.py:117 |
-| LLR-RPT-017 | Active | HLR-RPT-005 | flightmd_core/services/score_calculator.py:54 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:27<br>tests/test_score_calculator.py:32 |
-| LLR-RPT-018 | Active | HLR-RPT-006 | flightmd_core/services/score_calculator.py:87<br>flightmd_core/services/score_calculator.py:94 | tests/test_score_calculator.py:61 |
-| LLR-RPT-019 | Active | HLR-RPT-007 | flightmd_core/services/score_calculator.py:78 | tests/test_score_calculator.py:78<br>tests/test_score_calculator.py:94 |
-| LLR-RPT-020 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:54 | tests/test_score_calculator.py:101<br>tests/test_score_calculator.py:110 |
+| LLR-RPT-014 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:49 | tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:60<br>tests/test_score_calculator.py:124<br>tests/test_score_calculator.py:133 |
+| LLR-RPT-015 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:58 | tests/test_score_calculator.py:76<br>tests/test_score_calculator.py:94<br>tests/test_score_calculator.py:133 |
+| LLR-RPT-016 | Active | HLR-RPT-004, HLR-RPT-003 | flightmd_core/services/score_calculator.py:58 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:71<br>tests/test_score_calculator.py:88<br>tests/test_score_calculator.py:156 |
+| LLR-RPT-017 | Active | HLR-RPT-005 | flightmd_core/services/score_calculator.py:58 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:66<br>tests/test_score_calculator.py:71 |
+| LLR-RPT-018 | Active | HLR-RPT-006 | flightmd_core/services/score_calculator.py:97<br>flightmd_core/services/score_calculator.py:104 | tests/test_score_calculator.py:100 |
+| LLR-RPT-019 | Active | HLR-RPT-007 | flightmd_core/services/score_calculator.py:88 | tests/test_score_calculator.py:117<br>tests/test_score_calculator.py:133 |
+| LLR-RPT-020 | Active | HLR-RPT-004 | flightmd_core/services/score_calculator.py:58 | tests/test_score_calculator.py:140<br>tests/test_score_calculator.py:149 |
+| LLR-RPT-067 | Active | HLR-RPT-032 | flightmd_core/services/score_calculator.py:58 | tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:41<br>tests/test_score_calculator.py:52 |
 | LLR-RPT-021 | Active | HLR-RPT-013 | flightmd_core/services/report_builder.py:44 | tests/test_report_builder.py:91 |
 | LLR-RPT-022 | Active | HLR-RPT-013, HLR-RPT-012 | flightmd_core/services/report_builder.py:83 | tests/test_report_builder.py:48<br>tests/test_report_builder.py:56<br>tests/test_report_builder.py:91 |
 | LLR-RPT-023 | Active | HLR-RPT-013 | flightmd_core/services/report_builder.py:94 | tests/test_report_builder.py:91 |

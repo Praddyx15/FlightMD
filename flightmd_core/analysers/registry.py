@@ -97,3 +97,11 @@ def module_weights() -> dict[str, float]:
 
     @relation(LLR-ANL-011, scope=function)"""
     return {c.name: float(c.weight) for c in analyser_classes() if c.weight and c.weight > 0}
+
+
+def module_ceilings() -> dict[str, float]:
+    """name -> score ceiling, for the modules that declare one.
+
+    @relation(LLR-ANL-113, scope=function)"""
+    return {c.name: float(c.critical_ceiling) for c in analyser_classes()
+            if getattr(c, "critical_ceiling", None) is not None}

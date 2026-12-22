@@ -171,7 +171,7 @@ UID: SYS-011
 STATUS: Active
 TITLE: Health score
 STATEMENT: >>>
-The system shall give an overall score from 0 to 100 with a label and a letter grade, as the weighted mean of the assessed checks' scores, shall report the share of the weight that was assessed, and shall report "Not assessed" with no grade when no weighted check could be assessed.
+The system shall give an overall score from 0 to 100 with a label and a letter grade, as the weighted mean of the assessed checks' scores, held at or below the ceiling of an assessed check that declares one and reports a critical finding, shall report the share of the weight that was assessed, and shall report "Not assessed" with no grade when no weighted check could be assessed.
 <<<
 VERIFICATION: Test
 ALLOCATION: report, analysers

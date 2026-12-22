@@ -39,7 +39,7 @@ run_analysis
   |-- fetch_weather(lat, lon, log_start_utc) -> metadata.weather  LLR-RPT-052 to 055
   |-- reverse_geocode(lat, lon) -> metadata.location_name         LLR-RPT-050, 051
   |  analysers run -> list[AnalyserResult]                        LLR-RPT-008, 009
-  |-- ScoreCalculator().calculate(results)                        LLR-RPT-014 to 018, 020
+  |-- ScoreCalculator().calculate(results)                        LLR-RPT-014 to 018, 020, 067
   |       -> (score, label, grade); marks skipped as unassessed
   |-- ExplanationEngine.explain_findings(findings)                LLR-RPT-028 to 031
   |-- ExplanationEngine.generate_summary(...)                     LLR-RPT-032 to 034
@@ -80,6 +80,7 @@ is given; its only output is the returned string.
 | Overall score rounding | 1 decimal place | - | `calculate` |
 | `assessed_fraction` rounding | 3 decimal places | 0 to 1 | `assessed_fraction` |
 | Module weights | from `module_weights()`; built-ins sum to 100 | - | `ScoreCalculator` |
+| Score ceilings | from `module_ceilings()`; `log_end` 49 | score | `ScoreCalculator`, on a critical finding of that module |
 | `SEVERITY_PENALTY` | 30, 15, 5, 0 | points | defined, not used in this item |
 | `SEVERITY_ORDER` | critical 0, warning 1, info 2, good 3 | - | sort key |
 | AI timeout, retries | 30.0, 2 | s, count | provider clients |

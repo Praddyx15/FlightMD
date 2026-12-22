@@ -24,6 +24,45 @@ def test_nothing_assessed_is_not_100_a():
     assert all(not r.assessed for r in results)
 
 
+def critical(category=Category.SYSTEM, severity=Severity.CRITICAL):
+    return Finding(category=category, severity=severity, title="t", technical_summary="t",
+                   plain_english="t", recommendation="r", confidence=1.0)
+
+
+# covers: HLR-RPT-032, LLR-RPT-014, LLR-RPT-067
+def test_critical_finding_of_a_module_with_a_ceiling_holds_the_score_down():
+    """Everything else clean used to read 100 / Excellent with the log stopping in the air."""
+    calc = ScoreCalculator(weights={"gps": 15.0, "battery": 15.0}, ceilings={"log_end": 49.0})
+    clean = [result("gps"), result("battery")]
+    assert calc.calculate(clean + [result("log_end")]) == (100.0, "Excellent", "A")
+    assert calc.calculate(clean + [result("log_end", score=0.0, findings=[critical()])]) == (49.0, "Critical", "F")
+
+
+# covers: HLR-RPT-032, LLR-RPT-067
+def test_ceiling_needs_a_critical_finding_from_an_assessed_module():
+    calc = ScoreCalculator(weights={"gps": 15.0}, ceilings={"log_end": 49.0})
+    warning = result("log_end", findings=[critical(severity=Severity.WARNING)])
+    assert calc.calculate([result("gps"), warning])[0] == 100.0
+    skipped = result("log_end", skipped=True, findings=[critical()])
+    assert calc.calculate([result("gps"), skipped])[0] == 100.0
+    # another module's critical finding is not this module's ceiling
+    assert calc.calculate([result("gps", score=70.0, findings=[critical(Category.GPS)])])[0] == 70.0
+
+
+# covers: HLR-RPT-032, HLR-RPT-005, LLR-RPT-067
+def test_ceiling_never_raises_a_score_or_makes_one():
+    calc = ScoreCalculator(weights={"gps": 15.0}, ceilings={"log_end": 49.0})
+    stopped = result("log_end", score=0.0, findings=[critical()])
+    assert calc.calculate([result("gps", score=20.0), stopped])[0] == 20.0
+    assert calc.calculate([stopped]) == (0.0, "Not assessed", "-")
+
+
+# covers: HLR-RPT-032, LLR-RPT-014
+def test_ceilings_come_from_the_registry_by_default():
+    stopped = result("log_end", score=0.0, findings=[critical()])
+    assert ScoreCalculator().calculate([result("gps"), stopped]) == (49.0, "Critical", "F")
+
+
 # covers: HLR-RPT-005, LLR-RPT-017
 def test_empty_results_not_assessed():
     assert ScoreCalculator().calculate([])[1] == "Not assessed"
