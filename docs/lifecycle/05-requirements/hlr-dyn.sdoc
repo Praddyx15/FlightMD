@@ -385,11 +385,12 @@ UID: HLR-DYN-020
 STATUS: Active
 TITLE: Ascent profile scope and not assessed
 STATEMENT: >>>
-The ascent-profile check shall take `vehicle_gps_position` (altitude in mm) and shall assess a log only when its
-altitude trace has exactly one dominant peak and either the peak is 300 m or more above the first valid GPS
-altitude or a boost above 2.5 g lasting 0.2 s or more is found before the peak. In every other case (no altitude
-or timestamp column, fewer than 10 samples with a 3D fix, no single peak, a low peak with no boost) it shall
-return a not-assessed result with the reason.
+The ascent-profile check shall take `vehicle_gps_position` (altitude in mm) and shall assess a log only when the
+log is not from a multirotor, VTOL or rover, its altitude trace has exactly one dominant peak, and either a
+boost above 2.5 g lasting 0.2 s or more is found before the peak or the peak is high enough above the first
+valid GPS altitude: 300 m, or 5000 m for a fixed-wing aircraft that is not declared a balloon or rocket. In
+every other case (an ordinary vehicle, no altitude or timestamp column, fewer than 10 samples with a 3D fix, no
+single peak, a low peak with no boost) it shall return a not-assessed result with the reason.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -405,9 +406,10 @@ STATUS: Active
 TITLE: Apogee and boost
 STATEMENT: >>>
 For an assessed log the ascent-profile check shall report the apogee height above the first valid GPS altitude
-and the time to it, and where `sensor_accel` shows a boost its peak in g and its duration, as findings of
-severity good with their time and as key metrics. Where `vehicle_angular_velocity` covers the boost it shall
-raise a warning when the coefficient of variation of the angular-rate magnitude during the boost is above 0.6.
+and the time to it, and where `sensor_accel`, sampled every 0.1 s or faster, shows a boost its peak and mean in
+g and its duration, as findings of severity good with their time and as key metrics. Where
+`vehicle_angular_velocity` covers the boost it shall raise a warning when the coefficient of variation of the
+angular-rate magnitude during the boost is above 0.6.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

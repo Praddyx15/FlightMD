@@ -280,3 +280,95 @@ class TestPreFixRows:
         gps = make_gps_df(alt, dt_s=dt)
         result = AscentProfileAnalyser().safe_analyse({"vehicle_gps_position": gps}, {})
         assert not any(f.kind == "ascent.deployment" for f in result.findings)
+
+
+PX4_QUAD = {"MAV_TYPE": 2.0, "SYS_AUTOSTART": 4001.0, "MC_ROLLRATE_P": 0.15, "FW_RR_P": 0.05}
+PX4_ROCKET = {"MAV_TYPE": 9.0, "SYS_AUTOSTART": 0.0, "MC_ROLLRATE_P": 0.15, "FW_RR_P": 0.05}
+ARDUPLANE = {"RLL_RATE_P": 0.2, "PTCH_RATE_P": 0.3, "TECS_CLMB_MAX": 5.0, "ARMING_CHECK": 1.0}
+
+
+def straight_up_and_down(apogee_m: float, n: int = 400) -> np.ndarray:
+    """One climb, one descent to the ground at a steady rate: no deceleration event."""
+    return np.concatenate([np.linspace(0, apogee_m, n // 2), np.linspace(apogee_m, 1.0, n - n // 2)])
+
+
+class TestVehicleScope:
+    """The rules are for rockets and balloons; a 2026-12 run on public logs
+    raised "No Parachute Deployment" on a hexacopter and a quadcopter."""
+
+    # covers: HLR-DYN-020, LLR-DYN-066, LLR-DYN-067
+    def test_multirotor_is_never_assessed(self):
+        gps = make_gps_df(straight_up_and_down(400.0), dt_s=0.5)
+        result = AscentProfileAnalyser().safe_analyse({"vehicle_gps_position": gps}, PX4_QUAD)
+        assert result.skipped
+        assert "multirotor" in result.skip_reason
+        assert result.findings == []
+
+    # covers: HLR-DYN-020, LLR-DYN-066
+    def test_declared_vehicle_type_rules_out_a_copter_without_parameters(self):
+        from flightmd_core.models.metadata import FlightMetadata
+        a = AscentProfileAnalyser()
+        a.metadata = FlightMetadata(duration_seconds=200.0, vehicle_type="Copter")
+        result = a.safe_analyse({"vehicle_gps_position": make_gps_df(straight_up_and_down(400.0), dt_s=0.5)}, {})
+        assert result.skipped and "copter" in result.skip_reason
+
+    # covers: HLR-DYN-020, LLR-DYN-066, LLR-DYN-067
+    def test_declared_rocket_is_assessed(self):
+        gps = make_gps_df(straight_up_and_down(400.0), dt_s=0.5)
+        result = AscentProfileAnalyser().safe_analyse({"vehicle_gps_position": gps}, PX4_ROCKET)
+        assert not result.skipped
+        assert any(f.kind == "ascent.no_deployment" for f in result.findings)
+
+    # covers: HLR-DYN-020, LLR-DYN-058, LLR-DYN-066
+    def test_plane_needs_a_boost_or_a_balloon_scale_apogee(self):
+        gps = make_gps_df(straight_up_and_down(1200.0), dt_s=0.5)
+        low = AscentProfileAnalyser().safe_analyse({"vehicle_gps_position": gps}, ARDUPLANE)
+        assert low.skipped and "plane" in low.skip_reason
+
+        mag = np.full(2000, 9.80665)
+        mag[10:60] = 4.0 * 9.80665
+        boosted = AscentProfileAnalyser().safe_analyse(
+            {"vehicle_gps_position": gps, "sensor_accel": make_accel_df(mag, dt_s=0.02)}, ARDUPLANE)
+        assert not boosted.skipped
+
+        high = AscentProfileAnalyser().safe_analyse(
+            {"vehicle_gps_position": make_gps_df(straight_up_and_down(20000.0), dt_s=5.0)}, ARDUPLANE)
+        assert not high.skipped
+
+
+class TestBoostSampling:
+    # covers: HLR-DYN-021, LLR-DYN-060
+    def test_slow_accelerometer_log_is_not_a_boost(self):
+        """PX4 logs sensor_accel at 1 Hz by default. Three vibration peaks in
+        a row were reported as "3.8 g for 2 s" (the 2 s mean was 1.46 g)."""
+        gps = make_gps_df(straight_up_and_down(100.0, n=300), dt_s=1.0)
+        mag = np.full(300, 9.80665)
+        mag[100:103] = 3.8 * 9.80665
+        accel = make_accel_df(mag, dt_s=1.0)
+        result = AscentProfileAnalyser().safe_analyse({"vehicle_gps_position": gps, "sensor_accel": accel}, {})
+        assert result.skipped
+        assert "no high-G boost" in result.skip_reason
+
+    # covers: HLR-DYN-021, LLR-DYN-060
+    def test_two_samples_or_a_gap_are_not_a_boost(self):
+        a = AscentProfileAnalyser()
+        mag = np.full(600, 9.80665)
+        mag[50:52] = 40.0                      # 2 samples at 50 Hz
+        assert a._analyse_launch(make_accel_df(mag), None, 0.0, 10.0) == ([], {})
+
+        mag = np.full(600, 9.80665)
+        mag[50:60] = 40.0
+        df = make_accel_df(mag)
+        df.loc[55:, "timestamp"] += 3_000_000  # the log has a 3 s hole inside the run
+        assert a._analyse_launch(df, None, 0.0, 20.0) == ([], {})
+
+    # covers: HLR-DYN-021, LLR-DYN-060
+    def test_boost_reports_mean_and_peak_separately(self):
+        mag = np.full(600, 9.80665)
+        mag[50:90:2] = 3.0 * 9.80665
+        mag[51:90:2] = 5.0 * 9.80665
+        findings, metrics = AscentProfileAnalyser()._analyse_launch(make_accel_df(mag), None, 0.0, 10.0)
+        assert metrics["peak_boost_g"] == pytest.approx(5.0, abs=0.01)
+        assert metrics["mean_boost_g"] == pytest.approx(4.0, abs=0.01)
+        assert metrics["boost_duration_s"] == pytest.approx(0.78, abs=0.01)
+        assert "mean 4.0g, peak 5.0g" in findings[0].technical_summary

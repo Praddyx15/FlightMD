@@ -1073,8 +1073,9 @@ STATEMENT: >>>
 `AscentProfileAnalyser.analyse` takes the altitude of the first kept GPS row as the launch altitude, the apogee
 height as the peak altitude less it, the time to apogee as the peak time less the time of the first kept row,
 and the final height as the last altitude less the launch altitude. It returns a skip ("Single altitude peak at
-<h>m AGL with no high-G boost phase ...") when the apogee height is below `MIN_QUALIFYING_APOGEE_M` = 300.0 m
-and `_analyse_launch` returned no `peak_boost_g`.
+<h>m AGL with no high-G boost phase ...") when `_analyse_launch` returned no `peak_boost_g` and the apogee
+height is below `FIXED_WING_QUALIFYING_APOGEE_M` = 5000.0 m for the vehicle class `fixed_wing` (LLR-DYN-066),
+or below `MIN_QUALIFYING_APOGEE_M` = 300.0 m for the classes `ballistic` and `unknown`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1105,12 +1106,15 @@ UID: LLR-DYN-060
 STATUS: Active
 TITLE: Boost detection
 STATEMENT: >>>
-`_analyse_launch` reads x, y, z of `sensor_accel` (m/s2), takes the magnitude, and among the samples between the
-first GPS time and the apogee time finds the run of consecutive samples above `LAUNCH_G_THRESHOLD` = 2.5 x
-9.80665 m/s2 with the most samples. When that run lasts `MIN_BOOST_DURATION_S` = 0.2 s or more (first to last
-sample) it returns a finding of severity good, `kind` `ascent.boost`, confidence 1.0, over the run, and the key
-metrics `peak_boost_g` (peak magnitude / 9.80665, 2 places) and `boost_duration_s` (2 places). It returns
-nothing when a column or `timestamp` is missing, no sample is in the ascent, or no run is long enough.
+`_analyse_launch` reads x, y, z of `sensor_accel` (m/s2) sorted by time, takes the magnitude, and among the
+samples between the first GPS time and the apogee time finds the run of consecutive samples above
+`LAUNCH_G_THRESHOLD` = 2.5 x 9.80665 m/s2 with the most samples. It returns a finding of severity good, `kind`
+`ascent.boost`, confidence 1.0, over the run, and the key metrics `peak_boost_g` (peak magnitude / 9.80665),
+`mean_boost_g` (mean magnitude of the run / 9.80665) and `boost_duration_s` (2 places each), when the run has
+`MIN_BOOST_SAMPLES` = 3 samples or more, lasts `MIN_BOOST_DURATION_S` = 0.2 s or more (first to last sample)
+and no two neighbouring samples of it are more than `MAX_ACCEL_INTERVAL_S` = 0.1 s apart. It returns nothing
+when a column or `timestamp` is missing, fewer than 3 samples are in the ascent, the median interval of the
+ascent samples is above 0.1 s, or no run qualifies. The finding text gives the duration, the mean and the peak.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1199,5 +1203,44 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-DYN-022
+
+[REQUIREMENT]
+UID: LLR-DYN-066
+STATUS: Active
+TITLE: Vehicle class for the ascent rules
+STATEMENT: >>>
+`_vehicle_class(params, metadata)` returns `ballistic` when the parameter `MAV_TYPE` is 8 (free balloon) or 9
+(rocket) or `SYS_AUTOSTART` is from 18000 to 18999 (the PX4 balloon airframes). Otherwise, with the frame of
+`vehicle_from_params` (LLR-ANL-025) and the lower-cased `metadata.vehicle_type`, it returns `ordinary` when the
+frame is `multirotor`, `vtol` or `rover`, or when the frame is `unknown` and the vehicle type is one of copter,
+helicopter, vtol, rover, sub, blimp, airship; `fixed_wing` when the frame is `fixed_wing` or the vehicle type is
+plane; and `unknown` in every other case. The second value names the vehicle for the skip reason.
+<<<
+RATIONALE: >>>
+The rules read a climb and a landing with no deceleration event as a failed parachute. Every multirotor flight
+that goes up once and lands has that shape; a 2026-12 run on public logs raised "No Parachute Deployment" as
+critical on a hexacopter and a quadcopter (PR-050). Rockets and balloons that fly plane firmware or a custom
+flight computer carry no declared type, so the class can only rule a log out, not be required.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-020
+
+[REQUIREMENT]
+UID: LLR-DYN-067
+STATUS: Active
+TITLE: Ordinary vehicles are not assessed
+STATEMENT: >>>
+`AscentProfileAnalyser.analyse` returns `_skip("This log is from a <vehicle>; the ascent and recovery rules
+apply to rockets and high-altitude balloons only.")` before reading any topic when `_vehicle_class` returns
+`ordinary`.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-020
 
 [[/SECTION]]

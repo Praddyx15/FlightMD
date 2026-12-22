@@ -13,7 +13,7 @@ requirement (RS-18).
 | `analysers/oscillation.py` | Rate-loop oscillation from the angular-rate spectrum | 20 | 001..019 |
 | `analysers/vibration.py` | Vibration level, clipping, IMU errors and disagreement | see the class | 020..037 |
 | `analysers/ekf.py` | Estimator innovation flags, solution bits, test ratios, wind | see the class | 038..054 |
-| `analysers/ascent_profile.py` | Rocket-style ascent, apogee and recovery deployment | 0 | 055..065 |
+| `analysers/ascent_profile.py` | Rocket-style ascent, apogee and recovery deployment | 0 | 055..067 |
 
 ## 2 Structure and data flow
 
@@ -25,7 +25,8 @@ vibration:   vehicle_imu_status metric > autopilot vibration topic > raw acceler
              -> 95th percentile level; clip counters or plateau clips; IMU error counters; IMU mismatch
 ekf:         armed rows -> innovation flags, solution bits (by source), ArduPilot faults and timeouts
              -> test ratios above 1.0 (rejected) or above 0.8 for 2 s (near limit) -> wind jump
-ascent:      GPS altitude -> one prominent apogee (>= 300 m, or a launch above 2.5 g) -> boost
+ascent:      not a multirotor, VTOL or rover -> GPS altitude -> one prominent apogee (>= 300 m,
+             5000 m for a plane, or a launch above 2.5 g) -> boost
              stability -> descent rate and deployment point
 ```
 
@@ -41,7 +42,8 @@ ascent:      GPS altitude -> one prominent apogee (>= 300 m, or a launch above 2
 | Vibration | IMU error counter at least | 10 | 029 |
 | EKF | Test ratio rejected / near limit for 2 s | 1.0 / 0.8 | 048, 049 |
 | EKF | Wind change | 5.0 m/s | 050 |
-| Ascent | Qualifying apogee / launch acceleration | 300 m / 2.5 g | 058, 060 |
+| Ascent | Qualifying apogee / launch acceleration | 300 m (5000 m for a plane) / 2.5 g over 3 samples no more than 0.1 s apart | 058, 060 |
+| Ascent | Vehicles never assessed | multirotor, VTOL, rover | 066, 067 |
 | Ascent | Asymmetric boost (coefficient of variation) | 0.6 | 061 |
 | Ascent | Low deployment: below share of apogee | 0.1 | 063 |
 

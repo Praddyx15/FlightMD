@@ -15,6 +15,9 @@ fixed the reports marked Fixed, each with a regression test that fails on the
 old code; the fix and the test are named in the Status column. The rest stay
 open.
 
+PR-050 to PR-058 were found on 2026-12-22 by running the engine on 12 public PX4 and ArduPilot logs and checking
+every finding against the raw log. Each is fixed with a regression test that fails on the old code.
+
 | Id | Date | Item | Class | Description | Basis | Status |
 |---|---|---|---|---|---|---|
 | PR-001 | 2026-11-20 | `flightmd_core/__init__.py`, report model | S | `__version__` is "1.0.0" while `pyproject.toml` says 1.1.0, and the report carries no engine version, only `schema_version`. A report cannot be traced to the rules that made it (FC-7.2; SAF-010, SYS-021 proposed) | Confirmed | Open |
@@ -65,6 +68,7 @@ open.
 | PR-047 | 2026-11-22 | `api/metrics.py` | F | With the Redis queue the analysis counters stay in the worker processes, so `/metrics` of the API does not show them | Confirmed (API LLR, issue 1) | Open |
 | PR-048 | 2026-11-22 | `api/worker.py` | F | A job that hits the queue's time limit stays "processing" until the stale-job sweep runs | Confirmed (API LLR, issue 1) | Open |
 | PR-049 | 2026-11-22 | `api/main.py` `request_log` | F | A 500 from an unhandled exception carries no `X-Request-ID` | Confirmed (API LLR, issue 1) | Open |
+| PR-050 | 2026-12-22 | `analysers/ascent_profile.py` | S | The ascent and recovery rules ran on any log with one altitude peak and either 300 m of height or a "boost". A boost was any run of accelerometer samples above 2.5 g lasting 0.2 s from first to last sample, with no regard to the sample rate: on `sensor_accel` logged at 1 Hz (the PX4 default) two or three vibration peaks in a row read as "3.8 g sustained for 2 s" (the 2 s mean was 1.46 g). A hexacopter and a quadcopter were given a critical "No Parachute Deployment Detected" (FC-4.3; LLR-DYN-058, 060) | Confirmed on two public logs against the raw data | Fixed: multirotors, VTOLs and rovers are never assessed and a plane needs a boost or 5000 m (LLR-DYN-066, 067, 058); a boost needs 3 samples no more than 0.1 s apart and reports mean and peak (LLR-DYN-060); `tests/test_ascent_profile.py::TestVehicleScope`, `::TestBoostSampling` |
 
 PR-025 was withdrawn: it was a wording error in SYS-012, corrected in issue 1.
 

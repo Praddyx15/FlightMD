@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 193 | 5 | 0 |
-| LLR | 566 | 0 | 0 |
+| LLR | 568 | 0 | 0 |
 
 Active HLR: 193; named by a test: 171; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 566; named by a test: 473; verified by review or analysis only: 93; tagged in code: 564. Problems found by the check: 0.
+Active LLR: 568; named by a test: 475; verified by review or analysis only: 93; tagged in code: 566. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Active LLR: 566; named by a test: 473; verified by review or analysis only: 93; 
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
 | `05-requirements/llr-anl.sdoc` | 94 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 116 | 0 | 0 |
-| `05-requirements/llr-dyn.sdoc` | 65 | 0 | 0 |
+| `05-requirements/llr-dyn.sdoc` | 67 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
 | `05-requirements/llr-prs.sdoc` | 90 | 0 | 0 |
 | `05-requirements/llr-rpt.sdoc` | 66 | 0 | 0 |
@@ -330,8 +330,8 @@ Active LLR: 566; named by a test: 473; verified by review or analysis only: 93; 
 | HLR-DYN-017 | Active | Wind estimate jumps | SYS-008 | LLR-DYN-050 | tests/test_ekf.py:123 |
 | HLR-DYN-018 | Active | EKF score and what the result carries | SYS-008, SYS-009 | LLR-DYN-051, LLR-DYN-053, LLR-DYN-054 | tests/test_ekf.py:42<br>tests/test_ekf.py:141<br>tests/test_ekf.py:198<br>tests/test_ekf.py:210 |
 | HLR-DYN-019 | Active | EKF advice by sensor and autopilot | SYS-013 | LLR-DYN-052 | tests/test_ekf.py:71<br>tests/test_ekf.py:336 |
-| HLR-DYN-020 | Active | Ascent profile scope and not assessed | SYS-008, SYS-010 | LLR-DYN-055, LLR-DYN-056, LLR-DYN-057, LLR-DYN-058 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:78<br>tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:257 |
-| HLR-DYN-021 | Active | Apogee and boost | SYS-008, SYS-009 | LLR-DYN-058, LLR-DYN-059, LLR-DYN-060, LLR-DYN-061 | tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:143<br>tests/test_ascent_profile.py:151<br>tests/test_ascent_profile.py:158 |
+| HLR-DYN-020 | Active | Ascent profile scope and not assessed | SYS-008, SYS-010 | LLR-DYN-055, LLR-DYN-056, LLR-DYN-057, LLR-DYN-058, LLR-DYN-066, LLR-DYN-067 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:78<br>tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:257<br>tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:307<br>tests/test_ascent_profile.py:315<br>tests/test_ascent_profile.py:322 |
+| HLR-DYN-021 | Active | Apogee and boost | SYS-008, SYS-009 | LLR-DYN-058, LLR-DYN-059, LLR-DYN-060, LLR-DYN-061 | tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:143<br>tests/test_ascent_profile.py:151<br>tests/test_ascent_profile.py:158<br>tests/test_ascent_profile.py:340<br>tests/test_ascent_profile.py:352<br>tests/test_ascent_profile.py:365 |
 | HLR-DYN-022 | Active | Parachute deployment | SYS-008 | LLR-DYN-062, LLR-DYN-063, LLR-DYN-064, LLR-DYN-065 | tests/test_ascent_profile.py:192<br>tests/test_ascent_profile.py:203<br>tests/test_ascent_profile.py:220<br>tests/test_ascent_profile.py:235<br>tests/test_ascent_profile.py:271 |
 | HLR-DYN-023 | Active | Ascent profile is not scored | SYS-011 | LLR-DYN-055 | inspection |
 | HLR-DYN-024 | Active | Fixed rules only | SYS-012 | LLR-DYN-019 | inspection |
@@ -720,17 +720,19 @@ Active LLR: 566; named by a test: 473; verified by review or analysis only: 93; 
 | LLR-DYN-052 | Active | HLR-DYN-019 | flightmd_core/analysers/ekf.py:314 | tests/test_ekf.py:71<br>tests/test_ekf.py:336 |
 | LLR-DYN-053 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:197 | tests/test_ekf.py:198 |
 | LLR-DYN-054 | Active | HLR-DYN-018 | flightmd_core/analysers/ekf.py:320 | tests/test_ekf.py:210 |
-| LLR-DYN-055 | Active | HLR-DYN-020, HLR-DYN-023 | flightmd_core/analysers/ascent_profile.py:76 | inspection |
-| LLR-DYN-056 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:87 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:257 |
-| LLR-DYN-057 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:172 | tests/test_ascent_profile.py:78 |
-| LLR-DYN-058 | Active | HLR-DYN-020, HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:87 | tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109 |
-| LLR-DYN-059 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:87 | tests/test_ascent_profile.py:98 |
-| LLR-DYN-060 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:189 | tests/test_ascent_profile.py:143 |
-| LLR-DYN-061 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:246 | tests/test_ascent_profile.py:151<br>tests/test_ascent_profile.py:158 |
-| LLR-DYN-062 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:299 | tests/test_ascent_profile.py:192 |
-| LLR-DYN-063 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:299 | tests/test_ascent_profile.py:203 |
-| LLR-DYN-064 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:391 | tests/test_ascent_profile.py:220<br>tests/test_ascent_profile.py:235 |
-| LLR-DYN-065 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:391 | tests/test_ascent_profile.py:192<br>tests/test_ascent_profile.py:271 |
+| LLR-DYN-055 | Active | HLR-DYN-020, HLR-DYN-023 | flightmd_core/analysers/ascent_profile.py:125 | inspection |
+| LLR-DYN-056 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:65<br>tests/test_ascent_profile.py:72<br>tests/test_ascent_profile.py:257 |
+| LLR-DYN-057 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:231 | tests/test_ascent_profile.py:78 |
+| LLR-DYN-058 | Active | HLR-DYN-020, HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:85<br>tests/test_ascent_profile.py:98<br>tests/test_ascent_profile.py:109<br>tests/test_ascent_profile.py:322 |
+| LLR-DYN-059 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:98 |
+| LLR-DYN-060 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:248 | tests/test_ascent_profile.py:143<br>tests/test_ascent_profile.py:340<br>tests/test_ascent_profile.py:352<br>tests/test_ascent_profile.py:365 |
+| LLR-DYN-061 | Active | HLR-DYN-021 | flightmd_core/analysers/ascent_profile.py:320 | tests/test_ascent_profile.py:151<br>tests/test_ascent_profile.py:158 |
+| LLR-DYN-062 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:373 | tests/test_ascent_profile.py:192 |
+| LLR-DYN-063 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:373 | tests/test_ascent_profile.py:203 |
+| LLR-DYN-064 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:465 | tests/test_ascent_profile.py:220<br>tests/test_ascent_profile.py:235 |
+| LLR-DYN-065 | Active | HLR-DYN-022 | flightmd_core/analysers/ascent_profile.py:465 | tests/test_ascent_profile.py:192<br>tests/test_ascent_profile.py:271 |
+| LLR-DYN-066 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:104 | tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:307<br>tests/test_ascent_profile.py:315<br>tests/test_ascent_profile.py:322 |
+| LLR-DYN-067 | Active | HLR-DYN-020 | flightmd_core/analysers/ascent_profile.py:136 | tests/test_ascent_profile.py:299<br>tests/test_ascent_profile.py:315 |
 | LLR-INT-001 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:148 | tests/test_format_detector.py:26<br>tests/test_format_detector.py:31<br>tests/test_format_detector.py:36 |
 | LLR-INT-002 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:119 | tests/test_format_detector.py:42<br>tests/test_format_detector.py:47 |
 | LLR-INT-003 | Active | HLR-INT-001 | flightmd_core/services/format_detector.py:148 | tests/test_format_detector.py:181 |

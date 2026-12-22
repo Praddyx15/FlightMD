@@ -7,13 +7,15 @@ Most flights FlightMD analyses are multirotor survey/mapping missions
 with many climb/descend cycles. This analyser is scoped specifically to
 flights with a single dominant altitude peak — one continuous ascent,
 one continuous descent — and detects that shape itself from the GPS
-altitude trace, rather than trusting a declared vehicle type. ArduPilot
-has no "Rocket" firmware; sounding rockets and HABs typically fly
-Plane-mode ArduPilot, a custom flight computer streaming MAVLink, or no
-recognisable autopilot label at all, so `metadata.vehicle_type` can't be
-trusted to gate this. When the altitude trace doesn't have that shape,
-this analyser skips gracefully — not an error, the same way
-MotorAnalyser skips when ESC telemetry isn't present.
+altitude trace. ArduPilot has no "Rocket" firmware; sounding rockets and
+HABs typically fly Plane-mode ArduPilot, a custom flight computer
+streaming MAVLink, or no recognisable autopilot label at all, so a
+declared vehicle type can't be required. It can rule a log out, though:
+a multirotor, VTOL or rover never carries a recovery parachute these
+rules know about, and a plane only qualifies on a real boost or a
+balloon-scale apogee (see _vehicle_class). When the vehicle or the
+altitude trace doesn't fit, this analyser skips gracefully — not an
+error, the same way MotorAnalyser skips when ESC telemetry isn't present.
 
 Unweighted (weight 0, so it never moves the score): it's inapplicable to
 the vast majority of flights, and its safety-relevant-but-narrow
@@ -29,6 +31,7 @@ from scipy.signal import find_peaks
 
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import find_col, find_runs, when
+from flightmd_core.analysers.vehicle import vehicle_from_params
 from flightmd_core.models.findings import AnalyserResult, Finding, Severity, Category
 
 G = 9.80665  # m/s², standard gravity
@@ -42,6 +45,12 @@ MIN_PROMINENCE_M = 5.0
 
 LAUNCH_G_THRESHOLD = 2.5 * G     # sustained accel above this = powered boost
 MIN_BOOST_DURATION_S = 0.2
+# A boost is a run of samples, so the accelerometer has to be logged fast
+# enough to put several inside MIN_BOOST_DURATION_S. PX4's default logging
+# keeps sensor_accel at 1 Hz: two vibration peaks one second apart are not
+# "2.5 g for 1 s".
+MAX_ACCEL_INTERVAL_S = MIN_BOOST_DURATION_S / 2
+MIN_BOOST_SAMPLES = 3
 
 # Asymmetric-loading (tumbling during boost) — coefficient of variation
 # of gyro-rate magnitude within the boost window.
@@ -70,6 +79,46 @@ LOW_DEPLOYMENT_ALTITUDE_FRACTION = 0.1
 # either one is a strong rocket/HAB signature that random drone flights
 # essentially never produce.
 MIN_QUALIFYING_APOGEE_M = 300.0
+# A plane climbs past 300 m on an ordinary flight, so without a boost it
+# needs an apogee no ordinary plane flight reaches (balloons burst at 20 km
+# and more).
+FIXED_WING_QUALIFYING_APOGEE_M = 5000.0
+
+# MAVLink MAV_TYPE: 8 free balloon, 9 rocket
+BALLISTIC_MAV_TYPES = (8, 9)
+# PX4 airframe ids 18000-18999 are the balloon group
+PX4_BALLOON_AUTOSTART = (18000, 19000)
+# frames (analysers/vehicle.py) and vehicle types (parsers) the rules never apply to
+ORDINARY_FRAMES = ("multirotor", "vtol", "rover")
+ORDINARY_VEHICLE_TYPES = ("copter", "helicopter", "vtol", "rover", "sub", "blimp", "airship")
+
+
+def _vehicle_class(params: dict, metadata) -> tuple[str, str]:
+    """("ballistic" | "ordinary" | "fixed_wing" | "unknown", vehicle in words).
+
+    ballistic   declared a balloon or rocket (MAV_TYPE 8 or 9, PX4 balloon airframe)
+    ordinary    a multirotor, VTOL or rover: never assessed
+    fixed_wing  a plane: assessed on a boost or a balloon-scale apogee only
+    unknown     nothing in the log says what flew: judged on the trace alone
+
+    @relation(LLR-DYN-066, scope=function)"""
+    try:
+        mav_type = int(params.get("MAV_TYPE", -1))
+        autostart = int(params.get("SYS_AUTOSTART", 0) or 0)
+    except (TypeError, ValueError):
+        mav_type, autostart = -1, 0
+    if mav_type in BALLISTIC_MAV_TYPES or PX4_BALLOON_AUTOSTART[0] <= autostart < PX4_BALLOON_AUTOSTART[1]:
+        return "ballistic", "balloon or rocket"
+
+    frame = vehicle_from_params(params).frame
+    declared = (getattr(metadata, "vehicle_type", None) or "").lower()
+    if frame in ORDINARY_FRAMES:
+        return "ordinary", frame.replace("_", " ")
+    if frame == "unknown" and declared in ORDINARY_VEHICLE_TYPES:
+        return "ordinary", declared
+    if frame == "fixed_wing" or declared == "plane":
+        return "fixed_wing", "fixed-wing aircraft"
+    return "unknown", "unknown vehicle"
 
 
 class AscentProfileAnalyser(BaseAnalyser):
@@ -84,7 +133,14 @@ class AscentProfileAnalyser(BaseAnalyser):
         topics: dict[str, pd.DataFrame],
         params: dict[str, float],
     ) -> AnalyserResult:
-        """@relation(LLR-DYN-056, LLR-DYN-058, LLR-DYN-059, scope=function)"""
+        """@relation(LLR-DYN-056, LLR-DYN-058, LLR-DYN-059, LLR-DYN-067, scope=function)"""
+        vehicle_class, vehicle_words = _vehicle_class(params, self.metadata)
+        if vehicle_class == "ordinary":
+            return self._skip(
+                f"This log is from a {vehicle_words}; the ascent and recovery rules apply to "
+                f"rockets and high-altitude balloons only."
+            )
+
         gps_df = topics["vehicle_gps_position"]
         if "alt" not in gps_df.columns or "timestamp" not in gps_df.columns:
             return self._skip("GPS topic missing altitude or timestamp data.")
@@ -126,10 +182,13 @@ class AscentProfileAnalyser(BaseAnalyser):
             )
         boost_detected = "peak_boost_g" in launch_metrics
 
-        if apogee_agl_m < MIN_QUALIFYING_APOGEE_M and not boost_detected:
+        min_apogee_m = (FIXED_WING_QUALIFYING_APOGEE_M if vehicle_class == "fixed_wing"
+                        else MIN_QUALIFYING_APOGEE_M)
+        if apogee_agl_m < min_apogee_m and not boost_detected:
+            ordinary = "plane" if vehicle_class == "fixed_wing" else "drone"
             return self._skip(
                 f"Single altitude peak at {apogee_agl_m:.0f}m AGL with no high-G boost "
-                f"phase — within range of an ordinary drone flight, not scoped as a "
+                f"phase — within range of an ordinary {ordinary} flight, not scoped as a "
                 f"rocket/HAB ascent profile."
             )
 
@@ -193,13 +252,19 @@ class AscentProfileAnalyser(BaseAnalyser):
         if not (x_col and y_col and z_col) or "timestamp" not in accel_df.columns:
             return [], {}
 
-        ts_s = accel_df["timestamp"].values / 1e6
-        mag = np.sqrt(accel_df[x_col].values ** 2 + accel_df[y_col].values ** 2 + accel_df[z_col].values ** 2)
+        accel_df = accel_df.sort_values("timestamp")
+        ts_s = accel_df["timestamp"].to_numpy(float) / 1e6
+        mag = np.sqrt(accel_df[x_col].to_numpy(float) ** 2 + accel_df[y_col].to_numpy(float) ** 2
+                      + accel_df[z_col].to_numpy(float) ** 2)
 
         ascent_mask = (ts_s >= start_s) & (ts_s <= apogee_s)
-        if not ascent_mask.any():
+        if ascent_mask.sum() < MIN_BOOST_SAMPLES:
+            return [], {}
+        # too slow to tell a boost from single samples that happen to be high
+        if float(np.median(np.diff(ts_s[ascent_mask]))) > MAX_ACCEL_INTERVAL_S:
             return [], {}
 
+        # NaN compares False, so a gap in the data ends a run
         boost_mask = ascent_mask & (mag > LAUNCH_G_THRESHOLD)
         runs = find_runs(boost_mask)
         if not runs:
@@ -207,16 +272,25 @@ class AscentProfileAnalyser(BaseAnalyser):
 
         run_start, run_end = max(runs, key=lambda r: r[1] - r[0])
         boost_duration_s = float(ts_s[run_end - 1] - ts_s[run_start])
-        if boost_duration_s < MIN_BOOST_DURATION_S:
+        if run_end - run_start < MIN_BOOST_SAMPLES or boost_duration_s < MIN_BOOST_DURATION_S:
+            return [], {}
+        # every sample in the run is over the threshold, but a hole in the
+        # log inside it would stretch the duration over time nobody measured
+        if float(np.diff(ts_s[run_start:run_end]).max()) > MAX_ACCEL_INTERVAL_S:
             return [], {}
 
         peak_g = float(mag[run_start:run_end].max() / G)
+        mean_g = float(mag[run_start:run_end].mean() / G)
         key_metrics = {
             "peak_boost_g": round(peak_g, 2),
+            "mean_boost_g": round(mean_g, 2),
             "boost_duration_s": round(boost_duration_s, 2),
         }
 
-        tech = f"Peak acceleration {peak_g:.1f}g sustained for {boost_duration_s:.1f}s during ascent."
+        tech = (
+            f"Accelerometer magnitude stayed above {LAUNCH_G_THRESHOLD / G:.1f}g for "
+            f"{boost_duration_s:.1f}s during ascent: mean {mean_g:.1f}g, peak {peak_g:.1f}g."
+        )
         findings = [Finding(
             category=Category.ASCENT_PROFILE,
             severity=Severity.GOOD,
