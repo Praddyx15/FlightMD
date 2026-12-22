@@ -374,6 +374,36 @@ class TestParameterAnalyser:
         assert rec[0].suggested_value < rec[0].current_value
 
 
+# covers: HLR-ANL-021, LLR-ANL-114
+@pytest.mark.parametrize("name, value", [
+    ("LND_FLIGHT_T_LO", -1300640000.0),   # low half of an unsigned 64-bit count, read as signed
+    ("LND_FLIGHT_T_HI", -3.0),
+    ("COM_FLIGHT_UUID", -7.0),
+])
+def test_px4_counters_the_firmware_writes_are_not_range_checked(name, value):
+    """PR-060: LND_FLIGHT_T_LO = -1.3e9 was a critical finding with a change sheet entry."""
+    assert params_tables_min(name) == 0
+    result = run({"MC_ROLLRATE_P": 0.15, name: value})
+    assert not result.skipped
+    assert result.findings == []
+    assert result.health_score == 100.0
+
+
+# covers: HLR-ANL-021, LLR-ANL-114
+def test_a_px4_setting_below_its_minimum_is_still_flagged():
+    # settings with a counter-like name
+    for name in ("COM_POWER_COUNT", "COM_FLT_TIME_MAX"):
+        [f] = run({"MC_ROLLRATE_P": 0.15, name: -5.0}).findings
+        assert f.kind == "params.below_range"
+        assert name in f.title
+
+
+def params_tables_min(name):
+    """The minimum the newest PX4 table gives a parameter."""
+    px4 = [t for t in load_tables() if t["autopilot"] == "px4"]
+    return max(px4, key=lambda t: t["series"])["params"][name]["min"]
+
+
 # covers: HLR-ANL-020, LLR-ANL-087
 def test_unrecognised_parameter_set_is_not_a_clean_100():
     """PR-030: a set no table knows was checked against PX4, matched nothing and scored 100."""

@@ -142,6 +142,12 @@ TABLE_DIR = os.path.join(DATA_DIR, "param_tables")
 # accelerometer scale factors, and the id of the sensor they belong to: 0 = not fitted
 _AP_ACCEL_SCALE = re.compile(r"^(INS\d*_ACC\d*)SCAL_[XYZ]$")
 
+# PX4 parameters the firmware writes for its own bookkeeping (marked volatile,
+# category system, in its source): the two halves of the total flight time in
+# us, an unsigned count kept in signed 32-bit parameters, and the number of the
+# next flight. Nobody sets them, so a range says nothing about them.
+PX4_FIRMWARE_COUNTERS = frozenset({"LND_FLIGHT_T_HI", "LND_FLIGHT_T_LO", "COM_FLIGHT_UUID"})
+
 _VERSION = re.compile(r"(\d+)\.(\d+)")
 _AP_VEHICLE = {"multirotor": "copter", "fixed_wing": "plane", "vtol": "plane", "rover": "rover"}
 
@@ -309,7 +315,7 @@ class ParameterAnalyser(BaseAnalyser):
         return True     # works off params, which every format has
 
     def analyse(self, topics, params):
-        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, LLR-ANL-103, scope=function)"""
+        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, LLR-ANL-103, LLR-ANL-114, scope=function)"""
         if not params:
             return self._skip("No parameters found in log.")
 
@@ -342,7 +348,7 @@ class ParameterAnalyser(BaseAnalyser):
             if skip_mc and pname.startswith(_MC_PREFIXES):
                 continue
             fw = table.get(pname, {})
-            if fw.get("read_only"):
+            if fw.get("read_only") or (autopilot == "px4" and pname in PX4_FIRMWARE_COUNTERS):
                 continue
             if autopilot == "ardupilot":
                 if "default" not in fw and pname in defaults:

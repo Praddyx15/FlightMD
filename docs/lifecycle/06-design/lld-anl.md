@@ -24,7 +24,7 @@ checks that are not flight dynamics.
 | `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
 | `analysers/log_end.py` | End of the log check (weight 0, score ceiling 49) | 107..113 |
-| `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099, 101..103, 106 |
+| `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099, 101..103, 106, 114 |
 | `scripts/gen_param_tables.py` | Generator of the firmware parameter tables (data) | 088..094, 100 |
 
 ## 2 Structure and data flow

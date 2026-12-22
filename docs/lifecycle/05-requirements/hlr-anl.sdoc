@@ -479,8 +479,9 @@ UID: HLR-ANL-021
 STATUS: Active
 TITLE: Parameter range findings
 STATEMENT: >>>
-For every finite numeric parameter that is not read-only in the table, the parameter check shall report a value
-below the firmware minimum or above the firmware maximum, and otherwise a value outside the tighter recommended
+For every finite numeric parameter that is not read-only in the table and is not one of the counters the PX4
+firmware writes for itself (the total flight time, the number of the next flight), the parameter check shall
+report a value below the firmware minimum or above the firmware maximum, and otherwise a value outside the tighter recommended
 range it holds, as `params.below_range` or `params.above_range`, naming which limit was broken, the table used
 when the limit is the firmware's, and the reason when the limit is a recommended one. The finding shall be
 critical when the value is further outside than half the width of the usable range or is negative where the

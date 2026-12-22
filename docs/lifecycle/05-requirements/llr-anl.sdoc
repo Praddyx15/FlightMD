@@ -1714,7 +1714,7 @@ STATUS: Active
 TITLE: Parameter loop, health score and key metrics
 STATEMENT: >>>
 `ParameterAnalyser.analyse` runs `_range_check` on every kept parameter except those the table marks
-`read_only` and, on a PX4 fixed_wing or rover, those whose name starts with `MC_` or `MPC_`; then evaluates
+`read_only`, those of LLR-ANL-114 and, on a PX4 fixed_wing or rover, those whose name starts with `MC_` or `MPC_`; then evaluates
 each entry of `DANGEROUS_COMBOS` of the same autopilot, leaving out on a PX4 fixed_wing or rover the entries
 that name an `MC_` or `MPC_` parameter. It subtracts 30.0 per CRITICAL and 15.0 per WARNING finding from 100.0
 and returns `health_score = max(0.0, ...)` and `key_metrics` `param_count` (all parameters in the log),
@@ -1730,6 +1730,29 @@ RELATIONS:
   VALUE: HLR-ANL-011
 - TYPE: Parent
   VALUE: HLR-ANL-012
+
+[REQUIREMENT]
+UID: LLR-ANL-114
+STATUS: Active
+TITLE: PX4 counters the firmware writes
+STATEMENT: >>>
+`PX4_FIRMWARE_COUNTERS` is the set `LND_FLIGHT_T_HI`, `LND_FLIGHT_T_LO`, `COM_FLIGHT_UUID`. When the autopilot
+is PX4, `ParameterAnalyser.analyse` makes no range finding and no change-sheet entry for a parameter of that
+set, whatever its value. The set is by exact name: every other parameter, `COM_POWER_COUNT` and
+`COM_FLT_TIME_MAX` included, is checked as before.
+<<<
+RATIONALE: >>>
+PX4 writes these itself; its source marks them volatile, category system. `LND_FLIGHT_T_HI` and
+`LND_FLIGHT_T_LO` are the two halves of the total flight time in microseconds, an unsigned 64-bit count kept
+in two signed 32-bit parameters, so the low half is negative half of the time; the metadata still gives a
+minimum of 0. On one public PX4 log `LND_FLIGHT_T_LO` = -1300640000 was a critical finding with the advice to
+set it to 0 (PR-060). The shipped tables do not carry the volatile mark, so the names are listed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-021
 
 [REQUIREMENT]
 UID: LLR-ANL-079
