@@ -195,6 +195,32 @@ class TestEKFAnalyser:
         })
         assert result.findings == []
 
+    # covers: HLR-DYN-014, LLR-DYN-047
+    def test_non_finite_ratio_is_no_data(self):
+        """PX4 writes inf where the innovation variance is zero (sensor not
+        fused). It was reported as a rejection with "peak inf"."""
+        n = 1000
+        placeholder = np.full(n, 0.2)
+        placeholder[200:600] = np.inf
+        real = np.full(n, 0.2)
+        real[100:160] = 3.0
+        real[300:310] = np.inf
+        ratio_df = pd.DataFrame({
+            "timestamp": np.arange(n) * 20_000,
+            "hagl": placeholder,
+            "mag_field[0]": real,
+            "heading": np.full(n, np.inf),
+        })
+        result = run({
+            "estimator_status": make_healthy_estimator_status(),
+            "estimator_innovation_test_ratios": ratio_df,
+        })
+        assert [f.title for f in result.findings] == ["EKF Innovation Ratio Exceeded: Magnetometer"]
+        assert "60 samples" in result.findings[0].technical_summary
+        assert "peak 3.00" in result.findings[0].technical_summary
+        assert "inf" not in result.findings[0].technical_summary
+        assert result.key_metrics["max_innovation_ratio"] == 3.0
+
     # covers: HLR-DYN-018, LLR-DYN-053
     def test_chart_lengths_match(self):
         n = 3000

@@ -488,7 +488,8 @@ class EKFAnalyser(BaseAnalyser):
 
     def _ratio_groups(self, ratio_df) -> dict[str, np.ndarray]:
         """Ratio columns grouped by field (gps_hpos[0] and [1] -> gps_hpos,
-        worst of the two).
+        worst of the two). A value that isn't finite is no data: PX4 writes
+        inf where the innovation variance is zero, i.e. the sensor isn't fused.
 
         @relation(LLR-DYN-047, scope=function)"""
         groups: dict[str, np.ndarray] = {}
@@ -497,8 +498,9 @@ class EKFAnalyser(BaseAnalyser):
                 continue
             base = col.split("[")[0]
             v = ratio_df[col].to_numpy(float)
+            v = np.where(np.isfinite(v), v, np.nan)
             groups[base] = v if base not in groups else np.fmax(groups[base], v)
-        return groups
+        return {base: v for base, v in groups.items() if np.isfinite(v).any()}
 
     def _innov_ratios(self, groups, ts):
         findings, penalty = [], 0.0
@@ -506,7 +508,7 @@ class EKFAnalyser(BaseAnalyser):
             label = RATIO_LABELS.get(base, base.replace("_", " ").title()[:40])
             group = RATIO_GROUPS.get(base)
             rec, names = self._advice(group) if group else (GENERIC_RATIO_ADVICE, [])
-            failed = v > RATIO_REJECT
+            failed = v > RATIO_REJECT      # NaN (no data) compares False
             if not failed.any():
                 f = self._near_limit(label, v, ts, rec, names, base)
                 if f is not None:

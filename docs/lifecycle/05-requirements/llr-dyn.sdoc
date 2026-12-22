@@ -876,7 +876,8 @@ STATEMENT: >>>
 `RATIO_COL`: a name starting with `gps`, `ev`, `rng`, `baro`, `aux`, `flow`, `heading`, `mag`, `gravity`,
 `drag`, `airspeed`, `beta` or `hagl` followed by lower-case letters, digits or underscores and an optional
 `[n]`, or a lower-case name ending `_test_ratio`. Columns that differ only in `[n]` are merged into one series
-by the element-wise larger value, ignoring NaN. Any other column is ignored.
+by the element-wise larger value, ignoring NaN. A value that is not finite (PX4 writes inf where the innovation
+variance is zero) is read as NaN, and a series with no finite value is left out. Any other column is ignored.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
