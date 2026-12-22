@@ -6,7 +6,10 @@ dict, not from topics.
 Two ranges per parameter:
   firmware-allowed  min/max from the autopilot's own metadata, in
                     data/param_tables/ (scripts/gen_param_tables.py), the
-                    table closest to the log's firmware version
+                    table closest to the log's firmware version. Not
+                    applied when the log's firmware is newer than every
+                    table: releases widen ranges and add values (-1 for
+                    "off"), and the old limits would call those wrong.
   recommended       data/param_safe_ranges.json, hand-picked and only where
                     it's tighter than the firmware's (each entry says why)
 
@@ -216,6 +219,19 @@ def pick_table(autopilot: str, vehicle: Optional[str], series) -> tuple[dict, st
     return merged, f"{name} metadata, widest range across releases"
 
 
+def newer_than_tables(autopilot: str, vehicle: Optional[str], series) -> bool:
+    """True when the log's firmware series is later than every shipped table
+    of that autopilot (and vehicle, for ArduPilot): the nearest table then
+    describes an older release.
+
+    @relation(LLR-ANL-098, scope=function)"""
+    if series is None:
+        return False
+    known = [t["series"] for t in load_tables() if t["autopilot"] == autopilot
+             and (autopilot != "ardupilot" or vehicle is None or t["vehicle"] == vehicle)]
+    return bool(known) and tuple(series) > max(known)
+
+
 class ParameterAnalyser(BaseAnalyser):
     """@relation(LLR-ANL-077, scope=class)"""
     name            = "parameters"
@@ -227,7 +243,7 @@ class ParameterAnalyser(BaseAnalyser):
         return True     # works off params, which every format has
 
     def analyse(self, topics, params):
-        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, scope=function)"""
+        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, scope=function)"""
         if not params:
             return self._skip("No parameters found in log.")
 
@@ -240,7 +256,10 @@ class ParameterAnalyser(BaseAnalyser):
                   if isinstance(v, numbers.Real) and math.isfinite(v)}
         skip_mc = autopilot == "px4" and vehicle.frame in ("fixed_wing", "rover")
         series = firmware_series(self.metadata, autopilot)
-        table, source = pick_table(autopilot, ap_vehicle(self.metadata, vehicle.frame), series)
+        ap_kind = ap_vehicle(self.metadata, vehicle.frame)
+        table, source = pick_table(autopilot, ap_kind, series)
+        # limits of an older release say nothing certain about a newer one
+        firmware_limits = not newer_than_tables(autopilot, ap_kind, series)
         safe = load_safe_ranges().get(autopilot, {})
 
         # an unrecognised set checked against tables it shares no name with is not a clean 100 (PR-030)
@@ -258,6 +277,8 @@ class ParameterAnalyser(BaseAnalyser):
             fw = table.get(pname, {})
             if fw.get("read_only"):
                 continue
+            if not firmware_limits:
+                fw = {k: v for k, v in fw.items() if k not in ("min", "max")}
             f = self._range_check(pname, pval, fw, safe.get(pname, {}), source)
             if f is not None:
                 health_score -= 30.0 if f.severity == Severity.CRITICAL else 15.0
@@ -299,6 +320,7 @@ class ParameterAnalyser(BaseAnalyser):
             key_metrics={
                 "param_count": float(len(params)),
                 "anomaly_count": float(len(findings)),
+                "firmware_limits_checked": 1.0 if firmware_limits else 0.0,
             },
         )
 

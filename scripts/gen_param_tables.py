@@ -38,6 +38,10 @@ PX4_SOURCES = {
         "https://github.com/PX4/PX4-Autopilot/releases/download/v1.15.0/px4_fmu-v6x_default.px4",
         "https://px4-travis.s3.amazonaws.com/Firmware/v1.15.0/px4_fmu-v6x_default.px4",
     ],
+    "1.16.0": [
+        "https://github.com/PX4/PX4-Autopilot/releases/download/v1.16.0/px4_fmu-v6x_default.px4",
+        "https://px4-travis.s3.amazonaws.com/Firmware/v1.16.0/px4_fmu-v6x_default.px4",
+    ],
 }
 
 AP_INDEX = "https://autotest.ardupilot.org/Parameters/versioned/{vehicle}/"

@@ -1381,7 +1381,7 @@ STATEMENT: >>>
 each a `series` tuple, the first two integers of its `version`. Each file holds `autopilot` (`px4` or
 `ardupilot`), `vehicle` (null, `copter`, `plane` or `rover`), `version`, `source`, `generated` and `params`, a
 map from parameter name to any of `default`, `min`, `max`, `unit`, `type`, `reboot_required`, `read_only`. The
-shipped files are PX4 1.13.3, 1.14.0 and 1.15.0 and ArduPilot Copter, Plane and Rover 4.6.3 and 4.7.1; the
+shipped files are PX4 1.13.3, 1.14.0, 1.15.0 and 1.16.0 and ArduPilot Copter, Plane and Rover 4.6.3 and 4.7.1; the
 ArduPilot tables hold no `default`.
 <<<
 VERIFICATION: Test, Inspection
@@ -1486,8 +1486,8 @@ STATEMENT: >>>
 `read_only` and, on a PX4 fixed_wing or rover, those whose name starts with `MC_` or `MPC_`; then evaluates
 each entry of `DANGEROUS_COMBOS` of the same autopilot, leaving out on a PX4 fixed_wing or rover the entries
 that name an `MC_` or `MPC_` parameter. It subtracts 30.0 per CRITICAL and 15.0 per WARNING finding from 100.0
-and returns `health_score = max(0.0, ...)` and `key_metrics` `param_count` (all parameters in the log) and
-`anomaly_count` (number of findings), both as floats.
+and returns `health_score = max(0.0, ...)` and `key_metrics` `param_count` (all parameters in the log),
+`anomaly_count` (number of findings) and `firmware_limits_checked` (LLR-ANL-099), all as floats.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: Tests cover the fixed-wing exclusion, the score and the findings. The `read_only` exclusion and the key metrics are checked by review.
@@ -1666,6 +1666,44 @@ RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-020
 
+[REQUIREMENT]
+UID: LLR-ANL-098
+STATUS: Active
+TITLE: Firmware later than every table
+STATEMENT: >>>
+`newer_than_tables(autopilot, vehicle, series)` returns true when `series` is not `None`, at least one shipped
+table is of that autopilot (for ArduPilot with a known vehicle, of that vehicle), and `series` is greater, as a
+(major, minor) pair, than the series of every such table. It returns false in every other case, which includes
+a firmware older than every table.
+<<<
+RATIONALE: >>>
+Releases widen ranges and add values. PX4 1.16 made -1 the default of `COM_ARM_BAT_MIN` and 1023 that of
+`EKF2_GPS_CHECK`; judged against the 1.15 table both were critical findings on two public logs (PR-056).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-020
+
+[REQUIREMENT]
+UID: LLR-ANL-099
+STATUS: Active
+TITLE: No firmware limits from an older release
+STATEMENT: >>>
+When `newer_than_tables` is true for the log, `ParameterAnalyser.analyse` passes `_range_check` each table
+entry without its `min` and `max`, so no finding of the firmware kind is made and the recommended ranges are
+the only limits; the entry's default, unit and reboot flag are still used. The key metric
+`firmware_limits_checked` is 0.0 in that case and 1.0 otherwise.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-020
+- TYPE: Parent
+  VALUE: HLR-ANL-021
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1676,7 +1714,7 @@ UID: LLR-ANL-088
 STATUS: Active
 TITLE: Sources and fetch
 STATEMENT: >>>
-`PX4_SOURCES` maps the releases 1.13.3, 1.14.0 and 1.15.0 to one or two addresses each (the `fmu-v6x` default
+`PX4_SOURCES` maps the releases 1.13.3, 1.14.0, 1.15.0 and 1.16.0 to one or two addresses each (the `fmu-v6x` default
 board file or its `parameters.xml`). `AP_INDEX` and `AP_PDEF` address the ArduPilot versioned parameter pages
 for `AP_VEHICLES` Copter, Plane and Rover, and `AP_SERIES` is 2. `fetch(url)` performs one HTTP GET with the
 `User-Agent` `FlightMD gen_param_tables` and a 120 s timeout and returns the body bytes.

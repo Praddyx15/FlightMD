@@ -218,7 +218,7 @@ UID: SYS-014
 STATUS: Active
 TITLE: Parameter checks against firmware metadata
 STATEMENT: >>>
-The system shall check the log's parameters against the range metadata published for its firmware (PX4 1.13 to 1.15; ArduPilot Copter, Plane and Rover 4.6 and 4.7), choosing the table from the firmware in the log, against tighter safe ranges it holds, and for risky combinations.
+The system shall check the log's parameters against the range metadata published for its firmware (PX4 1.13 to 1.16; ArduPilot Copter, Plane and Rover 4.6 and 4.7), choosing the table from the firmware in the log, against tighter safe ranges it holds, and for risky combinations.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers, data

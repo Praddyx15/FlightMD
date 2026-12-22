@@ -23,7 +23,7 @@ checks that are not flight dynamics.
 | `analysers/battery.py` | Battery check | 043..054, 095 |
 | `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
-| `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087 |
+| `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099 |
 | `scripts/gen_param_tables.py` | Generator of the firmware parameter tables (data) | 088..094 |
 
 ## 2 Structure and data flow
@@ -82,7 +82,7 @@ memory and downsamples chart data to bounded lengths (LLR-ANL-014).
 | Gap | Reference |
 |---|---|
 | No common check bounds a recommended parameter value inside the firmware range | PR-009, PR-031 |
-| Nearest firmware table used with no limit on the distance; merged table keeps a maximum from one release | PR-032 |
+| Nearest firmware table used with no limit on the distance for a firmware older than every table (a later one gets no firmware limits, LLR-ANL-098); merged table keeps a maximum from one release | PR-032 |
 | A plugin without `name` stops the loader | PR-033 |
 | `eph` judged with HDOP thresholds when `hdop` is absent | PR-034 |
 | Power flags with every voltage on USB or NaN give a clean result | PR-035 |

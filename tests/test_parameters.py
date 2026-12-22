@@ -6,7 +6,7 @@ tables, dangerous combos, PX4 and ArduPilot.
 import numpy as np
 import pytest
 
-from flightmd_core.analysers.parameters import ParameterAnalyser, load_tables, pick_table
+from flightmd_core.analysers.parameters import ParameterAnalyser, load_tables, newer_than_tables, pick_table
 from flightmd_core.models.findings import Severity, Category
 from flightmd_core.models.metadata import FlightMetadata
 
@@ -55,7 +55,7 @@ class TestParameterAnalyser:
         assert warn_or_worse(result) == []
 
     # covers: HLR-ANL-011, HLR-ANL-012, HLR-ANL-021, LLR-ANL-078
-    @pytest.mark.parametrize("series", [(1, 13), (1, 14), (1, 15)])
+    @pytest.mark.parametrize("series", [(1, 13), (1, 14), (1, 15), (1, 16)])
     def test_stock_defaults_produce_no_findings(self, series):
         """Every stock PX4 log used to get 7 'deprecated' INFO findings."""
         params = {k: float(e["default"]) for k, e in table("px4", series)["params"].items() if "default" in e}
@@ -78,7 +78,8 @@ class TestParameterAnalyser:
 
     @pytest.mark.parametrize("autopilot, vehicle, series, expected", [
         ("px4", None, (1, 14), "1.14"),
-        ("px4", None, (1, 16), "1.15"),
+        ("px4", None, (1, 16), "1.16"),
+        ("px4", None, (1, 18), "1.16"),
         ("px4", None, (1, 12), "1.13"),
         ("ardupilot", "copter", (4, 6), "4.6"),
         ("ardupilot", "plane", (4, 8), "4.7"),
@@ -87,6 +88,39 @@ class TestParameterAnalyser:
     def test_closest_table(self, autopilot, vehicle, series, expected):
         _, source = pick_table(autopilot, vehicle, series)
         assert source.endswith(f"{expected} metadata")
+
+    # covers: HLR-ANL-020, HLR-ANL-025, LLR-ANL-072, LLR-ANL-075
+    def test_px4_1_16_values_are_judged_against_1_16(self):
+        """1.16 made -1 the default of COM_ARM_BAT_MIN and 1023 that of
+        EKF2_GPS_CHECK; against the 1.15 table both were critical."""
+        params = {"COM_ARM_BAT_MIN": -1.0, "EKF2_GPS_CHECK": 1023.0, "MAV_TYPE": 2}
+        result = run(params, px4("v1.16.2"))
+        assert not result.skipped and result.findings == []
+        assert result.key_metrics["firmware_limits_checked"] == 1.0
+        assert len(run(params, px4("v1.15.0")).findings) == 2
+
+    # covers: HLR-ANL-020, LLR-ANL-098, LLR-ANL-099
+    def test_firmware_newer_than_every_table_gets_no_firmware_limit_findings(self):
+        newest = max(t["series"] for t in load_tables() if t["autopilot"] == "px4")
+        later = px4("v%d.%d.0" % (newest[0], newest[1] + 1))
+        result = run({"EKF2_GPS_CHECK": 4095.0, "COM_ARM_BAT_MIN": -2.0, "MAV_TYPE": 2}, later)
+        assert not result.skipped and result.findings == []
+        assert result.key_metrics["firmware_limits_checked"] == 0.0
+        # the hand-kept ranges and the combinations do not depend on the release
+        result = run({"MC_YAWRATE_P": 0.01, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.07, "MAV_TYPE": 2}, later)
+        assert sorted(f.kind for f in result.findings) == ["params.bat_thr_inverted", "params.below_range"]
+        assert "recommended minimum" in result.findings[0].technical_summary
+
+    # covers: LLR-ANL-098
+    def test_newer_than_tables(self):
+        assert newer_than_tables("px4", None, (1, 17))
+        assert newer_than_tables("px4", None, (2, 0))
+        assert not newer_than_tables("px4", None, (1, 16))
+        assert not newer_than_tables("px4", None, (1, 10))
+        assert not newer_than_tables("px4", None, None)
+        assert newer_than_tables("ardupilot", "plane", (4, 8))
+        assert not newer_than_tables("ardupilot", "copter", (4, 3))
+        assert not newer_than_tables("betaflight", None, (4, 5))
 
     # covers: HLR-ANL-021, HLR-ANL-025, LLR-ANL-071, LLR-ANL-079
     def test_recommended_range_says_why(self):

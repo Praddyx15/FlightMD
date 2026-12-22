@@ -415,7 +415,9 @@ The parameter check shall take the firmware major and minor version from the fli
 shipped table of that autopilot (and, for ArduPilot, of that vehicle) whose version is nearest, preferring the
 later one on a tie. With no version, or an ArduPilot log whose vehicle is not copter, plane or rover, it shall
 use all tables of that autopilot merged to the widest range. A parameter set with no PX4 or ArduPilot marker
-shall be checked against the PX4 tables. It shall return a skipped result only when the log has no parameters.
+shall be checked against the PX4 tables. When the firmware in the log is later than every shipped table of its
+autopilot (and vehicle), the firmware's minimum and maximum shall not be applied; the recommended ranges and the
+combinations still are. It shall return a skipped result only when the log has no parameters.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers, data
@@ -513,7 +515,7 @@ UID: HLR-ANL-025
 STATUS: Active
 TITLE: Shipped parameter tables
 STATEMENT: >>>
-The item shall ship one JSON table per firmware series: PX4 1.13, 1.14 and 1.15, and ArduPilot Copter, Plane and
+The item shall ship one JSON table per firmware series: PX4 1.13, 1.14, 1.15 and 1.16, and ArduPilot Copter, Plane and
 Rover 4.6 and 4.7. Each table shall record the autopilot, the vehicle, the exact firmware version, the address
 the metadata came from and the date generated, and shall map each parameter name to whichever of default,
 minimum, maximum, unit, type, reboot-required and read-only the metadata gives. The item shall also ship the

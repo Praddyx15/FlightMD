@@ -38,7 +38,7 @@ but not supported: recent aircraft encrypt them and there's no openly licensed d
   data fall back to the whole log, and the report says so.
 - The autopilot's own health numbers come first: PX4's vibration metrics and clip counters,
   ArduPilot's VIBE, EKF test ratios and board power.
-- Parameter checks against the firmware's own metadata (PX4 1.13–1.15, ArduPilot Copter, Plane and
+- Parameter checks against the firmware's own metadata (PX4 1.13–1.16, ArduPilot Copter, Plane and
   Rover 4.6–4.7), picked to match the log's firmware.
 - A parameter change sheet you can paste into Mission Planner (`NAME,VALUE`) or load into
   QGroundControl (tab-separated with the QGC header).
