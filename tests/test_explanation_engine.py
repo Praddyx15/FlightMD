@@ -68,6 +68,7 @@ ANALYSER_KINDS = [
     (Category.BATTERY, "battery.c_rate"),
     (Category.BATTERY, "battery.sag"),
     (Category.BATTERY, "battery.capacity_fade"),
+    (Category.BATTERY, "battery.low"),
     (Category.PARAMETERS, "params.deprecated"),
     (Category.PARAMETERS, "params.below_range"),
     (Category.PARAMETERS, "params.above_range"),

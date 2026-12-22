@@ -76,7 +76,7 @@ log-relative microseconds, `dict[str, float]`, and `FlightMetadata`. A cache ent
 | `RATIO_FLOOR_BYTES` | 1 048 576 | bytes | ratio not checked below this |
 | `CHUNK` | 65 536 | bytes | `_copy_capped` |
 | `MIN_ROWS` | 256 | rows | `ColumnBuffer` first block |
-| `CACHE_VERSION` | 2 | - | entry suffix `.v2.pkl.gz` |
+| `CACHE_VERSION` | 3 | - | entry suffix `.v3.pkl.gz`; 3 since the parsers add `log_messages` and `parameter_defaults` |
 | `FLIGHTMD_CACHE_TTL_S` | 3600 | s | `cache.get`, `prune`; stale `.tmp-` files also 3600 s |
 | `FLIGHTMD_CACHE_MAX_MB` | 1024 | MB of 1e6 bytes | `prune` |
 | `FLIGHTMD_MAX_LOG_MB` | 512 | MB of 1e6 bytes | `run_analysis`, then `open_log` as bytes |

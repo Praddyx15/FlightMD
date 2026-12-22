@@ -320,6 +320,26 @@ RELATIONS:
 - TYPE: Parent
   VALUE: HLR-PRS-008
 
+[REQUIREMENT]
+UID: LLR-PRS-092
+STATUS: Active
+TITLE: ULog text messages
+STATEMENT: >>>
+`_log_messages(topics, ulog)` adds the table `log_messages` with one row per logged text message whose text is
+not empty after stripping: `timestamp` (the message time minus the ULog start timestamp), `level` (the syslog
+digit pyulog read, 0 to 7, as a number; -1 when it is not such a digit) and `text`, sorted by time. It adds
+nothing when the log has no such message. `ULogParser.parse` calls it after the metadata is built, so the
+table is not in `available_topics`.
+<<<
+RATIONALE: >>>
+The battery check reads the autopilot's own "Low battery" and "Failsafe activated" lines (LLR-ANL-104).
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-007
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -885,6 +905,22 @@ STATEMENT: >>>
 is `None` or holds no such entry. `ArduPilotBinParser.parse` passes the reader's `param_defaults`, which
 pymavlink fills from the `Default` field of PARM messages (ArduPilot 4.4 and later), or `None` when the reader
 has none.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-012
+
+[REQUIREMENT]
+UID: LLR-PRS-093
+STATUS: Active
+TITLE: Dataflash text messages
+STATEMENT: >>>
+`ArduPilotBinParser.parse` keeps the stripped text of every MSG message that is not empty, with its time, and
+after the metadata is built adds them as the table `log_messages`: `timestamp` (minus the earliest time seen),
+`level` -1 and `text`, sorted by time. It adds no table when there is none. `parameter_defaults`
+(LLR-PRS-091) is added at the same point, so neither table is in `available_topics`.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers

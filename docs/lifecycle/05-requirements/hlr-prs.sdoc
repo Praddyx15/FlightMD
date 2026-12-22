@@ -145,7 +145,8 @@ STATEMENT: >>>
 the data of renamed topics (`angular_velocity`, `sensor_gps`) under their older names
 (`vehicle_angular_velocity`, `vehicle_gps_position`), put the estimator instance that was primary for most of
 the log under the bare `estimator_*` names, give GPS position as degrees x 1e7 and millimetres whichever
-field names the firmware logged, and cut `esc_status` down to the ESCs that exist.
+field names the firmware logged, and cut `esc_status` down to the ESCs that exist. It shall also give the
+autopilot's logged text messages as the table `log_messages` (time, level, text).
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers
@@ -234,7 +235,8 @@ STATUS: Active
 TITLE: Dataflash parameters and metadata
 STATEMENT: >>>
 The dataflash parsers shall return the numeric parameters the reader collected, the firmware default of each
-parameter where the log records it (as the table `parameter_defaults`), and metadata holding: duration
+parameter where the log records it (as the table `parameter_defaults`), the text of its MSG messages (as the
+table `log_messages`), and metadata holding: duration
 from the earliest and latest message time, the firmware banner and the vehicle type taken from it, the board
 name from the board identity banner, the frame name from the frame parameters or the "Frame:" banner, the UTC
 start time from the GPS week and millisecond of the first 3D fix, the arm count and the mode names used.

@@ -981,7 +981,8 @@ STATEMENT: >>>
 `BatteryAnalyser.analyse` returns a skipped result (not assessed) with the reason "No current step, rated
 capacity or temperature in battery_status." when 10 or more rows have a voltage above 0 and a non-NaN current
 but no rule had data: `_sag` found no current step (for example a current that is 0.0 or -1.0 on every row),
-there is no rated capacity and no temperature column holds a finite value.
+there is no rated capacity, no temperature column holds a finite value, no battery instance has a finite
+`warning` value and `_low_battery` made no finding.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1013,6 +1014,66 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-015
+
+[REQUIREMENT]
+UID: LLR-ANL-104
+STATUS: Active
+TITLE: Autopilot's low-battery verdict
+STATEMENT: >>>
+`BatteryAnalyser._low_battery(topics, params)` takes the armed windows from `flight_phases(topics)` (the whole
+log when arming is unknown), the low threshold from `BAT_LOW_THR` and the critical one from `BAT_CRIT_THR` when
+the value is strictly between 0 and 1, else `LOW_REMAINING` (0.15) and `CRITICAL_REMAINING` (0.07), the
+critical one never above the low one. For every topic named `battery_status` or `battery_status_<n>` that has a
+`timestamp`, rows sorted by time:
+
+- when `warning` holds a finite value, the low runs are the runs of armed rows whose `warning` is 1 to 3
+  (`WARNING_LOW` to `WARNING_EMERGENCY`; other values are not a charge level); the level is 2 when any such
+  row is above 1, else 1;
+- otherwise, when `_remaining` gives an estimate, the low runs are the runs of armed rows with the estimate
+  below the low threshold that last `LOW_REMAINING_MIN_S` (2.0 s, by `run_seconds`) or longer; the level is 2
+  when a run below the critical threshold lasts that long, else 1.
+
+From the table `log_messages`, every armed row whose text matches `LOW_BATTERY_TEXT` ("low", "critical",
+"dangerous...", "emergency" within 20 characters before "battery", or "battery ... is low" or "is critical",
+any letter case) is evidence at level 1 when the word is "low", else 2. The overall level is the highest
+found. A failsafe is noted when a message containing the word "failsafe" lies 0 to `FAILSAFE_WITHIN_S` (5.0 s)
+after the start of a low run or after a low-battery message. It also returns whether any instance had a finite
+`warning` value.
+<<<
+RATIONALE: >>>
+The autopilot watches the pack and acts on what it sees. Three public PX4 logs held "Low battery" and
+"Failsafe activated" while this check scored 100; in one 2071 of 2200 mAh had been used (PR-058). The warning
+state is the autopilot's decision and needs no minimum time; an estimate read without one can glitch for a
+sample, so it has to stay low. One of the logs had the warning on the second battery instance only.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-016
+
+[REQUIREMENT]
+UID: LLR-ANL-105
+STATUS: Active
+TITLE: battery.low
+STATEMENT: >>>
+When the level of LLR-ANL-104 is 0, `_low_battery` returns no finding and penalty 0. Otherwise it returns one
+finding of kind `battery.low`: WARNING with penalty 15 and title "Low Battery Warning From the Autopilot" at
+level 1, CRITICAL with penalty 30 and title "Battery Critically Low" at level 2. The window runs from the
+earliest start of a low run or low-battery message to the latest end. The text states the time the warning
+state was held (or the time the estimate stayed below the low threshold), the first low-battery message with
+its time and the number of further ones, the lowest estimate of the charge left inside the low runs when there
+is one, and that a failsafe message followed when one was noted. Confidence is
+`confidence(1.0, seconds)` when a warning state or a message is the evidence and `confidence(0.5, seconds)`
+for an estimate alone, with no duration term when no run was timed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-016
+- TYPE: Parent
+  VALUE: HLR-ANL-011
 
 [[/SECTION]]
 

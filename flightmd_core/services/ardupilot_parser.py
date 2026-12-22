@@ -238,7 +238,7 @@ class ArduPilotBinParser:
     ) -> tuple[dict[str, pd.DataFrame], dict[str, float], FlightMetadata]:
         """progress, if given, is called now and then with the fraction done (0-1).
 
-        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, scope=function)"""
+        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, LLR-PRS-093, scope=function)"""
         if not os.path.exists(bin_path):
             raise FileNotFoundError(f"ArduPilot log file not found: {bin_path}")
 
@@ -248,7 +248,7 @@ class ArduPilotBinParser:
 
         bufs: dict[str, ColumnBuffer] = {}
         getters: dict = {}
-        arm_msgs, arm_evs, land, modes = [], [], [], []
+        arm_msgs, arm_evs, land, modes, texts = [], [], [], [], []
         firmware_version = board = frame_text = None
         event_times = []
         last_us = None
@@ -299,6 +299,8 @@ class ArduPilotBinParser:
 
             elif mtype == "MSG":
                 text = str(d.get("Message") or "").strip()
+                if text:
+                    texts.append((ts, text))
                 if firmware_version is None and text.startswith(tuple(_FIRMWARE_TO_VEHICLE_TYPE)):
                     firmware_version = text
                 elif board is None and (m := BOARD_LINE.match(text)):
@@ -343,7 +345,6 @@ class ArduPilotBinParser:
         log_start_utc = _gps_topics(topics, frames.get("gps"), frames.get("gpa"))
         _vibration_topics(topics, frames.get("vibe"))
         _ekf_topics(topics, frames.get("xkf4"), frames.get("nkf4"), params)
-        _parameter_defaults(topics, getattr(reader, "param_defaults", None))
 
         esc = frames.get("esc")
         if esc is not None:
@@ -388,6 +389,11 @@ class ArduPilotBinParser:
             flight_modes_used=sorted({name for _, name in modes}),
             available_topics=sorted(topics.keys()),
         )
+        # after the metadata: tables of text and defaults, not telemetry topics
+        _parameter_defaults(topics, getattr(reader, "param_defaults", None))
+        if texts:
+            topics["log_messages"] = pd.DataFrame(
+                [(ts - t0, -1, text) for ts, text in sorted(texts)], columns=["timestamp", "level", "text"])
 
         logger.info(
             f"Parsed ArduPilot log: {len(topics)} topics, {len(params)} params, "

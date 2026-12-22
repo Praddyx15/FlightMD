@@ -312,3 +312,25 @@ def test_progress_wrapper_reports_file_position(tmp_path, monkeypatch):
         w.seek(0)
         assert w.read(5) == b"xxxxx"
     assert seen == [pytest.approx(0.1), pytest.approx(0.5)]
+
+
+# covers: HLR-PRS-002, HLR-PRS-007, LLR-PRS-092
+def test_logged_text_messages_become_a_table():
+    from types import SimpleNamespace
+    from flightmd_core.services.ulog_parser import _log_messages
+    ulog = FakeULog([])
+    ulog.logged_messages = [
+        SimpleNamespace(timestamp=START + 2_000_000, log_level=ord("4"), message="[failsafe] Failsafe activated"),
+        SimpleNamespace(timestamp=START + 1_900_000, log_level=ord("3"), message="[health_and_arming_checks] Low battery "),
+        SimpleNamespace(timestamp=START + 3_000_000, log_level=ord("6"), message=""),
+    ]
+    topics = {}
+    _log_messages(topics, ulog)
+    df = topics["log_messages"]
+    assert list(df["timestamp"]) == [1_900_000, 2_000_000]
+    assert list(df["level"]) == [3, 4]
+    assert list(df["text"]) == ["[health_and_arming_checks] Low battery", "[failsafe] Failsafe activated"]
+
+    topics = {}
+    _log_messages(topics, FakeULog([]))
+    assert topics == {}

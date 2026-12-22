@@ -140,6 +140,8 @@ class ULogParser:
         params = self._extract_params(ulog)
         metadata = self._extract_metadata(ulog, topics)
         metadata.parse_warnings = self._warnings(ulog)
+        # after the metadata: a table of text, not a telemetry topic
+        _log_messages(topics, ulog)
 
         logger.info(
             f"Parsed {len(topics)} topics, {len(params)} params, "
@@ -387,3 +389,22 @@ def _log_start_utc(topics: dict[str, pd.DataFrame]) -> Optional[str]:
             r = ok.iloc[0]
             return utc_iso(float(r["time_utc_usec"]) - float(r["timestamp"]))
     return None
+
+
+def _log_messages(topics, ulog) -> None:
+    """The autopilot's own text messages ("Low battery", "Failsafe activated") as the
+    table `log_messages`: timestamp (log-relative microseconds), level (syslog number,
+    3 = error, 4 = warning) and text. Nothing when the log has none.
+
+    @relation(LLR-PRS-092, scope=function)"""
+    start = int(ulog.start_timestamp)
+    rows = []
+    for m in getattr(ulog, "logged_messages", None) or []:
+        text = str(getattr(m, "message", "") or "").strip()
+        if not text:
+            continue
+        level = getattr(m, "log_level", None)
+        level = level - ord("0") if isinstance(level, int) and ord("0") <= level <= ord("7") else -1
+        rows.append((int(m.timestamp) - start, level, text))
+    if rows:
+        topics["log_messages"] = pd.DataFrame(sorted(rows), columns=["timestamp", "level", "text"])

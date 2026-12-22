@@ -317,7 +317,11 @@ The battery check shall report: voltage sag per cell at peak load, computed from
 in 10 s windows, above 0.50 V (warning) or above 1.00 V (critical); a 1 s sustained current above 30 times the
 rated capacity (warning); a capacity implied by the fall in state of charge that is more than 15 percent below
 the rated capacity, when at least 30 percent of charge was used and the state of charge is not itself computed
-from the drawn current (warning); and a battery temperature above 60 degrees C (warning). Each finding shall
+from the drawn current (warning); a battery temperature above 60 degrees C (warning); and the autopilot's own
+low-battery verdict while armed, from the warning state of any battery instance, from its low-battery text
+messages, or, for an instance with no warning state, from an estimate of the charge left that stays below the
+low threshold for 2 s (warning at the low level, critical at the critical level or worse), saying whether a
+failsafe message followed. Each finding shall
 carry a rule identifier beginning `battery.`.
 <<<
 VERIFICATION: Test

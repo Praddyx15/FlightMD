@@ -179,6 +179,13 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "cell or a bad connection.",
         "Measure the pack's internal resistance on a charger and check connectors.",
     ),
+    "battery.low": (
+        "The autopilot itself judged the battery low during this flight. Below its low level it "
+        "warns and may start a failsafe; below its critical level there may not be enough charge "
+        "left to get home.",
+        "Plan flights to land before the low-battery warning, and check that the battery settings "
+        "(cell count, capacity, empty voltage) match the pack that is fitted.",
+    ),
     "battery.capacity_fade": (
         "The battery delivered noticeably less than its rated capacity, indicating cell aging or damage.",
         "Cycle the battery to calibrate, and replace the pack if capacity remains low.",

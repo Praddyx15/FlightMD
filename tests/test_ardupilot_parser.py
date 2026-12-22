@@ -520,3 +520,18 @@ def test_parameter_defaults_from_the_log(monkeypatch, tmp_bin_path):
     # an older log has none: no table
     topics, _, _ = parse(monkeypatch, tmp_bin_path, messages)
     assert "parameter_defaults" not in topics
+
+
+# covers: HLR-PRS-012, LLR-PRS-093
+def test_text_messages_become_a_table(monkeypatch, tmp_bin_path):
+    messages = [
+        FakeDFMessage("GPS", 1000.0, Lat=1.0, Lng=1.0, Alt=1.0, NSats=10, HDop=1.0, Status=3),
+        FakeDFMessage("MSG", 1001.0, Message="ArduCopter V4.6.3 (3fc7011a)"),
+        FakeDFMessage("MSG", 1050.0, Message="Battery 1 is low 10.40V used 3050 mAh"),
+    ]
+    topics, _, metadata = parse(monkeypatch, tmp_bin_path, messages)
+    df = topics["log_messages"]
+    assert list(df["text"]) == ["ArduCopter V4.6.3 (3fc7011a)", "Battery 1 is low 10.40V used 3050 mAh"]
+    assert list(df["timestamp"]) == [1_000_000, 50_000_000]
+    # tables of text and defaults are not listed as telemetry
+    assert "log_messages" not in metadata.available_topics

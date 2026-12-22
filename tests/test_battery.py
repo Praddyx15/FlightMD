@@ -281,3 +281,157 @@ def test_flat_current_with_temperature_is_still_assessed():
     df = pd.DataFrame({"timestamp": (t * 1e6).astype(int), "voltage_v": 16.4 - t / 1200,
                        "current_a": np.zeros(len(t)), "temperature": np.full(len(t), 30.0)})
     assert not run(df).skipped
+
+
+class TestAutopilotLowBattery:
+    """PX4 logged "Low battery" and a failsafe in three public logs while this
+    check scored 100; in one, 2071 of 2200 mAh had been used."""
+
+    @staticmethod
+    def flight(remaining_end=0.06, n=1500, seconds=300.0, low=0.15, crit=0.07, warning=True):
+        """A steady flight on a 2200 mAh pack whose state of charge falls in a
+        line, the current being the one that draws that charge. `warning` is
+        PX4's battery_status.warning: 1 below low, 2 below crit."""
+        t = np.linspace(0, seconds, n)
+        remaining = 1.0 - (1.0 - remaining_end) * t / seconds
+        df = pd.DataFrame({
+            "timestamp": (t * 1e6).astype(int),
+            "voltage_v": 12.4 - 1.9 * t / seconds,
+            "current_a": np.full(n, 2.2 * (1.0 - remaining_end) * 3600.0 / seconds),
+            "remaining": remaining,
+            "discharged_mah": 2200.0 * (1.0 - remaining),
+        })
+        if warning:
+            df["warning"] = np.where(remaining < crit, 2, np.where(remaining < low, 1, 0))
+        return df
+
+    @staticmethod
+    def status(armed_from=1.0, armed_to=299.0):
+        return pd.DataFrame({"timestamp": [0, int(armed_from * 1e6), int(armed_to * 1e6)],
+                             "arming_state": [1, 2, 1]})
+
+    @staticmethod
+    def messages(*rows):
+        return pd.DataFrame([(int(t * 1e6), 3, text) for t, text in rows], columns=["timestamp", "level", "text"])
+
+    def analyse(self, **topics):
+        return BatteryAnalyser().safe_analyse(topics, {"BAT1_CAPACITY": 2200.0, "BAT1_N_CELLS": 3.0})
+
+    def low(self, result):
+        return [f for f in result.findings if f.kind == "battery.low"]
+
+    # covers: HLR-ANL-016, LLR-ANL-104, LLR-ANL-105
+    def test_critical_warning_state_is_a_critical_finding(self):
+        """2071 of 2200 mAh used: the autopilot went to low, then critical."""
+        result = self.analyse(battery_status=self.flight(remaining_end=1 - 2071 / 2200), vehicle_status=self.status())
+        [f] = self.low(result)
+        assert f.severity == Severity.CRITICAL
+        assert f.title == "Battery Critically Low"
+        assert "critical or worse" in f.technical_summary and "fell to 6%" in f.technical_summary
+        assert f.t_start_s == pytest.approx(270.0, abs=1.5)   # 15% of the charge left
+        assert result.health_score <= 70.0
+
+    # covers: HLR-ANL-016, LLR-ANL-104, LLR-ANL-105
+    def test_low_warning_state_is_a_warning(self):
+        result = self.analyse(battery_status=self.flight(remaining_end=0.10), vehicle_status=self.status())
+        [f] = self.low(result)
+        assert f.severity == Severity.WARNING
+        assert f.title == "Low Battery Warning From the Autopilot"
+        assert result.health_score == 85.0
+
+    # covers: HLR-ANL-016, LLR-ANL-104
+    def test_no_warning_no_finding(self):
+        result = self.analyse(battery_status=self.flight(remaining_end=0.40), vehicle_status=self.status())
+        assert self.low(result) == [] and result.health_score == 100.0
+
+    # covers: LLR-ANL-104
+    def test_warning_while_disarmed_is_not_counted(self):
+        """A pack left plugged in on the bench after landing."""
+        result = self.analyse(battery_status=self.flight(remaining_end=0.10),
+                              vehicle_status=self.status(armed_to=200.0))
+        assert self.low(result) == []
+
+    # covers: LLR-ANL-104
+    def test_states_that_are_not_a_charge_level_are_left_out(self):
+        df = self.flight(remaining_end=0.40)
+        df["warning"] = 4                       # PX4: failed
+        assert self.low(self.analyse(battery_status=df, vehicle_status=self.status())) == []
+
+    # covers: HLR-ANL-016, LLR-ANL-104
+    def test_second_battery_instance_is_read(self):
+        """One public log had the warning on battery_status_1 only."""
+        result = self.analyse(battery_status=self.flight(remaining_end=0.60),
+                              battery_status_1=self.flight(remaining_end=0.0), vehicle_status=self.status())
+        [f] = self.low(result)
+        assert f.severity == Severity.CRITICAL and "fell to 0%" in f.technical_summary
+
+    # covers: HLR-ANL-016, LLR-ANL-104, LLR-ANL-105
+    def test_autopilot_messages_are_evidence_and_the_failsafe_is_named(self):
+        msgs = self.messages((250.0, "[health_and_arming_checks] Low battery level"),
+                             (250.1, "[failsafe] Failsafe activated"), (20.0, "[commander] Takeoff detected"))
+        result = self.analyse(battery_status=self.flight(remaining_end=0.40, warning=False),
+                              vehicle_status=self.status(), log_messages=msgs)
+        [f] = self.low(result)
+        assert f.severity == Severity.WARNING
+        assert 'It logged "[health_and_arming_checks] Low battery level" at 250.0 s.' in f.technical_summary
+        assert "A failsafe message followed within seconds." in f.technical_summary
+        assert f.t_start_s == 250.0
+
+    # covers: LLR-ANL-104
+    @pytest.mark.parametrize("text, severity", [
+        ("Critical battery level! Landing advised", Severity.CRITICAL),
+        ("Dangerously low battery! Shutting system down", Severity.CRITICAL),
+        ("Battery 1 is low 10.40V used 3050 mAh", Severity.WARNING),
+        ("Battery 1 is critical 9.90V used 3400 mAh", Severity.CRITICAL),
+    ])
+    def test_message_wording(self, text, severity):
+        result = self.analyse(battery_status=self.flight(remaining_end=0.40, warning=False),
+                              vehicle_status=self.status(), log_messages=self.messages((100.0, text)))
+        assert [f.severity for f in self.low(result)] == [severity]
+
+    # covers: LLR-ANL-104
+    def test_other_messages_and_a_failsafe_alone_are_not_low_battery(self):
+        msgs = self.messages((100.0, "[failsafe] Failsafe activated"), (101.0, "Battery monitor ready"),
+                             (102.0, "Low airspeed"), (0.5, "Preflight Fail: low battery"))
+        result = self.analyse(battery_status=self.flight(remaining_end=0.40, warning=False),
+                              vehicle_status=self.status(), log_messages=msgs)
+        assert self.low(result) == []
+
+    # covers: HLR-ANL-016, LLR-ANL-104, LLR-ANL-105
+    def test_estimate_of_charge_left_is_used_when_there_is_no_warning_state(self):
+        result = self.analyse(battery_status=self.flight(remaining_end=0.10, warning=False),
+                              vehicle_status=self.status())
+        [f] = self.low(result)
+        assert f.severity == Severity.WARNING
+        assert "stayed below 15%" in f.technical_summary and "fell to 10%" in f.technical_summary
+        deep = self.analyse(battery_status=self.flight(remaining_end=0.02, warning=False),
+                            vehicle_status=self.status())
+        assert [f.severity for f in self.low(deep)] == [Severity.CRITICAL]
+
+    # covers: LLR-ANL-104
+    def test_estimate_has_to_stay_low(self):
+        """One sample of 0% is a glitch of the estimate, not an empty pack."""
+        df = self.flight(remaining_end=0.40, warning=False)
+        df.loc[700:702, "remaining"] = 0.0      # 0.6 s
+        assert self.low(self.analyse(battery_status=df, vehicle_status=self.status())) == []
+
+    # covers: LLR-ANL-104
+    def test_threshold_parameters_of_the_log_are_used(self):
+        df = self.flight(remaining_end=0.20, warning=False)
+        assert self.low(self.analyse(battery_status=df, vehicle_status=self.status())) == []
+        result = BatteryAnalyser().safe_analyse({"battery_status": df, "vehicle_status": self.status()},
+                                                {"BAT_LOW_THR": 0.25, "BAT_CRIT_THR": 0.10})
+        assert [f.severity for f in self.low(result)] == [Severity.WARNING]
+
+    # covers: HLR-ANL-015, LLR-ANL-054
+    def test_warning_state_counts_as_a_check(self):
+        """Flat current, no capacity, no temperature: the autopilot's warning
+        state is still something that was read."""
+        t = np.linspace(0, 120, 600)
+        df = pd.DataFrame({"timestamp": (t * 1e6).astype(int), "voltage_v": 16.4 - t / 1200,
+                           "current_a": np.zeros(len(t)), "warning": np.zeros(len(t))})
+        result = run(df)
+        assert not result.skipped and result.health_score == 100.0
+        df["warning"] = np.where(t > 100, 1, 0)
+        result = run(df)
+        assert [f.kind for f in result.findings] == ["battery.low"] and result.health_score == 85.0

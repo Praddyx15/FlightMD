@@ -31,7 +31,7 @@ from flightmd_core.models.metadata import FlightMetadata
 logger = logging.getLogger(__name__)
 
 # bump when a parser change makes old entries wrong
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _SUFFIX = f".v{CACHE_VERSION}.pkl.gz"

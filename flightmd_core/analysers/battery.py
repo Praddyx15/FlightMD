@@ -1,19 +1,28 @@
 """
 BatteryAnalyser: voltage sag (from internal resistance), C-rate, capacity
-fade and temperature.
+fade, temperature, and the autopilot's own low-battery warning.
 
 Sag is not "full-pack voltage minus end-of-flight voltage": that is just the
 discharge curve. In short windows (IR_WINDOW_S) where the current moves a
 lot, we fit V = a + b·t − R·I; the open-circuit voltage barely changes in
 that time, so R is the pack's internal resistance. Sag per cell is then
 R × (peak current − resting current) / cells.
+
+The autopilot watches the pack too, and its verdict is in the log: PX4's
+battery_status.warning, the "Low battery" and "Failsafe activated" lines it
+prints, and, where a log has neither, its estimate of the charge left. A
+flight the autopilot called low on battery is not a clean one, whatever the
+other rules make of the voltage and current (_low_battery).
 """
+
+import re
 
 import numpy as np
 import pandas as pd
 
 from flightmd_core.analysers.base import BaseAnalyser
-from flightmd_core.analysers.helpers import confidence, downsample, find_col, when
+from flightmd_core.analysers.helpers import confidence, downsample, find_col, find_runs, run_seconds, when
+from flightmd_core.analysers.phases import flight_phases
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
@@ -39,7 +48,33 @@ CAPACITY_FADE_FACTOR = 1.15
 MIN_USED_FRACTION = 0.3        # below this the estimate is mostly noise
 CIRCULAR_TOLERANCE = 0.03
 
+# PX4 battery_status.warning: 1 low, 2 critical, 3 emergency. 4 and above are
+# other states (failed, unhealthy), not a charge level.
+WARNING_LOW, WARNING_EMERGENCY = 1, 3
+LOW_REMAINING = 0.15           # PX4's BAT_LOW_THR and BAT_CRIT_THR defaults, used
+CRITICAL_REMAINING = 0.07      # when the log has no such parameter
+LOW_REMAINING_MIN_S = 2.0      # an estimate has to stay low this long; a warning need not
+FAILSAFE_WITHIN_S = 5.0        # a "failsafe" line this soon after the warning belongs to it
+
+BATTERY_TOPIC = re.compile(r"^battery_status(?:_\d+)?$")
+# "Low battery level", "Critical battery", "Dangerously low battery" (PX4);
+# "Battery 1 is low 10.4V used 3050 mAh" (ArduPilot)
+LOW_BATTERY_TEXT = re.compile(
+    r"\b(low|critical|dangerous\w*|emergency)\b[^.!:]{0,20}\bbattery\b"
+    r"|\bbattery\b[^.!:]{0,12}\bis\s+(low|critical)\b", re.IGNORECASE)
+FAILSAFE_TEXT = re.compile(r"\bfailsafe\b", re.IGNORECASE)
+
 LIPO_FULL_V = 4.2
+
+
+def _fraction(value, default: float) -> float:
+    """A threshold parameter as a fraction of full charge, or the default
+    when it is missing or not strictly between 0 and 1."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return default
+    return v if np.isfinite(v) and 0.0 < v < 1.0 else default
 
 
 class BatteryAnalyser(BaseAnalyser):
@@ -103,8 +138,13 @@ class BatteryAnalyser(BaseAnalyser):
             findings += f
             health_score -= p
 
-        # flat current and no capacity or temperature: nothing was checked, so no clean 100 (PR-028)
-        if r_pack is None and not capacity_mah and not has_temp:
+        f, p, has_warning = self._low_battery(topics, params)
+        findings += f
+        health_score -= p
+
+        # flat current and no capacity, temperature or warning state: nothing was checked,
+        # so no clean 100 (PR-028)
+        if r_pack is None and not capacity_mah and not has_temp and not has_warning and not f:
             return self._skip("No current step, rated capacity or temperature in battery_status.")
 
         rem_pct = remaining * 100 if remaining is not None else np.full(len(ts), np.nan)
@@ -315,6 +355,110 @@ class BatteryAnalyser(BaseAnalyser):
             recommendation="Cycle-test the battery with a cell analyser. If capacity is <80% of rated, retire the pack.",
             confidence=confidence(fade / 30.0, quality=min(1.0, used / 0.6)),
         )], 15.0
+
+    def _low_battery(self, topics, params):
+        """The autopilot's own low-battery verdict while armed, from every
+        battery instance and from its text messages. Returns (findings,
+        penalty, whether a warning state was there to read).
+
+        @relation(LLR-ANL-104, LLR-ANL-105, scope=function)"""
+        phases = flight_phases(topics)
+        low_thr = _fraction(params.get("BAT_LOW_THR"), LOW_REMAINING)
+        crit_thr = min(_fraction(params.get("BAT_CRIT_THR"), CRITICAL_REMAINING), low_thr)
+
+        level, seconds, lowest, has_warning = 0, 0.0, np.nan, False
+        onsets: list[float] = []
+        ends: list[float] = []
+        from_state = False
+        for key in sorted(k for k in topics if BATTERY_TOPIC.match(k)):
+            df = topics[key]
+            if df is None or "timestamp" not in df.columns:
+                continue
+            df = df.dropna(subset=["timestamp"]).sort_values("timestamp")
+            if df.empty:
+                continue
+            ts = df["timestamp"].to_numpy(float)
+            armed = phases.mask(ts, "armed")
+            remaining = self._remaining(df)
+            warn = df["warning"].to_numpy(float) if "warning" in df.columns else np.full(len(ts), np.nan)
+            if np.isfinite(warn).any():
+                has_warning = True
+                state = np.where(np.isfinite(warn) & (warn >= WARNING_LOW) & (warn <= WARNING_EMERGENCY), warn, 0.0)
+                state = np.where(armed, state, 0.0)
+                runs = find_runs(state > 0)
+                if runs:
+                    from_state = True
+                    level = max(level, 2 if state.max() > WARNING_LOW else 1)
+            elif remaining is not None:
+                below = armed & (remaining < low_thr)       # NaN compares False
+                runs = [r for r in find_runs(below) if run_seconds(ts, *r) >= LOW_REMAINING_MIN_S]
+                if runs:
+                    deep = armed & (remaining < crit_thr)
+                    held = any(run_seconds(ts, *r) >= LOW_REMAINING_MIN_S for r in find_runs(deep))
+                    level = max(level, 2 if held else 1)
+            else:
+                continue
+            for a, b in runs:
+                seconds += run_seconds(ts, a, b)
+                onsets.append(ts[a])
+                ends.append(ts[b - 1])
+                if remaining is not None and np.isfinite(remaining[a:b]).any():
+                    lowest = np.nanmin([lowest, np.nanmin(remaining[a:b])])
+
+        said, failsafe = [], False
+        msgs = topics.get("log_messages")
+        if msgs is not None and "text" in msgs.columns and "timestamp" in msgs.columns and len(msgs):
+            m_ts = msgs["timestamp"].to_numpy(float)
+            m_armed = phases.mask(m_ts, "armed")
+            texts = msgs["text"].astype(str).to_numpy()
+            for t, text, ok in zip(m_ts, texts, m_armed):
+                m = LOW_BATTERY_TEXT.search(text)
+                if ok and m:
+                    said.append((t, text))
+                    onsets.append(t)
+                    ends.append(t)
+                    word = (m.group(1) or m.group(2)).lower()
+                    level = max(level, 1 if word == "low" else 2)
+            failsafe = any(FAILSAFE_TEXT.search(text) and any(0 <= t - o <= FAILSAFE_WITHIN_S * 1e6 for o in onsets)
+                           for t, text in zip(m_ts, texts))
+
+        if not level:
+            return [], 0.0, has_warning
+
+        sev, penalty = (Severity.CRITICAL, 30.0) if level == 2 else (Severity.WARNING, 15.0)
+        first = min(onsets)
+        where = phases.describe("armed")
+        parts = []
+        if from_state:
+            parts.append(f"The autopilot held its battery warning at "
+                         f"{'critical or worse' if level == 2 else 'low'} for {seconds:.1f} s {where}, "
+                         f"first at {first / 1e6:.1f} s.")
+        elif seconds:
+            parts.append(f"The autopilot's estimate of the charge left stayed below {low_thr * 100:.0f}% "
+                         f"for {seconds:.1f} s {where}, first at {first / 1e6:.1f} s.")
+        if said:
+            parts.append(f"It logged \"{said[0][1]}\" at {said[0][0] / 1e6:.1f} s"
+                         + (f" and {len(said) - 1} more such message(s)." if len(said) > 1 else "."))
+        if np.isfinite(lowest):
+            parts.append(f"Its estimate of the charge left fell to {lowest * 100:.0f}%.")
+        if failsafe:
+            parts.append("A failsafe message followed within seconds.")
+        tech = " ".join(parts)
+        return [Finding(
+            category=Category.BATTERY,
+            severity=sev,
+            kind="battery.low",
+            title="Battery Critically Low" if level == 2 else "Low Battery Warning From the Autopilot",
+            technical_summary=tech,
+            plain_english=tech,
+            recommendation=(
+                "Land with more charge in hand: shorten the flight or fit a larger pack. If the pack was "
+                "not really empty, check the cell count, the empty and full cell voltages and the capacity "
+                "the autopilot is set up with."
+            ),
+            confidence=confidence(1.0 if from_state or said else 0.5, seconds if seconds else None),
+            **when(first, max(ends)),
+        )], penalty, has_warning
 
     def _temperature(self, temp, ts):
         """@relation(LLR-ANL-052, scope=function)"""

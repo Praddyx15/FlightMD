@@ -20,7 +20,7 @@ checks that are not flight dynamics.
 | `analysers/phases.py` | Armed and in-air windows (`FlightPhases`) | 018..024 |
 | `analysers/vehicle.py` | Autopilot and frame type from the parameters; rate gain names | 025..028 |
 | `analysers/gps.py` | GPS check | 029..042 |
-| `analysers/battery.py` | Battery check | 043..054, 095 |
+| `analysers/battery.py` | Battery check | 043..054, 095, 104, 105 |
 | `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
 | `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099, 101..103 |
@@ -54,6 +54,9 @@ score calculator of the report item.
 | Battery | C-rate warning | 30 C | 050 |
 | Battery | Capacity fade: drawn charge above rated x | 1.15 | 051 |
 | Battery | Rated capacity not believed: drawn charge above it x | 1.5 | 045, 095 |
+| Battery | Charge left, low / critical, when the log has no threshold parameter | 0.15 / 0.07 | 104 |
+| Battery | Low estimate of charge left has to last | 2.0 s | 104 |
+| Battery | Failsafe message belongs to a low-battery event within | 5.0 s | 104 |
 | Motors | RPM imbalance warning / critical | 8 % / 15 % | 059 |
 | Motors | Current imbalance at hover | 20 % | 060 |
 | Motors | ESC temperature warning | 80 deg C | 061 |
