@@ -19,6 +19,7 @@
   "assessed_modules": [
     "ekf",
     "gps",
+    "log_end",
     "oscillation",
     "parameters",
     "power",
@@ -28,6 +29,7 @@
     "ekf.max_innovation_ratio": 63.3105,
     "gps.max_hdop": 0.58,
     "gps.min_satellites": 27.0,
+    "log_end.ended_in_flight": 0.0,
     "oscillation.pitch_norm_amp": 140841.351,
     "oscillation.pitch_osc_amp_dps": 50.77,
     "oscillation.pitch_peak_hz": 1.364,
