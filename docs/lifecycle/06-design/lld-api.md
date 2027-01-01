@@ -26,7 +26,8 @@ per-airframe history.
 | `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047 |
 | `api/analysis.py` | One job: run the engine, store, alerts, change verification, contribution | LLR-API-048..052 |
 | `api/job_queue.py`, `api/worker.py` | In-process queue or arq over Redis | LLR-API-053..057 |
-| `api/storage.py` | Job store (`reports` table) | LLR-API-058..072 |
+| `api/storage.py` | Job store (`reports` table), flights of an airframe | LLR-API-058..072, 118, 120 |
+| `api/summaries.py` | What is kept of a report for the lists (`report_summaries` table) | LLR-API-117 |
 | `api/db.py` | SQLite database, migrations | LLR-API-073..076 |
 | `api/blobs.py` | Local or S3 store for contributed logs | LLR-API-077..080 |
 | `api/export_cache.py`, `api/fs.py` | Export cache, atomic writes | LLR-API-081..083, 112 |
@@ -53,12 +54,17 @@ Upload to report:
    process, `MAX_CONCURRENT_ANALYSES` at once) or `RedisQueue` (arq; `api/worker.py` runs `run_job`). The
    answer is 200 `processing` with the report id.
 6. `run_job` runs the engine with a progress callback that updates the row, sets the report id and hashes,
-   and writes the report JSON once (`complete`). For a tagged job it then checks alert rules (webhook) and
+   and writes the report JSON and its summary once, together (`complete`). For a tagged job it then checks alert rules (webhook) and
    refreshes pending change verifications; for a contributing job it stores the log and a stripped report
    copy. Errors there are logged only. Any earlier error marks the row `failed` with a cleaned text. The
    upload file is always deleted.
 7. The client polls `GET /status/{id}` and fetches `GET /report/{id}` or an export. Exports are built once
    per report, schema version and application version, under `<data dir>/exports/<id>/`.
+
+Trends, maintenance hours, the airframe record and change verification read `report_summaries`, never a
+report. The join always starts at `reports`, so label, status and existence are judged there. A missing or
+outdated summary is built from its report when a list needs it; after an upgrade a background task builds
+them all, 50 at a time.
 
 Background: at start-up the legacy stores are imported, and with the in-process queue running jobs are
 marked interrupted and all upload files deleted. A sweep at start-up and every 600 s deletes expired rows
@@ -70,10 +76,14 @@ unclaimed label checks its body first and claims last, so a refused request does
 ## 3 Data
 
 All state is in `<data dir>` (`FLIGHTMD_DATA_DIR`, default `./data`): `flightmd.db` (SQLite, WAL; tables
-`reports`, `airframes`, `contributions`, `param_changes`, `schema_migrations`), `uploads/`, `exports/` and
+`reports`, `report_summaries`, `airframes`, `contributions`, `param_changes`, `schema_migrations`), `uploads/`, `exports/` and
 `blobs/` (unless S3 is set). Details in `icd-storage.md`. A stored report is never updated: progress updates
 apply only to `processing` rows and `complete` is the only writer of `report_json`. Parsed reports are kept
-in a 32-entry in-memory cache.
+in a 32-entry in-memory cache, for exports, comparison and questions.
+
+To change what a summary holds: change `summaries.build`, add the column in a new migration and raise
+`SUMMARY_VERSION`; old rows are then rebuilt. Raise it too when the report model starts to read stored reports
+differently without a new schema version.
 
 ## 4 Error handling
 
@@ -86,6 +96,7 @@ in a 32-entry in-memory cache.
   the job.
 - An export cache that cannot be written still answers; a corrupt airframe row raises rather than being
   overwritten; an unreadable report row reads as not found.
+- A summary that cannot be stored is logged and built again at the next read.
 
 ## 5 Resource use and limits
 
@@ -112,6 +123,7 @@ in a 32-entry in-memory cache.
 - A withdrawal of a contribution while its analysis runs answers 404 and the contribution is stored afterwards
   (LLR-API-025). Not yet in the problem register.
 - A label longer than 40 characters is cut, not refused (LLR-API-058).
+- `GET /airframe/{label}/changes` has no paging; it reads two summaries per change (LLR-API-095).
 - Hours since maintenance count flights by upload time (LLR-API-090).
 - With the Redis queue the analysis counters stay in the worker processes, which serve no `/metrics`
   (LLR-API-100); an arq timeout leaves the job `processing` until the stalled-job sweep (LLR-API-057).

@@ -13,8 +13,8 @@ from httpx import AsyncClient, ASGITransport
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from api import db
-from api.param_changes import param_change_store, refresh_pending, verify
+from api import db, param_changes, summaries
+from api.param_changes import param_change_store, refresh_pending
 from flightmd_core.models.findings import (
     AnalyserResult, Category, FlightMDReport, Finding, ParamRecommendation, Severity,
 )
@@ -51,6 +51,16 @@ def make_report(report_id, osc_score=100.0, gps_score=100.0, overall=90.0, findi
         ],
         processing_time_ms=10, file_name=f"{report_id}.ulg", file_size_bytes=100,
     )
+
+
+def summary(report):
+    row = summaries.build(report.model_dump_json())
+    del row["version"], row["body_schema"]
+    return summaries.FlightSummary(report_id=report.report_id, created_at=0.0, **row)
+
+
+def verify(before, after, changed):
+    return param_changes.verify(summary(before), after and summary(after), changed)
 
 
 class TestVerify:

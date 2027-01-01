@@ -9,6 +9,7 @@ from fastapi import APIRouter, Header, HTTPException, Query
 from api.routers.report import finished_report
 from api.security import check_airframe_token
 from api.storage import job_store, normalise_airframe_label
+from api.summaries import FlightSummary
 from flightmd_core.models.findings import FlightMDReport
 
 router = APIRouter(tags=["Trends"])
@@ -48,19 +49,21 @@ def get_trends(airframe_label: str, x_airframe_token: Optional[str] = Header(Non
         raise HTTPException(status_code=400, detail="Invalid airframe label.")
     check_airframe_token(label, x_airframe_token)
 
-    flights = [
-        {
-            "report_id": report.report_id,
-            "file_name": report.file_name,
-            "created_at": created_at,
-            "overall_score": report.overall_score,
-            "letter_grade": report.letter_grade,
-            "module_scores": _module_scores(report),
-            "key_metrics": _key_metrics(report),
-        }
-        for created_at, report in job_store.list_by_airframe_with_created_at(label)
-    ]
-    return {"airframe_label": label, "flight_count": len(flights), "flights": flights}
+    flights = job_store.flights(label)
+    return {"airframe_label": label, "flight_count": len(flights), "flights": [_trend_point(f) for f in flights]}
+
+
+def _trend_point(f: FlightSummary) -> dict:
+    """@relation(LLR-API-035, scope=function)"""
+    return {
+        "report_id": f.report_id,
+        "file_name": f.file_name,
+        "created_at": f.created_at,
+        "overall_score": f.overall_score,
+        "letter_grade": f.letter_grade,
+        "module_scores": {m["name"]: m["score"] for m in f.modules},
+        "key_metrics": {f"{m['name']}.{k}": v for m in f.modules for k, v in m["metrics"].items()},
+    }
 
 
 @router.get("/diff", summary="Compare two flights")

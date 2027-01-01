@@ -3,7 +3,7 @@
 FMD-ICD-HTTP, issue 1, 2026-11-22.
 
 The HTTP interface of the API item, as built in `api/main.py` and `api/routers/`. Governing requirements:
-HLR-API-001 to 027 and LLR-API-001 to 047, 097 to 102. Report JSON content is in
+HLR-API-001 to 027, 033 and LLR-API-001 to 047, 097 to 102. Report JSON content is in
 `icd-report-and-exports.md`; stored data in `icd-storage.md`. The live schema is served at `/openapi.json`,
 `/docs` and `/redoc` (`/metrics` is left out of it).
 

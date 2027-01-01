@@ -409,7 +409,7 @@ TITLE: Claim after the job row
 STATEMENT: >>>
 When the precheck found the label unclaimed, the route claims it after the job row is created. If the claim
 fails (another request claimed it in between) the route deletes the job row with `discard`, deletes the copied
-file and returns the 401 or 403. `discard` deletes the row and its parsed copy.
+file and returns the 401 or 403. `discard` deletes the row, its summary and its parsed copy.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -673,8 +673,8 @@ UID: LLR-API-036
 STATUS: Active
 TITLE: Module score of a flight
 STATEMENT: >>>
-`_module_score` gives null for a module that is skipped or whose `assessed` is false, otherwise its
-`health_score`.
+`_module_score`, for a comparison, and `build` (LLR-API-117), for a summary, give null for a module that is
+skipped or whose `assessed` is false, otherwise its `health_score`.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -1127,7 +1127,7 @@ TITLE: Completed job
 STATEMENT: >>>
 `complete` writes the report JSON with status `complete`, progress 100, message "Analysis complete.", no ETA
 and no error, inserting the row when it is missing (untagged); an existing `log_sha256` is kept, otherwise the
-report's is used.
+report's is used. The summary (LLR-API-117) is written in the same transaction.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -1205,9 +1205,10 @@ UID: LLR-API-067
 STATUS: Active
 TITLE: Flights of an airframe
 STATEMENT: >>>
-`list_by_airframe_with_created_at` returns `(created_at, report)` for every complete row tagged with the
-normalised label, ordered by `created_at` then `report_id`, skipping a row whose log hash was already seen and a
-row whose report cannot be parsed; an unusable label gives an empty list.
+`flights` returns the summary of every complete row tagged with the normalised label, ordered by `created_at` then
+`report_id`, skipping a row when an earlier complete row of the label has the same log hash and a row whose report
+cannot be read; an unusable label gives an empty list. `flight` gives one of them by report id, `next_flight` the
+first one uploaded after a given time that is not a given report, or none.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -1224,13 +1225,45 @@ TITLE: Expired rows
 STATEMENT: >>>
 `cleanup_expired(ttl)` deletes, in one transaction, every row created more than `ttl` seconds ago that is
 complete with no label or failed (with or without a label), and returns their ids; processing rows and complete
-tagged rows are kept.
+tagged rows are kept. Summaries go with their rows; a summary whose report was deleted from outside the API is
+deleted here.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-API-010
+
+[REQUIREMENT]
+UID: LLR-API-118
+STATUS: Active
+TITLE: Summaries kept up to date
+STATEMENT: >>>
+Reading flights builds again, from its report, each summary that is missing or whose `version` is not
+`SUMMARY_VERSION`, and stores it; a store that fails is logged and the answer is given all the same. A report that
+cannot be read is logged once and gets a summary without content, so it is skipped and not opened again. A
+summary is stored only while its report is there with the `updated_at` it was read with.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-033
+
+[REQUIREMENT]
+UID: LLR-API-120
+STATUS: Active
+TITLE: Summaries after an upgrade
+STATEMENT: >>>
+`fill_summaries(after, batch)` builds up to `batch` (50) missing or outdated summaries of complete rows, in report
+id order after `after`, and returns the last id or none when nothing is left. `_fill_summaries` runs it to the end
+in a worker thread once the API has started; an exception is logged and ends it.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-033
 
 [REQUIREMENT]
 UID: LLR-API-069
@@ -1296,6 +1329,28 @@ RELATIONS:
 [[/SECTION]]
 
 [[SECTION]]
+TITLE: Flight summaries (api/summaries.py)
+
+[REQUIREMENT]
+UID: LLR-API-117
+STATUS: Active
+TITLE: Content of a summary
+STATEMENT: >>>
+`build` reads a stored report text through the model and gives file name, duration, overall score, grade, for each
+module its name, score (LLR-API-036), key metrics and finding ids, and for each finding its id, kind, title,
+category and `params`. `body_schema` is the model's schema version when the report has that version and the model
+writes exactly the stored text again, else null. A text that cannot be read raises `ValueError`; `unreadable`
+gives the row stored for it, with a version and nothing else.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-033
+
+[[/SECTION]]
+
+[[SECTION]]
 TITLE: Database (api/db.py)
 
 [REQUIREMENT]
@@ -1304,7 +1359,7 @@ STATUS: Active
 TITLE: Database file and connections
 STATEMENT: >>>
 `Database` creates the data directory when missing and opens `<data dir>/flightmd.db` with one connection per
-thread, a 30 s lock timeout, `journal_mode=WAL` and `synchronous=NORMAL`. `transaction()` begins
+thread, a 30 s lock timeout, `journal_mode=WAL`, `synchronous=NORMAL` and `foreign_keys=ON`. `transaction()` begins
 `IMMEDIATE` by default (or deferred), commits at the end and rolls back on any exception.
 <<<
 VERIFICATION: Test
@@ -1570,7 +1625,7 @@ UID: LLR-API-090
 STATUS: Active
 TITLE: Maintenance status
 STATEMENT: >>>
-`compute_maintenance_status` gives `total_flight_hours` (sum of the flights' `duration_seconds` / 3600),
+`compute_maintenance_status` gives `total_flight_hours` (sum of the flights' durations in seconds / 3600),
 `hours_since_maintenance` (the same over flights uploaded at or after 00:00 UTC of the last log entry's date;
 all flights when there is no entry or its date does not parse) and `maintenance_due` (an interval is set and
 the hours since are at least the interval).

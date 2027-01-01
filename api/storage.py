@@ -1,5 +1,6 @@
 """
-Job store: job state and finished reports, one row each in the `reports` table.
+Job store: job state and finished reports, one row each in the `reports` table,
+and the flight history of an airframe, read from `report_summaries`.
 
 Untagged reports expire after an hour (cleanup_expired runs from the app
 lifespan). Reports tagged with an airframe label are kept for that airframe's
@@ -10,6 +11,7 @@ comes back as failed ("interrupted").
 
 import logging
 import re
+import sqlite3
 import threading
 import time
 from collections import OrderedDict
@@ -17,7 +19,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
-from api import db
+from api import db, summaries
+from api.summaries import SUMMARY_VERSION, FlightSummary
 from flightmd_core.models.findings import FlightMDReport
 
 logger = logging.getLogger(__name__)
@@ -58,6 +61,20 @@ _BAD_LABEL_CHARS = re.compile(r"[/\\\x00-\x1f\x7f]")
 
 # report ids are uuid4 strings; anything else is never looked up
 REPORT_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
+# Finished flights of one airframe w/ their summaries. The same log uploaded twice
+# counts once (the first upload), so trend points and maintenance hours aren't doubled.
+_FLIGHTS = (
+    " FROM reports r LEFT JOIN report_summaries s ON s.report_id = r.report_id"
+    " WHERE r.airframe_label = ? AND r.status = 'complete'"
+    " AND NOT EXISTS (SELECT 1 FROM reports d WHERE d.airframe_label = r.airframe_label"
+    " AND d.log_sha256 = r.log_sha256 AND d.log_sha256 <> '' AND d.status = 'complete'"
+    " AND (d.created_at, d.report_id) < (r.created_at, r.report_id))"
+)
+_SELECT_FLIGHTS = (
+    "SELECT r.report_id, r.created_at, r.updated_at, s.version, s.file_name, s.duration_s, s.overall_score,"
+    " s.letter_grade, s.modules_json, s.findings_json"
+) + _FLIGHTS
 
 
 def normalise_airframe_label(label: Optional[str]) -> Optional[str]:
@@ -144,16 +161,19 @@ class JobStore:
         now = time.time()
         body = report.model_dump_json()
         sha = getattr(report.metadata, "log_sha256", None)
-        # upsert: a job that was discarded meanwhile still gets its report saved, untagged
-        db.get().execute(
-            "INSERT INTO reports (report_id, status, progress, message, log_sha256, created_at, updated_at, report_json)"
-            " VALUES (?, ?, 100, ?, ?, ?, ?, ?)"
-            " ON CONFLICT (report_id) DO UPDATE SET status = excluded.status, progress = 100,"
-            " message = excluded.message, eta_at = NULL, error = NULL, updated_at = excluded.updated_at,"
-            " report_json = excluded.report_json,"
-            " log_sha256 = COALESCE(reports.log_sha256, excluded.log_sha256)",
-            (report_id, JobStatus.COMPLETE.value, "Analysis complete.", sha, now, now, body),
-        )
+        summary = self._summarise(report_id, body)
+        with db.get().transaction() as c:
+            # upsert: a job that was discarded meanwhile still gets its report saved, untagged
+            c.execute(
+                "INSERT INTO reports (report_id, status, progress, message, log_sha256, created_at, updated_at, report_json)"
+                " VALUES (?, ?, 100, ?, ?, ?, ?, ?)"
+                " ON CONFLICT (report_id) DO UPDATE SET status = excluded.status, progress = 100,"
+                " message = excluded.message, eta_at = NULL, error = NULL, updated_at = excluded.updated_at,"
+                " report_json = excluded.report_json,"
+                " log_sha256 = COALESCE(reports.log_sha256, excluded.log_sha256)",
+                (report_id, JobStatus.COMPLETE.value, "Analysis complete.", sha, now, now, body),
+            )
+            self._save_summary(c, report_id, now, summary)
         self._forget(report_id)
 
     def fail(self, report_id: str, error: str) -> None:
@@ -206,38 +226,105 @@ class JobStore:
         )
         return (row["report_id"], row["status"]) if row else None
 
-    def list_by_airframe_with_created_at(self, airframe_label: str) -> list[tuple[float, FlightMDReport]]:
-        """(created_at, report) for every finished report tagged with this airframe, oldest first.
+    def flights(self, airframe_label: str) -> list[FlightSummary]:
+        """Every finished flight tagged with this airframe, oldest first.
 
-        The same log uploaded twice counts once (the first upload), so trend
-        points and maintenance hours aren't doubled.
+        @relation(LLR-API-067, scope=function)"""
+        return self._flights(airframe_label, " ORDER BY r.created_at, r.report_id")
 
-        @relation(LLR-API-067, scope=function)
-        """
-        airframe_label = normalise_airframe_label(airframe_label)
-        if not airframe_label:
-            return []
-        rows = db.get().query(
-            "SELECT report_id, created_at, log_sha256, report_json FROM reports"
-            " WHERE airframe_label = ? AND status = ? ORDER BY created_at, report_id",
-            (airframe_label, JobStatus.COMPLETE.value),
+    def flight(self, airframe_label: str, report_id: str) -> Optional[FlightSummary]:
+        """@relation(LLR-API-067, scope=function)"""
+        found = self._flights(airframe_label, " AND r.report_id = ?", (report_id,))
+        return found[0] if found else None
+
+    def next_flight(self, airframe_label: str, after: float, other_than: str) -> Optional[FlightSummary]:
+        """First flight uploaded after `after` that isn't the report `other_than`.
+
+        @relation(LLR-API-067, scope=function)"""
+        found = self._flights(
+            airframe_label,
+            " AND r.created_at > ? AND r.report_id <> ? ORDER BY r.created_at, r.report_id",
+            (after, other_than), limit=1,
         )
-        seen = set()
-        out = []
-        for r in rows:
-            if r["log_sha256"]:
-                if r["log_sha256"] in seen:
-                    continue
-                seen.add(r["log_sha256"])
-            try:
-                out.append((r["created_at"], self._parse(r["report_id"], r["report_json"])))
-            except ValueError as e:
-                logger.error(f"skipping unreadable report {r['report_id']}: {e}")
+        return found[0] if found else None
+
+    def _flights(self, airframe_label: str, tail: str, params: tuple = (),
+                 limit: Optional[int] = None) -> list[FlightSummary]:
+        """@relation(LLR-API-067, LLR-API-118, scope=function)"""
+        label = normalise_airframe_label(airframe_label)
+        if not label:
+            return []
+        out, rebuilt = [], []
+        cur = db.get().conn().execute(_SELECT_FLIGHTS + tail, (label, *params))
+        # the limit is counted here, not in SQL: an unreadable report only shows once it is opened
+        for r in cur:
+            row = dict(r)
+            if row["version"] != SUMMARY_VERSION:
+                row.update(self._summarise(row["report_id"], self._body(row["report_id"])))
+                rebuilt.append(row)
+            if row["modules_json"] is None:
+                continue
+            out.append(FlightSummary(**{k: row[k] for k in FlightSummary.__dataclass_fields__}))
+            if len(out) == limit:
+                break
+        cur.close()
+        self._save_rebuilt(rebuilt)
         return out
 
-    def list_by_airframe(self, airframe_label: str) -> list[FlightMDReport]:
-        """@relation(LLR-API-067, scope=function)"""
-        return [r for _, r in self.list_by_airframe_with_created_at(airframe_label)]
+    def fill_summaries(self, after: str = "", batch: int = 50) -> Optional[str]:
+        """Build up to `batch` missing or outdated summaries, in report id order after `after`.
+        Returns the last id handled, or None when there are none left.
+
+        @relation(LLR-API-120, scope=function)"""
+        rows = db.get().query(
+            "SELECT r.report_id, r.updated_at FROM reports r LEFT JOIN report_summaries s ON s.report_id = r.report_id"
+            " WHERE r.report_id > ? AND r.status = ? AND (s.version IS NULL OR s.version <> ?)"
+            " ORDER BY r.report_id LIMIT ?",
+            (after, JobStatus.COMPLETE.value, SUMMARY_VERSION, batch),
+        )
+        if not rows:
+            return None
+        self._save_rebuilt([{**dict(r), **self._summarise(r["report_id"], self._body(r["report_id"]))} for r in rows])
+        return rows[-1]["report_id"]
+
+    def _body(self, report_id: str) -> Optional[str]:
+        """@relation(LLR-API-118, scope=function)"""
+        row = db.get().query_one("SELECT report_json FROM reports WHERE report_id = ?", (report_id,))
+        return row[0] if row else None
+
+    def _summarise(self, report_id: str, body: Optional[str]) -> dict:
+        """@relation(LLR-API-118, scope=function)"""
+        try:
+            return summaries.build(body)
+        except ValueError as e:
+            logger.error(f"report {report_id} can't be read, left out of its airframe's history: {e}")
+            return summaries.unreadable()
+
+    def _save_rebuilt(self, rows: list[dict]) -> None:
+        """@relation(LLR-API-118, scope=function)"""
+        if not rows:
+            return
+        try:
+            with db.get().transaction() as c:
+                for row in rows:
+                    self._save_summary(c, row["report_id"], row["updated_at"], row)
+        except sqlite3.Error as e:
+            # the caller has its answer already, the next read builds them again
+            logger.warning(f"could not store {len(rows)} flight summaries: {e}")
+
+    def _save_summary(self, c, report_id: str, updated_at: float, summary: dict) -> None:
+        """@relation(LLR-API-118, scope=function)"""
+        # from `reports`, so nothing is written for a report deleted or replaced in the meantime
+        c.execute(
+            "INSERT INTO report_summaries (report_id, version, body_schema, file_name, duration_s, overall_score,"
+            " letter_grade, modules_json, findings_json)"
+            " SELECT report_id, ?, ?, ?, ?, ?, ?, ?, ? FROM reports WHERE report_id = ? AND updated_at = ?"
+            " ON CONFLICT (report_id) DO UPDATE SET version = excluded.version, body_schema = excluded.body_schema,"
+            " file_name = excluded.file_name, duration_s = excluded.duration_s,"
+            " overall_score = excluded.overall_score, letter_grade = excluded.letter_grade,"
+            " modules_json = excluded.modules_json, findings_json = excluded.findings_json",
+            (*(summary[k] for k in summaries.COLUMNS), report_id, updated_at),
+        )
 
     def cleanup_expired(self, ttl_seconds: int = REPORT_TTL_SECONDS) -> list[str]:
         """Delete untagged reports and failed jobs older than ttl_seconds. Returns their ids.
@@ -252,6 +339,8 @@ class JobStore:
             ).fetchall()
             ids = [r[0] for r in rows]
             c.executemany("DELETE FROM reports WHERE report_id = ?", [(i,) for i in ids])
+            # reports deleted by hand: the sqlite3 shell doesn't enforce foreign keys
+            c.execute("DELETE FROM report_summaries WHERE report_id NOT IN (SELECT report_id FROM reports)")
         for report_id in ids:
             self._forget(report_id)
         if ids:
