@@ -140,24 +140,24 @@ function ComparePageContent() {
         <FlightCard flight={data.b} report={repB} heading={second} />
       </div>
 
-      <section aria-labelledby="mod-h" className="panel overflow-x-auto">
+      <section aria-labelledby="mod-h" className="panel relative overflow-x-auto">
         <h2 id="mod-h" className="border-b px-4 py-3 text-sm font-semibold">{t("modules")}</h2>
-        <table className="w-full text-sm">
+        <table className="w-full text-xs sm:text-sm">
           <thead>
             <tr className="text-left">
-              <th scope="col" className="label px-4 py-2">{t("module")}</th>
-              <th scope="col" className="label px-3 py-2 text-right">{first}</th>
-              <th scope="col" className="label px-3 py-2 text-right">{second}</th>
-              <th scope="col" className="label px-4 py-2 text-right">{t("change")}</th>
+              <th scope="col" className="label px-3 py-2 sm:px-4">{t("module")}</th>
+              <th scope="col" className="label px-1.5 py-2 text-right sm:px-3">{first}</th>
+              <th scope="col" className="label px-1.5 py-2 text-right sm:px-3">{second}</th>
+              <th scope="col" className="label px-1.5 py-2 text-right sm:px-4">{t("change")}</th>
             </tr>
           </thead>
           <tbody>
             {moduleRows.map(([mod, d]) => (
               <tr key={mod} className="border-t">
-                <td className="px-4 py-2">{labels.module(mod)}</td>
-                <td className="num px-3 py-2 text-right text-fg-muted">{d.a === null ? t("notAssessed") : fmtNum(d.a, 0)}</td>
-                <td className="num px-3 py-2 text-right text-fg-muted">{d.b === null ? t("notAssessed") : fmtNum(d.b, 0)}</td>
-                <td className="px-4 py-2 text-right"><DeltaBadge delta={d.delta} /></td>
+                <td className="px-3 py-2 sm:px-4">{labels.module(mod)}</td>
+                <td className="num px-1.5 py-2 text-right text-fg-muted sm:px-3">{d.a === null ? t("notAssessed") : fmtNum(d.a, 0)}</td>
+                <td className="num px-1.5 py-2 text-right text-fg-muted sm:px-3">{d.b === null ? t("notAssessed") : fmtNum(d.b, 0)}</td>
+                <td className="px-1.5 py-2 text-right sm:px-4"><DeltaBadge delta={d.delta} /></td>
               </tr>
             ))}
           </tbody>
@@ -165,25 +165,25 @@ function ComparePageContent() {
       </section>
 
       {metricRows.length > 0 && (
-        <section aria-labelledby="met-h" className="panel overflow-x-auto">
+        <section aria-labelledby="met-h" className="panel relative overflow-x-auto">
           <h2 id="met-h" className="border-b px-4 py-3 text-sm font-semibold">{t("metrics")}</h2>
           <p className="px-4 pt-2 text-xs text-fg-muted">{t("metricsNote")}</p>
-          <table className="w-full text-sm">
+          <table className="w-full text-xs sm:text-sm">
             <thead>
               <tr className="text-left">
-                <th scope="col" className="label px-4 py-2">{t("metric")}</th>
-                <th scope="col" className="label px-3 py-2 text-right">{first}</th>
-                <th scope="col" className="label px-3 py-2 text-right">{second}</th>
-                <th scope="col" className="label px-4 py-2 text-right">{t("change")}</th>
+                <th scope="col" className="label px-2 py-2 sm:px-4">{t("metric")}</th>
+                <th scope="col" className="label px-1 py-2 text-right sm:px-3">{first}</th>
+                <th scope="col" className="label px-1 py-2 text-right sm:px-3">{second}</th>
+                <th scope="col" className="label px-1 py-2 text-right sm:px-4">{t("change")}</th>
               </tr>
             </thead>
             <tbody>
               {metricRows.map(([key, d]) => (
                 <tr key={key} className="border-t">
-                  <td className="px-4 py-2">{labels.metric(key, units).label}</td>
-                  <td className="num px-3 py-2 text-right text-fg-muted">{labels.format(key, d.a, units)}</td>
-                  <td className="num px-3 py-2 text-right text-fg-muted">{labels.format(key, d.b, units)}</td>
-                  <td className="num px-4 py-2 text-right text-xs">
+                  <td className="px-2 py-2 sm:px-4">{labels.metric(key, units).label}</td>
+                  <td className="num px-1 py-2 text-right text-2xs text-fg-muted sm:px-3 sm:text-sm">{labels.format(key, d.a, units)}</td>
+                  <td className="num px-1 py-2 text-right text-2xs text-fg-muted sm:px-3 sm:text-sm">{labels.format(key, d.b, units)}</td>
+                  <td className="num px-1 py-2 text-right text-2xs sm:px-4 sm:text-xs">
                     {d.delta === null ? DASH : `${d.delta > 0 ? "+" : d.delta < 0 ? "−" : ""}${labels.format(key, Math.abs(d.delta), units)}`}
                   </td>
                 </tr>

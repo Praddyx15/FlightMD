@@ -67,7 +67,8 @@ export function TrendLineChart({
               tickFormatter={(v: number) => fmtNum(v, digits)}
             />
             <Tooltip
-              contentStyle={TOOLTIP_STYLE}
+              // a long file name wraps; on one line it makes the page wider than a phone, even while hidden
+              contentStyle={{ ...TOOLTIP_STYLE, maxWidth: 240, whiteSpace: "normal", overflowWrap: "anywhere" }}
               labelFormatter={(_, payload) => {
                 const p = payload?.[0]?.payload as TrendSeriesPoint | undefined;
                 return p ? `#${p.x + 1} ${p.label}` : "";

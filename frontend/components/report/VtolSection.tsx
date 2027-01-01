@@ -61,7 +61,7 @@ function Transitions({ list }: { list: VtolFlight["transitions"] }) {
   const t = useTranslations("vtol");
   const units = useUnits();
   return (
-    <div className="panel overflow-x-auto">
+    <div className="panel relative overflow-x-auto">
       <table className="w-full text-xs">
         <caption className="sr-only">{t("transitions")}</caption>
         <thead>
@@ -98,7 +98,7 @@ function Transitions({ list }: { list: VtolFlight["transitions"] }) {
 function Motors({ list }: { list: VtolFlight["motors"] }) {
   const t = useTranslations("vtol");
   return (
-    <div className="panel overflow-x-auto">
+    <div className="panel relative overflow-x-auto">
       <table className="w-full text-xs">
         <caption className="sr-only">{t("motors")}</caption>
         <thead>

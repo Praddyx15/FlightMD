@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 flightmd
               </Link>
               <div className="ml-auto flex items-center gap-1 text-sm">
-                <a href={REPO} className="btn border-transparent bg-transparent text-fg-muted hover:text-fg" rel="noopener noreferrer">
+                <a href={REPO} className="btn hidden border-transparent bg-transparent text-fg-muted hover:text-fg sm:inline-flex" rel="noopener noreferrer">
                   {t("github")}
                 </a>
                 {API_DOCS && (
@@ -84,6 +84,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <footer className="no-print mt-16 border-t py-6 text-xs text-fg-muted">
             <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 sm:flex-row sm:flex-wrap sm:justify-between">
               <p>{t("license")}</p>
+              {/* no room for it in the top bar of a phone */}
+              <a href={REPO} className="self-start sm:hidden" rel="noopener noreferrer">{t("github")}</a>
             </div>
           </footer>
         </NextIntlClientProvider>

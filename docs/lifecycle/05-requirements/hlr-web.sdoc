@@ -768,6 +768,28 @@ RELATIONS:
   VALUE: SYS-036
 
 [REQUIREMENT]
+UID: HLR-WEB-030
+STATUS: Active
+TITLE: Pages fit a phone
+STATEMENT: >>>
+No page shall scroll sideways in a window 360 CSS pixels wide or wider. A table that does not fit shall scroll inside
+its own panel. On a window narrower than 640 pixels the link to the source is in the footer, not in the top bar.
+<<<
+RATIONALE: >>>
+Reports are read at the field on a phone, where a page that moves sideways hides the right-hand column of numbers.
+<<<
+VERIFICATION: Test
+VERIFICATION_NOTE: >>>
+Verified at HLR level, it is a property of whole pages. The smoke test measures the upload and report pages at 375
+and 360 pixels; the airframe and comparison pages are checked by hand.
+<<<
+ALLOCATION: web
+DERIVED: Yes
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-036
+
+[REQUIREMENT]
 UID: HLR-WEB-028
 STATUS: Active
 TITLE: Colours from the shared design tokens
