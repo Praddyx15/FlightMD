@@ -6,6 +6,7 @@ from flightmd_core.models.findings import (
     ParamRecommendation,
     Finding,
     AnalyserResult,
+    ScoreHold,
     FlightMDReport,
 )
 
@@ -16,5 +17,6 @@ __all__ = [
     "ParamRecommendation",
     "Finding",
     "AnalyserResult",
+    "ScoreHold",
     "FlightMDReport",
 ]

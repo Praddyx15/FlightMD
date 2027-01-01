@@ -114,9 +114,19 @@ class AnalyserResult(BaseModel):
         return self
 
 
+class ScoreHold(BaseModel):
+    """Why the overall score is lower than the average of the checks."""
+    ceiling: float                       # the score can't be above this with that finding
+    score_before: float                  # the average of the checks
+    finding_id: str                      # the finding that holds it, in `findings`
+    finding_kind: Optional[str] = None
+    severity: Severity
+    reason: str                          # the same in plain words
+
+
 class FlightMDReport(BaseModel):
     report_id: str
-    schema_version: str = "1.7"          # UAOP and AirBrief check this
+    schema_version: str = "1.8"          # UAOP and AirBrief check this
     overall_score: float                 # 0 when nothing could be assessed
     score_label: str                     # Excellent/Good/Caution/Warning/Critical, or "Not assessed"
     letter_grade: str                    # A-F, "-" when not assessed
@@ -132,6 +142,8 @@ class FlightMDReport(BaseModel):
     assessed_fraction: Optional[float] = None
     # ISO-8601 UTC of when the report was built, e.g. "2026-10-27T09:12:33Z"
     generated_at: Optional[str] = None
+    # 1.8: set when a warning or critical finding holds the score down
+    score_hold: Optional[ScoreHold] = None
 
 
 from flightmd_core.models.metadata import FlightMetadata  # noqa: E402

@@ -11,7 +11,7 @@ reports a health score, findings with evidence, and parameter changes to
 consider (`docs/lifecycle/03-system/conops.md`). Items: `intake`, `parsers`,
 `analysers`, `report`, `api`, `web`, with `data` and `tools`. Package version
 1.1.0 in `pyproject.toml` (the package itself states 1.0.0, PR-001); report
-schema 1.7. Baseline documented: commit `50a1eba`.
+schema 1.8. Baseline documented: commit `50a1eba`.
 
 ## 2. Levels
 

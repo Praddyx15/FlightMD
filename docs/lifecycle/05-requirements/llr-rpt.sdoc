@@ -177,8 +177,8 @@ STATEMENT: >>>
 `letter_grade` (str), `executive_summary` (str), `metadata` (`FlightMetadata`), `findings` (list of `Finding`),
 `param_change_sheet` (list of `ParamRecommendation`), `analyser_results` (list of `AnalyserResult`),
 `processing_time_ms` (int), `file_name` (str) and `file_size_bytes` (int), and the defaulted fields
-`schema_version` (str, `"1.7"`), `assessed_fraction` (float or None) and `generated_at` (str or None). A loaded
-report keeps the `schema_version` stored in it.
+`schema_version` (str, `"1.8"`), `assessed_fraction` (float or None), `generated_at` (str or None) and `score_hold`
+(`ScoreHold` or None, LLR-RPT-068). A loaded report keeps the `schema_version` stored in it.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -273,8 +273,8 @@ STATEMENT: >>>
 For each result that is assessed and whose weight is above 0, `ScoreCalculator.calculate` sets the result's
 `health_score` to `max(0.0, min(100.0, health_score))` and adds `health_score * weight` and `weight` to two
 sums. With a total weight above 0 it returns `(overall, label, grade)` where `overall` is the weighted sum
-divided by the total weight, lowered to a ceiling where LLR-RPT-067 applies, held to 0 to 100 and rounded to 1
-decimal place, and the label and grade are read from `BANDS` for that rounded value.
+divided by the total weight, held to 0 to 100 and rounded to 1 decimal place, then lowered to a ceiling where
+LLR-RPT-067 applies, and the label and grade are read from `BANDS` for that value.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -368,16 +368,35 @@ UID: LLR-RPT-067
 STATUS: Active
 TITLE: Score ceiling
 STATEMENT: >>>
-After the weighted mean and before it is rounded, `ScoreCalculator.calculate` lowers `overall` to the ceiling
-of every result whose module name has a ceiling, that is assessed and that carries one or more findings of
-severity CRITICAL, the lowest such ceiling winning. The module's weight plays no part. The not-assessed result
-of LLR-RPT-017 is returned before this step, so a ceiling alone gives no score.
+After the weighted mean is rounded, `ScoreCalculator.calculate` lowers `overall` to the lowest ceiling set by
+any finding of an assessed result: 89 for severity WARNING, 59 for CRITICAL (`SEVERITY_CEILING`), and for a
+CRITICAL finding of a module with a ceiling of its own (LLR-RPT-014) the lower of 59 and that ceiling. INFO and
+GOOD findings set none. The module's weight plays no part. The not-assessed result of LLR-RPT-017 is returned
+before this step, so a ceiling alone gives no score.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-032
+
+[REQUIREMENT]
+UID: LLR-RPT-068
+STATUS: Active
+TITLE: Record of a held score
+STATEMENT: >>>
+When the ceiling is below the rounded mean, `calculate` sets `ScoreCalculator.hold` to a `ScoreHold` with
+`ceiling`, `score_before` (the rounded mean), `severity`, `finding_id` and `finding_kind` of the finding that
+sets the ceiling (the one with the highest confidence when several do) and `reason`, one or two sentences that
+name the ceiling, the severity, the finding's title, how many more findings set the same ceiling and the mean.
+Otherwise `hold` is None. `calculate` clears it on every call. `run_analysis` passes it to the summary and to
+`ReportBuilder.build`, which puts it in `FlightMDReport.score_hold`.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-033
 
 [[/SECTION]]
 
@@ -598,7 +617,8 @@ STATUS: Active
 TITLE: Summary sentences
 STATEMENT: >>>
 Otherwise `generate_summary` joins with spaces: "Flight health score is `<score, no decimals>`/100
-(`<label>`) based on `<duration_seconds, no decimals>`s of log data."; then, if any finding is critical,
+(`<label>`) based on `<duration_seconds, no decimals>`s of log data."; then, with a `score_hold` (LLR-RPT-068), its `reason`; then, if
+any finding is critical,
 "CRITICAL issue(s) detected: `<titles of the critical findings, comma separated>`. Action is required to ensure
 flight safety."; else if any is a warning, "Warning(s) detected: `<titles>`. Review the recommendations to
 optimize performance and reliability."; else if there are findings, "`<n>` minor note(s); no warnings or

@@ -71,6 +71,8 @@ def analyse(args) -> int:
             return 3
 
     print(f"{report.file_name}: {report.overall_score:.0f}/100 ({report.letter_grade}, {report.score_label})")
+    if report.score_hold is not None:
+        print(f"  {report.score_hold.reason}")
     for w in report.metadata.parse_warnings:
         print(f"  note: {w}")
     for f in report.findings:

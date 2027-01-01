@@ -4,7 +4,7 @@ Tests for ExplanationEngine — templates keyed by Finding.kind, summaries.
 
 import pytest
 
-from flightmd_core.models.findings import AnalyserResult, Finding, Category, Severity
+from flightmd_core.models.findings import AnalyserResult, Finding, Category, ScoreHold, Severity
 from flightmd_core.models.metadata import FlightMetadata
 from flightmd_core.services.explanation_engine import ExplanationEngine, TEMPLATES
 
@@ -180,3 +180,14 @@ async def test_summary_with_findings(engine, metadata):
     summary = await engine.generate_summary(metadata, findings, 45.0, "Critical")
     assert "45/100 (Critical)" in summary
     assert "CRITICAL issue(s) detected: Critical Vibration — IMU 0" in summary
+
+
+# covers: HLR-RPT-033, LLR-RPT-033
+@pytest.mark.asyncio
+async def test_summary_says_why_the_score_is_held(engine, metadata):
+    f = finding(Category.PARAMETERS, "params.arming_checks_off", severity=Severity.CRITICAL)
+    hold = ScoreHold(ceiling=59.0, score_before=94.5, finding_id=f.id, severity=Severity.CRITICAL,
+                     reason="The score is held at 59 because of X.")
+    held = await engine.generate_summary(metadata, [f], 59.0, "Warning", score_hold=hold)
+    assert hold.reason in held
+    assert "held" not in await engine.generate_summary(metadata, [f], 59.0, "Warning")

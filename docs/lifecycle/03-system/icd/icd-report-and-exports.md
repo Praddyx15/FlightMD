@@ -25,8 +25,8 @@ Times inside a log are log-relative.
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `report_id` | string | - | UUID4 set at assembly; the API replaces it with the job's identifier |
-| `schema_version` | string | - | `"1.7"` |
-| `overall_score` | number | 0 to 100, 1 decimal | Weighted mean of assessed modules; 0 when nothing was assessed |
+| `schema_version` | string | - | `"1.8"` |
+| `overall_score` | number | 0 to 100, 1 decimal | Weighted mean of assessed modules, held at 89 or below with a warning finding, 59 with a critical one, 49 when the log stops in flight; 0 when nothing was assessed |
 | `score_label` | string | - | Excellent, Good, Caution, Warning, Critical, or `Not assessed` |
 | `letter_grade` | string | - | A to F, or `-` when not assessed |
 | `executive_summary` | string | - | Rule-based text, or its AI rewording when an AI provider is configured. No field says which |
@@ -39,6 +39,7 @@ Times inside a log are log-relative.
 | `file_size_bytes` | integer | bytes | As given by the caller |
 | `assessed_fraction` | number or null | 0 to 1, 3 decimals | Share of the scoring weight that was assessed |
 | `generated_at` | string or null | UTC | `YYYY-MM-DDTHH:MM:SSZ`; null in reports older than 1.7 |
+| `score_hold` | object or null | - | Set when a finding holds the score below the average: `ceiling`, `score_before`, `severity`, `finding_id`, `finding_kind`, `reason` (plain words). Since 1.8 |
 
 ### 2.2 `Finding`
 
@@ -122,6 +123,7 @@ Times inside a log are log-relative.
 
 | Version | Change |
 |---|---|
+| 1.8 | `score_hold` and the ceilings behind it |
 | 1.7 | `Finding.params`; `generated_at`; `log_sha256`, `source_format`, `planning_brief_sha256`, `gps_path_t_s`; `airframe_name` filled; new kinds and the `power` module |
 | 1.6 | `assessed`, `assessed_fraction`; `t_start_s`, `t_end_s`, `kind`, `confidence_level`; `armed_windows`, `parse_warnings`; the not-assessed score |
 | 1.5 | `location_name` |

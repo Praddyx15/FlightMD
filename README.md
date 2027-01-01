@@ -28,7 +28,7 @@ but not supported: recent aircraft encrypt them and there's no openly licensed d
 
 ## What you get
 
-- A health score (0–100, A–F) weighted across the modules that could actually be assessed. A log
+- A health score (0–100, A–F), held at 89 by any warning and at 59 by any critical finding, weighted across the modules that could actually be assessed. A log
   with no usable telemetry says "Not assessed" instead of pretending to be a perfect flight.
 - Findings for oscillation, vibration, EKF, battery, GPS, parameters and motors, each with a
   plain-English explanation, a time window you can jump to on the charts and the map, and a
@@ -216,7 +216,7 @@ New analysers can be added as plugins without touching the core: see
 
 ## Report schema
 
-The report format is versioned (currently 1.7) and published as JSON Schema in
+The report format is versioned (currently 1.8) and published as JSON Schema in
 [`docs/schema/`](docs/schema/), with a changelog. To change it, bump `schema_version`, run
 `python scripts/export_schema.py` and add a changelog entry. `tests/test_schema.py` fails if the
 published file and the model drift apart.

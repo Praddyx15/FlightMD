@@ -5,7 +5,7 @@ Tests for ScoreCalculator — not-assessed handling, analyser scores, bands.
 import pytest
 
 from flightmd_core.models.findings import AnalyserResult, Finding, Category, Severity
-from flightmd_core.services.score_calculator import ScoreCalculator
+from flightmd_core.services.score_calculator import BANDS, SEVERITY_CEILING, ScoreCalculator
 
 
 def result(name, score=100.0, skipped=False, findings=None):
@@ -42,11 +42,12 @@ def test_critical_finding_of_a_module_with_a_ceiling_holds_the_score_down():
 def test_ceiling_needs_a_critical_finding_from_an_assessed_module():
     calc = ScoreCalculator(weights={"gps": 15.0}, ceilings={"log_end": 49.0})
     warning = result("log_end", findings=[critical(severity=Severity.WARNING)])
-    assert calc.calculate([result("gps"), warning])[0] == 100.0
+    # a warning there counts as any other warning, not as the log stopping
+    assert calc.calculate([result("gps"), warning])[0] == 89.0
     skipped = result("log_end", skipped=True, findings=[critical()])
     assert calc.calculate([result("gps"), skipped])[0] == 100.0
     # another module's critical finding is not this module's ceiling
-    assert calc.calculate([result("gps", score=70.0, findings=[critical(Category.GPS)])])[0] == 70.0
+    assert calc.calculate([result("gps", score=70.0, findings=[critical(Category.GPS)])])[0] == 59.0
 
 
 # covers: HLR-RPT-032, HLR-RPT-005, LLR-RPT-067
@@ -61,6 +62,61 @@ def test_ceiling_never_raises_a_score_or_makes_one():
 def test_ceilings_come_from_the_registry_by_default():
     stopped = result("log_end", score=0.0, findings=[critical()])
     assert ScoreCalculator().calculate([result("gps"), stopped]) == (49.0, "Critical", "F")
+
+
+# covers: HLR-RPT-032, LLR-RPT-018, LLR-RPT-067
+@pytest.mark.parametrize("severity, expected", [
+    (Severity.INFO, (97.0, "Excellent", "A")),
+    (Severity.WARNING, (89.0, "Good", "B")),
+    (Severity.CRITICAL, (59.0, "Warning", "E")),
+])
+def test_worst_finding_caps_the_score(severity, expected):
+    """A critical finding in a module worth 5 points used to average out at 94+, Excellent."""
+    calc = ScoreCalculator(weights={"gps": 97.0, "parameters": 3.0}, ceilings={})
+    results = [result("gps"), result("parameters", score=0.0, findings=[critical(severity=severity)])]
+    assert calc.calculate(results) == expected
+
+
+# covers: HLR-RPT-032, LLR-RPT-067
+def test_lowest_ceiling_wins_whatever_the_order():
+    calc = ScoreCalculator(weights={"gps": 15.0}, ceilings={"log_end": 49.0})
+    results = [
+        result("log_end", findings=[critical()]),
+        result("gps", findings=[critical(Category.GPS), critical(Category.GPS, Severity.WARNING)]),
+    ]
+    assert calc.calculate(results)[0] == 49.0
+    assert calc.calculate(results[::-1])[0] == 49.0
+
+
+# covers: HLR-RPT-032
+def test_no_warning_ceiling_reaches_the_excellent_band():
+    excellent = next(floor for floor, label, _ in BANDS if label == "Excellent")
+    assert SEVERITY_CEILING[Severity.CRITICAL] < SEVERITY_CEILING[Severity.WARNING] < excellent
+
+
+# covers: HLR-RPT-033, LLR-RPT-068
+def test_held_score_says_why():
+    calc = ScoreCalculator(weights={"gps": 95.0, "parameters": 5.0}, ceilings={})
+    weak = critical(Category.GPS)
+    weak.confidence = 0.4
+    sure = critical(Category.PARAMETERS)
+    sure.title, sure.kind = "Arming checks off", "params.arming_checks_off"
+    calc.calculate([result("gps", findings=[weak]), result("parameters", 0.0, findings=[sure])])
+    hold = calc.hold
+    assert (hold.ceiling, hold.score_before, hold.severity) == (59.0, 95.0, "critical")
+    assert (hold.finding_id, hold.finding_kind) == (sure.id, "params.arming_checks_off")
+    assert hold.reason == ('The score is held at 59 because of the critical finding "Arming checks off" '
+                           "and 1 more like it. The checks on their own average 95.")
+
+
+# covers: HLR-RPT-033, LLR-RPT-068
+def test_no_hold_when_the_mean_is_lower_anyway():
+    calc = ScoreCalculator(weights={"gps": 15.0}, ceilings={})
+    calc.calculate([result("gps", findings=[critical(severity=Severity.WARNING)])])
+    assert calc.hold is not None
+    # and the next report doesn't inherit it
+    assert calc.calculate([result("gps", 40.0, findings=[critical()])])[0] == 40.0
+    assert calc.hold is None
 
 
 # covers: HLR-RPT-005, LLR-RPT-017

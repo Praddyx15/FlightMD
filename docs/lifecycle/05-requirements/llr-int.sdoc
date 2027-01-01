@@ -1029,8 +1029,8 @@ STATEMENT: >>>
 When either explanation call raises an `Exception`, `run_analysis` logs it, sets on every finding whose
 `plain_english` is empty or equal to its `technical_summary`: `plain_english` to the technical summary and
 `recommendation` to "Consult a PX4 expert for this finding." (as built, for every autopilot), and uses
-`_fallback_summary(score, label, findings)`: with no findings "Flight analysed. Health score: N/100 (label). No
-significant findings detected.", otherwise the score, the severity and title of the first finding in list order
+`_fallback_summary(score, label, findings, hold)`: with no findings "Flight analysed. Health score: N/100 (label). No
+significant findings detected.", otherwise the score, the reason it is held (LLR-RPT-068) if it is, the severity and title of the first finding in list order
 and the number of findings.
 <<<
 VERIFICATION: Inspection
@@ -1160,7 +1160,8 @@ UID: LLR-INT-064
 STATUS: Active
 TITLE: analyse: summary on standard output
 STATEMENT: >>>
-`analyse` prints `<file name>: <score, no decimals>/100 (<grade>, <label>)`, then one line `  note: <text>` per
+`analyse` prints `<file name>: <score, no decimals>/100 (<grade>, <label>)`, the reason of a held score
+(LLR-RPT-068) on a line of its own, then one line `  note: <text>` per
 parse warning and one line `  [SEVERITY] <title>` per finding in report order, and returns 0. A report in
 which nothing was assessed is printed as `0/100 (-, Not assessed)` and also returns 0.
 <<<

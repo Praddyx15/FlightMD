@@ -10,6 +10,17 @@ To change the schema: edit `flightmd_core/models/`, bump `schema_version`,
 run `python scripts/export_schema.py`, add a section here.
 `tests/test_schema.py` fails until the published file matches the model.
 
+## 1.8
+
+- `FlightMDReport.score_hold`: set when a finding holds `overall_score` below
+  the weighted average of the checks. `ceiling` (89 for a warning, 59 for a
+  critical finding, 49 when the log stops in flight; the lowest wins),
+  `score_before` (the average), `severity`, `finding_id` and `finding_kind` of
+  the finding behind it, and `reason` in plain words. Null when nothing held
+  the score, and in older reports. `score_label` and `letter_grade` are for the
+  held score, so a report with a warning is never "Excellent". The same log can
+  score lower than it did under 1.7.
+
 ## 1.7
 
 - `Finding.params: list[str]`: every parameter the finding's recommendation

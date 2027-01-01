@@ -32,7 +32,7 @@ Inside the engine the dependency direction is: `orchestrator` to
 | `FlightMetadata` | pydantic model: duration, firmware, vehicle, start time, path, armed windows, parse warnings, log hash, source format | Parsers, then the orchestrator adds path, windows, context | Checks (firmware, format), report |
 | `AnalyserResult` | pydantic model: findings, module score, skipped and assessed flags, key metrics | Each check | Score, report, trends |
 | `Finding` | pydantic model: category, severity, kind, evidence text, time window, confidence, parameter changes | Checks | Explanations, report, web |
-| `FlightMDReport` | pydantic model, schema version 1.7 | `ReportBuilder` | API store, exports, web, other software |
+| `FlightMDReport` | pydantic model, schema version 1.8 | `ReportBuilder` | API store, exports, web, other software |
 
 The arming state uses PX4's numbering in every format (`arming_state == 2`
 is armed); the parsers map their own flags onto it. The report schema is

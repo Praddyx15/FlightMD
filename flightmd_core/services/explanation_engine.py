@@ -10,7 +10,7 @@ empty.
 
 from typing import Optional
 
-from flightmd_core.models.findings import AnalyserResult, Finding, Category, Severity
+from flightmd_core.models.findings import AnalyserResult, Finding, Category, ScoreHold, Severity
 from flightmd_core.models.metadata import FlightMetadata
 from flightmd_core.services.score_calculator import NOT_ASSESSED_LABEL
 
@@ -287,9 +287,11 @@ class ExplanationEngine:
         overall_score: float,
         score_label: str,
         results: Optional[list[AnalyserResult]] = None,
+        score_hold: Optional[ScoreHold] = None,
     ) -> str:
         """2-3 sentence summary. Pass results to have it name the modules
-        that couldn't be assessed.
+        that couldn't be assessed, and score_hold to have it say why the score
+        is lower than the average of the checks.
 
         @relation(LLR-RPT-032, LLR-RPT-033, LLR-RPT-034, scope=function)"""
         unassessed = [r.display_name for r in results or [] if not r.assessed]
@@ -305,6 +307,8 @@ class ExplanationEngine:
             f"Flight health score is {overall_score:.0f}/100 ({score_label}) based on "
             f"{metadata.duration_seconds:.0f}s of log data."
         ]
+        if score_hold is not None:
+            parts.append(score_hold.reason)
         criticals = [f for f in findings if f.severity == Severity.CRITICAL]
         warnings = [f for f in findings if f.severity == Severity.WARNING]
         if criticals:

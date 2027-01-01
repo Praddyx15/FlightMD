@@ -349,7 +349,8 @@ async def run_analysis(
 
     # score first: the executive summary quotes it
     await progress(80, "Calculating health score…", eta_left())
-    overall_score, score_label, letter_grade = ScoreCalculator().calculate(results)
+    calculator = ScoreCalculator()
+    overall_score, score_label, letter_grade = calculator.calculate(results)
 
     await progress(88, f"Generating deterministic explanations for {len(all_findings)} findings…", eta_left())
     engine = ExplanationEngine()
@@ -361,6 +362,7 @@ async def run_analysis(
             overall_score=overall_score,
             score_label=score_label,
             results=results,
+            score_hold=calculator.hold,
         )
     except Exception as e:
         logger.error(f"Explanation engine error: {e}")
@@ -368,7 +370,7 @@ async def run_analysis(
             if not f.plain_english or f.plain_english == f.technical_summary:
                 f.plain_english  = f.technical_summary
                 f.recommendation = "Consult a PX4 expert for this finding."
-        executive_summary = _fallback_summary(overall_score, score_label, all_findings)
+        executive_summary = _fallback_summary(overall_score, score_label, all_findings, calculator.hold)
 
     # AI only ever touches the summary, never a finding
     if ai_enhancer is not None and ai_enhancer.is_configured and not offline():
@@ -389,6 +391,7 @@ async def run_analysis(
         file_name=file_name,
         file_size=file_size,
         start_time_ms=start_ms,
+        score_hold=calculator.hold,
     )
 
     elapsed_ms = int(time.time() * 1000) - start_ms
@@ -520,13 +523,14 @@ def _fill_path(metadata, track: pd.DataFrame, topics) -> None:
     metadata.gps_path_wind_speed_ms = _none_if_nan(merged["wind_speed_ms"].to_numpy(dtype=float))
 
 
-def _fallback_summary(score: float, label: str, findings: list) -> str:
+def _fallback_summary(score: float, label: str, findings: list, hold=None) -> str:
     """@relation(LLR-INT-057, scope=function)"""
     if not findings:
         return f"Flight analysed. Health score: {score:.0f}/100 ({label}). No significant findings detected."
     top = findings[0]
     return (
         f"Flight health: {score:.0f}/100 ({label}). "
+        f"{hold.reason + ' ' if hold is not None else ''}"
         f"Top finding: [{top.severity.upper()}] {top.title}. "
         f"{len(findings)} finding(s) total — review the detailed report below."
     )

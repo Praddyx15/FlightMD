@@ -1,0 +1,763 @@
+{
+  "$defs": {
+    "AnalyserResult": {
+      "properties": {
+        "analyser": {
+          "title": "Analyser",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "health_score": {
+          "default": 100.0,
+          "title": "Health Score",
+          "type": "number"
+        },
+        "skipped": {
+          "default": false,
+          "title": "Skipped",
+          "type": "boolean"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skip Reason"
+        },
+        "processing_ms": {
+          "default": 0,
+          "title": "Processing Ms",
+          "type": "integer"
+        },
+        "key_metrics": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Key Metrics",
+          "type": "object"
+        },
+        "assessed": {
+          "default": true,
+          "title": "Assessed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "analyser",
+        "display_name",
+        "findings"
+      ],
+      "title": "AnalyserResult",
+      "type": "object"
+    },
+    "Category": {
+      "enum": [
+        "oscillation",
+        "vibration",
+        "ekf",
+        "battery",
+        "gps",
+        "parameters",
+        "motors",
+        "ascent_profile",
+        "system"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "Finding": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "technical_summary": {
+          "title": "Technical Summary",
+          "type": "string"
+        },
+        "plain_english": {
+          "title": "Plain English",
+          "type": "string"
+        },
+        "recommendation": {
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "timestamp_start_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timestamp Start Ms"
+        },
+        "timestamp_end_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timestamp End Ms"
+        },
+        "t_start_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T Start S"
+        },
+        "t_end_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T End S"
+        },
+        "chart_data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chart Data"
+        },
+        "param_changes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParamRecommendation"
+          },
+          "title": "Param Changes",
+          "type": "array"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "confidence_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Level"
+        },
+        "params": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Params",
+          "type": "array"
+        }
+      },
+      "required": [
+        "category",
+        "severity",
+        "title",
+        "technical_summary",
+        "plain_english",
+        "recommendation",
+        "confidence"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "FlightMetadata": {
+      "properties": {
+        "duration_seconds": {
+          "title": "Duration Seconds",
+          "type": "number"
+        },
+        "firmware_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Firmware Version"
+        },
+        "hardware_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hardware Id"
+        },
+        "airframe_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Airframe Id"
+        },
+        "airframe_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Airframe Name"
+        },
+        "vehicle_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vehicle Type"
+        },
+        "log_start_utc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Start Utc"
+        },
+        "arm_count": {
+          "default": 0,
+          "title": "Arm Count",
+          "type": "integer"
+        },
+        "flight_modes_used": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Flight Modes Used",
+          "type": "array"
+        },
+        "max_altitude_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Altitude M"
+        },
+        "max_speed_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Speed Ms"
+        },
+        "total_distance_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Distance M"
+        },
+        "px4_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Px4 Version"
+        },
+        "available_topics": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Available Topics",
+          "type": "array"
+        },
+        "weather": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weather"
+        },
+        "location_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location Name"
+        },
+        "gps_path": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gps Path"
+        },
+        "gps_path_wind_speed_ms": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gps Path Wind Speed Ms"
+        },
+        "gps_path_hdop": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gps Path Hdop"
+        },
+        "gps_path_t_s": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gps Path T S"
+        },
+        "armed_windows": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Armed Windows"
+        },
+        "parse_warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Parse Warnings",
+          "type": "array"
+        },
+        "log_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Sha256"
+        },
+        "source_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Format"
+        },
+        "planning_brief_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Planning Brief Sha256"
+        }
+      },
+      "required": [
+        "duration_seconds"
+      ],
+      "title": "FlightMetadata",
+      "type": "object"
+    },
+    "ParamRecommendation": {
+      "properties": {
+        "param_name": {
+          "title": "Param Name",
+          "type": "string"
+        },
+        "current_value": {
+          "title": "Current Value",
+          "type": "number"
+        },
+        "suggested_value": {
+          "title": "Suggested Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "change_direction": {
+          "title": "Change Direction",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "param_name",
+        "current_value",
+        "suggested_value",
+        "change_direction",
+        "reason"
+      ],
+      "title": "ParamRecommendation",
+      "type": "object"
+    },
+    "ScoreHold": {
+      "description": "Why the overall score is lower than the average of the checks.",
+      "properties": {
+        "ceiling": {
+          "title": "Ceiling",
+          "type": "number"
+        },
+        "score_before": {
+          "title": "Score Before",
+          "type": "number"
+        },
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "finding_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finding Kind"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ceiling",
+        "score_before",
+        "finding_id",
+        "severity",
+        "reason"
+      ],
+      "title": "ScoreHold",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "critical",
+        "warning",
+        "info",
+        "good"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.8",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "overall_score": {
+      "title": "Overall Score",
+      "type": "number"
+    },
+    "score_label": {
+      "title": "Score Label",
+      "type": "string"
+    },
+    "letter_grade": {
+      "title": "Letter Grade",
+      "type": "string"
+    },
+    "executive_summary": {
+      "title": "Executive Summary",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/FlightMetadata"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "param_change_sheet": {
+      "items": {
+        "$ref": "#/$defs/ParamRecommendation"
+      },
+      "title": "Param Change Sheet",
+      "type": "array"
+    },
+    "analyser_results": {
+      "items": {
+        "$ref": "#/$defs/AnalyserResult"
+      },
+      "title": "Analyser Results",
+      "type": "array"
+    },
+    "processing_time_ms": {
+      "title": "Processing Time Ms",
+      "type": "integer"
+    },
+    "file_name": {
+      "title": "File Name",
+      "type": "string"
+    },
+    "file_size_bytes": {
+      "title": "File Size Bytes",
+      "type": "integer"
+    },
+    "assessed_fraction": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessed Fraction"
+    },
+    "generated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Generated At"
+    },
+    "score_hold": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScoreHold"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "report_id",
+    "overall_score",
+    "score_label",
+    "letter_grade",
+    "executive_summary",
+    "metadata",
+    "findings",
+    "param_change_sheet",
+    "analyser_results",
+    "processing_time_ms",
+    "file_name",
+    "file_size_bytes"
+  ],
+  "title": "FlightMDReport",
+  "type": "object"
+}
