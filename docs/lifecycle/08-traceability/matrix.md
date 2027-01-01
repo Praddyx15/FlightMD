@@ -9,10 +9,10 @@ beside this file.
 | STK | 12 | 0 | 0 |
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
-| HLR | 201 | 5 | 0 |
+| HLR | 202 | 5 | 0 |
 | LLR | 628 | 0 | 0 |
 
-Active HLR: 201; named by a test: 179; verified by review, analysis or demonstration only: 29; with no LLR child (HLR level only): 2.
+Active HLR: 202; named by a test: 180; verified by review, analysis or demonstration only: 29; with no LLR child (HLR level only): 3.
 
 Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; tagged in code: 626. Problems found by the check: 0.
 
@@ -27,7 +27,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | `05-requirements/hlr-int.sdoc` | 27 | 0 | 0 |
 | `05-requirements/hlr-prs.sdoc` | 30 | 0 | 0 |
 | `05-requirements/hlr-rpt.sdoc` | 32 | 2 | 0 |
-| `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
+| `05-requirements/hlr-web.sdoc` | 28 | 1 | 0 |
 | `05-requirements/llr-anl.sdoc` | 128 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 122 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 71 | 0 | 0 |
@@ -219,7 +219,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | SYS-010 | Active | Not assessed is not healthy | SAF-001 | HLR-ANL-002, HLR-ANL-003, HLR-ANL-013, HLR-ANL-015, HLR-ANL-017, HLR-ANL-019, HLR-ANL-020, HLR-ANL-027, HLR-ANL-029, HLR-DYN-001, HLR-DYN-007, HLR-DYN-013, HLR-DYN-020, HLR-INT-019, HLR-RPT-003, HLR-RPT-005, HLR-RPT-010, HLR-WEB-005 |
 | SYS-011 | Active | Health score | STK-001, SAF-001 | HLR-ANL-006, HLR-ANL-011, HLR-DYN-023, HLR-RPT-004, HLR-RPT-005, HLR-RPT-006, HLR-RPT-007, HLR-RPT-032, HLR-RPT-033, HLR-WEB-004, HLR-WEB-005 |
 | SYS-012 | Active | Rules only | SAF-002, STK-004 | HLR-ANL-011, HLR-DYN-024, HLR-INT-019, HLR-RPT-008, HLR-RPT-010, HLR-RPT-011, HLR-RPT-031 |
-| SYS-013 | Active | Explanations and vehicle-aware advice | STK-001, STK-002, SAF-007 | HLR-ANL-008, HLR-ANL-021, HLR-ANL-023, HLR-ANL-029, HLR-DYN-005, HLR-DYN-019, HLR-DYN-025, HLR-INT-020, HLR-RPT-008, HLR-RPT-009, HLR-WEB-006 |
+| SYS-013 | Active | Explanations and vehicle-aware advice | STK-001, STK-002, SAF-007 | HLR-ANL-008, HLR-ANL-021, HLR-ANL-023, HLR-ANL-029, HLR-DYN-005, HLR-DYN-019, HLR-DYN-025, HLR-INT-020, HLR-RPT-008, HLR-RPT-009, HLR-WEB-006, HLR-WEB-029 |
 | SYS-014 | Active | Parameter checks against firmware metadata | STK-002 | HLR-ANL-020, HLR-ANL-021, HLR-ANL-022, HLR-ANL-023, HLR-ANL-025 |
 | SYS-015 | Active | Parameter change sheet | SAF-007, STK-002 | HLR-RPT-012, HLR-WEB-009 |
 | SYS-016 | Proposed | Recommended values checked against the metadata range | SAF-008 | HLR-ANL-024, HLR-DYN-006 |
@@ -242,7 +242,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | SYS-033 | Active | Abuse protection and observability | STK-009, STK-008 | HLR-API-003, HLR-API-024, HLR-API-025, HLR-API-026, HLR-API-032 |
 | SYS-034 | Active | Contributed logs | STK-008 | HLR-API-027, HLR-API-030, HLR-WEB-002, HLR-WEB-014 |
 | SYS-035 | Active | Storage | STK-009, SAF-011 | HLR-API-009, HLR-API-013, HLR-API-028, HLR-API-029, HLR-API-030, HLR-API-032, HLR-API-033 |
-| SYS-036 | Active | Web application | STK-001, STK-005, STK-006 | HLR-WEB-001, HLR-WEB-002, HLR-WEB-003, HLR-WEB-004, HLR-WEB-006, HLR-WEB-007, HLR-WEB-008, HLR-WEB-009, HLR-WEB-011, HLR-WEB-012, HLR-WEB-014, HLR-WEB-015, HLR-WEB-016, HLR-WEB-024, HLR-WEB-025, HLR-WEB-027 |
+| SYS-036 | Active | Web application | STK-001, STK-005, STK-006 | HLR-WEB-001, HLR-WEB-002, HLR-WEB-003, HLR-WEB-004, HLR-WEB-006, HLR-WEB-007, HLR-WEB-008, HLR-WEB-009, HLR-WEB-011, HLR-WEB-012, HLR-WEB-014, HLR-WEB-015, HLR-WEB-016, HLR-WEB-024, HLR-WEB-025, HLR-WEB-027, HLR-WEB-029 |
 | SYS-037 | Active | Units and themes change display only | SAF-012 | HLR-WEB-021, HLR-WEB-022, HLR-WEB-025, HLR-WEB-028 |
 | SYS-038 | Active | Real-log regression corpus | SAF-014, STK-012 | HLR-INT-026 |
 | SYS-039 | Active | Parameter tables come from the firmware's own metadata | STK-012, STK-002 | HLR-ANL-025, HLR-ANL-026 |
@@ -400,7 +400,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | HLR-RPT-003 | Active | A skipped module is never assessed | SYS-010 | LLR-RPT-008, LLR-RPT-009, LLR-RPT-016 | tests/test_schema.py:26<br>tests/test_score_calculator.py:18 |
 | HLR-RPT-004 | Active | Overall score is the weighted mean of assessed modules | SYS-011 | LLR-RPT-014, LLR-RPT-015, LLR-RPT-016, LLR-RPT-020 | tests/test_score_calculator.py:132<br>tests/test_score_calculator.py:144<br>tests/test_score_calculator.py:150<br>tests/test_score_calculator.py:196<br>tests/test_score_calculator.py:212 |
 | HLR-RPT-032 | Active | Score ceiling of a warning or critical finding | SYS-011 | LLR-RPT-067 | tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:41<br>tests/test_score_calculator.py:53<br>tests/test_score_calculator.py:61<br>tests/test_score_calculator.py:67<br>tests/test_score_calculator.py:80<br>tests/test_score_calculator.py:91 |
-| HLR-RPT-033 | Active | Reason for a held score | SYS-011 | LLR-RPT-068 | tests/test_explanation_engine.py:189<br>tests/test_score_calculator.py:97<br>tests/test_score_calculator.py:112 |
+| HLR-RPT-033 | Active | Reason for a held score | SYS-011 | LLR-RPT-068 | tests/test_explanation_engine.py:189<br>tests/test_score_calculator.py:97<br>tests/test_score_calculator.py:112<br>frontend/test/reportPage.test.tsx:28 |
 | HLR-RPT-005 | Active | Nothing assessed gives no score and no grade | SYS-011, SYS-010 | LLR-RPT-017 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:53<br>tests/test_score_calculator.py:122<br>tests/test_score_calculator.py:127 |
 | HLR-RPT-006 | Active | Label and grade come from one band table | SYS-011 | LLR-RPT-018 | tests/test_score_calculator.py:156 |
 | HLR-RPT-007 | Active | Share of the weight assessed | SYS-011 | LLR-RPT-019, LLR-RPT-027 | tests/test_report_builder.py:125<br>tests/test_score_calculator.py:173 |
@@ -432,24 +432,25 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | HLR-WEB-001 | Active | Choosing a log file | SYS-036 | HLR level | frontend/e2e/smoke.spec.ts:8 |
 | HLR-WEB-002 | Active | Upload request, options and errors | SYS-036, SYS-024, SYS-030, SYS-034 | LLR-WEB-006, LLR-WEB-007 | frontend/e2e/smoke.spec.ts:8 |
 | HLR-WEB-003 | Active | Progress and fetching the report | SYS-036 | LLR-WEB-008, LLR-WEB-014, LLR-WEB-015, LLR-WEB-016, LLR-WEB-017, LLR-WEB-063 | frontend/test/useReport.test.ts:28<br>frontend/test/useReport.test.ts:47<br>frontend/test/useReport.test.ts:53<br>frontend/test/useReport.test.ts:71<br>frontend/test/useReport.test.ts:80<br>frontend/test/useReport.test.ts:86<br>frontend/test/useReport.test.ts:102<br>frontend/test/useReport.test.ts:108<br>frontend/e2e/smoke.spec.ts:8 |
-| HLR-WEB-004 | Active | Report header and score | SYS-036, SYS-011, SYS-005 | LLR-WEB-022, LLR-WEB-024, LLR-WEB-037, LLR-WEB-040 | frontend/e2e/smoke.spec.ts:8 |
+| HLR-WEB-004 | Active | Report header and score | SYS-036, SYS-011, SYS-005 | LLR-WEB-022, LLR-WEB-024, LLR-WEB-037, LLR-WEB-040 | frontend/test/reportPage.test.tsx:28<br>frontend/test/reportPage.test.tsx:42<br>frontend/test/reportPage.test.tsx:48<br>frontend/e2e/smoke.spec.ts:8 |
 | HLR-WEB-005 | Active | Not assessed is shown as not assessed | SYS-010, SYS-011 | LLR-WEB-038 | inspection |
 | HLR-WEB-006 | Active | Findings list and timeline | SYS-036, SYS-009, SYS-013 | LLR-WEB-036, LLR-WEB-039, LLR-WEB-041, LLR-WEB-042 | frontend/test/groupFindings.test.ts:6<br>frontend/test/groupFindings.test.ts:19<br>frontend/test/groupFindings.test.ts:25<br>frontend/test/groupFindings.test.ts:34<br>frontend/e2e/smoke.spec.ts:8 |
-| HLR-WEB-007 | Active | Evidence charts | SYS-036, SYS-009 | LLR-WEB-039, LLR-WEB-046, LLR-WEB-047, LLR-WEB-048, LLR-WEB-049, LLR-WEB-050, LLR-WEB-051, LLR-WEB-052, LLR-WEB-053 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:37<br>frontend/test/chartData.test.ts:48<br>frontend/test/chartData.test.ts:61<br>frontend/test/chartData.test.ts:75<br>frontend/test/chartData.test.ts:83<br>frontend/test/chartData.test.ts:95<br>inspection |
+| HLR-WEB-007 | Active | Evidence charts | SYS-036, SYS-009 | LLR-WEB-039, LLR-WEB-046, LLR-WEB-047, LLR-WEB-048, LLR-WEB-049, LLR-WEB-050, LLR-WEB-051, LLR-WEB-052, LLR-WEB-053 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:37<br>frontend/test/chartData.test.ts:48<br>frontend/test/chartData.test.ts:61<br>frontend/test/chartData.test.ts:88<br>frontend/test/chartData.test.ts:96<br>frontend/test/chartData.test.ts:108<br>inspection |
 | HLR-WEB-008 | Active | Flight path map and 3D view | SYS-036, SYS-017 | LLR-WEB-035, LLR-WEB-058, LLR-WEB-059, LLR-WEB-060 | frontend/test/flightPathGeometry.test.ts:13<br>frontend/test/flightPathGeometry.test.ts:18<br>frontend/test/flightPathGeometry.test.ts:28<br>frontend/test/flightPathGeometry.test.ts:33<br>frontend/test/flightPathGeometry.test.ts:49<br>frontend/test/flightPathGeometry.test.ts:54<br>frontend/test/flightPathGeometry.test.ts:61<br>frontend/test/flightPathGeometry.test.ts:70<br>inspection |
-| HLR-WEB-009 | Active | Parameter sheet, copy and download | SYS-022, SYS-015, SYS-036 | LLR-WEB-025, LLR-WEB-040, LLR-WEB-043, LLR-WEB-044, LLR-WEB-045 | frontend/test/paramFile.test.ts:6<br>frontend/test/paramFile.test.ts:12<br>frontend/test/paramFile.test.ts:18<br>frontend/test/paramFile.test.ts:25<br>frontend/test/paramFile.test.ts:35<br>frontend/test/paramFile.test.ts:42<br>frontend/test/paramFile.test.ts:50<br>frontend/e2e/smoke.spec.ts:8 |
+| HLR-WEB-009 | Active | Parameter sheet, copy and download | SYS-022, SYS-015, SYS-036 | LLR-WEB-025, LLR-WEB-040, LLR-WEB-043, LLR-WEB-044, LLR-WEB-045 | frontend/test/paramFile.test.ts:6<br>frontend/test/paramFile.test.ts:12<br>frontend/test/paramFile.test.ts:18<br>frontend/test/paramFile.test.ts:24<br>frontend/test/paramFile.test.ts:31<br>frontend/test/paramFile.test.ts:41<br>frontend/test/paramFile.test.ts:48<br>frontend/test/paramFile.test.ts:56<br>frontend/e2e/smoke.spec.ts:8 |
 | HLR-WEB-010 | Active | Marking changes as applied | SYS-031 | LLR-WEB-005 | inspection |
-| HLR-WEB-011 | Active | Flight details and parser warnings | SYS-005, SYS-020, SYS-024, SYS-036 | LLR-WEB-054, LLR-WEB-055, LLR-WEB-057 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>inspection |
+| HLR-WEB-011 | Active | Flight details and parser warnings | SYS-005, SYS-020, SYS-024, SYS-036 | LLR-WEB-054, LLR-WEB-055, LLR-WEB-057 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>frontend/test/units.test.tsx:56<br>inspection |
+| HLR-WEB-029 | Active | VTOL results | SYS-036, SYS-013 | HLR level | frontend/test/chartData.test.ts:75<br>frontend/test/reportPage.test.tsx:48<br>frontend/test/reportPage.test.tsx:66<br>frontend/test/reportPage.test.tsx:84<br>frontend/test/reportPage.test.tsx:92 |
 | HLR-WEB-012 | Active | Report search and optional AI answers | SYS-023, SYS-036 | LLR-WEB-011 | inspection |
 | HLR-WEB-013 | Active | Exports and printing | SYS-022 | LLR-WEB-009 | inspection |
 | HLR-WEB-014 | Active | Recent reports kept in the browser | SYS-036, SYS-034 | LLR-WEB-012, LLR-WEB-027, LLR-WEB-028 | inspection |
 | HLR-WEB-015 | Active | Comparison of two flights | SYS-036 | LLR-WEB-010, LLR-WEB-037, LLR-WEB-061 | frontend/test/DeltaBadge.test.tsx:7<br>frontend/test/DeltaBadge.test.tsx:13<br>frontend/test/DeltaBadge.test.tsx:19<br>frontend/test/DeltaBadge.test.tsx:25<br>frontend/test/comparePage.test.tsx:19<br>inspection |
-| HLR-WEB-016 | Active | Airframe page: trends and history | SYS-030, SYS-036 | LLR-WEB-005, LLR-WEB-037, LLR-WEB-054, LLR-WEB-055, LLR-WEB-057, LLR-WEB-064 | frontend/test/airframePage.test.tsx:47<br>frontend/test/airframePage.test.tsx:62<br>frontend/test/airframePage.test.tsx:72<br>frontend/test/airframePage.test.tsx:87<br>frontend/test/airframePage.test.tsx:97<br>frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>inspection |
+| HLR-WEB-016 | Active | Airframe page: trends and history | SYS-030, SYS-036 | LLR-WEB-005, LLR-WEB-037, LLR-WEB-054, LLR-WEB-055, LLR-WEB-057, LLR-WEB-064 | frontend/test/airframePage.test.tsx:47<br>frontend/test/airframePage.test.tsx:62<br>frontend/test/airframePage.test.tsx:72<br>frontend/test/airframePage.test.tsx:87<br>frontend/test/airframePage.test.tsx:97<br>frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>frontend/test/units.test.tsx:56<br>inspection |
 | HLR-WEB-017 | Active | Airframe access token | SYS-030 | LLR-WEB-004, LLR-WEB-027, LLR-WEB-029 | inspection |
 | HLR-WEB-018 | Active | Maintenance log, checklist and flight record | SYS-030 | LLR-WEB-005, LLR-WEB-009, LLR-WEB-024 | inspection |
 | HLR-WEB-019 | Active | Alert rules and webhook | SYS-032 | LLR-WEB-005 | inspection |
 | HLR-WEB-020 | Active | Applied changes and their result | SYS-031 | LLR-WEB-005 | inspection |
-| HLR-WEB-021 | Active | Unit preference | SYS-037 | LLR-WEB-026, LLR-WEB-027, LLR-WEB-030, LLR-WEB-031, LLR-WEB-032, LLR-WEB-056 | frontend/test/format.test.ts:93<br>frontend/test/format.test.ts:100<br>frontend/test/format.test.ts:110<br>frontend/test/format.test.ts:117<br>frontend/test/format.test.ts:122<br>frontend/test/units.test.tsx:10<br>frontend/test/units.test.tsx:21<br>frontend/test/units.test.tsx:28<br>frontend/test/units.test.tsx:52 |
+| HLR-WEB-021 | Active | Unit preference | SYS-037 | LLR-WEB-026, LLR-WEB-027, LLR-WEB-030, LLR-WEB-031, LLR-WEB-032, LLR-WEB-056 | frontend/test/format.test.ts:93<br>frontend/test/format.test.ts:100<br>frontend/test/format.test.ts:110<br>frontend/test/format.test.ts:117<br>frontend/test/format.test.ts:122<br>frontend/test/reportPage.test.tsx:84<br>frontend/test/units.test.tsx:10<br>frontend/test/units.test.tsx:21<br>frontend/test/units.test.tsx:28<br>frontend/test/units.test.tsx:62 |
 | HLR-WEB-022 | Active | Light and dark theme | SYS-037 | LLR-WEB-033, LLR-WEB-034, LLR-WEB-035, LLR-WEB-036 | inspection |
 | HLR-WEB-023 | Active | Links to AirBrief | SYS-024 | LLR-WEB-013 | frontend/test/airbrief.test.ts:5<br>frontend/test/airbrief.test.ts:14<br>frontend/test/airbrief.test.ts:23<br>frontend/test/airbrief.test.ts:28 |
 | HLR-WEB-024 | Active | Error text and containment | SYS-036, SYS-002 | LLR-WEB-002, LLR-WEB-003, LLR-WEB-018 | inspection |
@@ -1050,7 +1051,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | LLR-WEB-022 | Active | HLR-WEB-025, HLR-WEB-004 | frontend/lib/format.ts:1 | frontend/test/format.test.ts:77 |
 | LLR-WEB-023 | Active | HLR-WEB-025 | frontend/lib/format.ts:1 | frontend/test/format.test.ts:67 |
 | LLR-WEB-024 | Active | HLR-WEB-025, HLR-WEB-004, HLR-WEB-018 | frontend/lib/format.ts:1 | inspection |
-| LLR-WEB-025 | Active | HLR-WEB-025, HLR-WEB-009 | frontend/lib/format.ts:1 | frontend/test/format.test.ts:84<br>frontend/test/paramFile.test.ts:35<br>frontend/test/paramFile.test.ts:42 |
+| LLR-WEB-025 | Active | HLR-WEB-025, HLR-WEB-009 | frontend/lib/format.ts:1 | frontend/test/format.test.ts:84<br>frontend/test/paramFile.test.ts:41<br>frontend/test/paramFile.test.ts:48 |
 | LLR-WEB-026 | Active | HLR-WEB-021 | frontend/lib/format.ts:1 | frontend/test/format.test.ts:93<br>frontend/test/format.test.ts:100<br>frontend/test/format.test.ts:110<br>frontend/test/format.test.ts:117<br>frontend/test/format.test.ts:122<br>frontend/test/units.test.tsx:28 |
 | LLR-WEB-027 | Active | HLR-WEB-014, HLR-WEB-017, HLR-WEB-021 | frontend/lib/storage.ts:1 | frontend/test/units.test.tsx:10<br>frontend/test/units.test.tsx:21 |
 | LLR-WEB-028 | Active | HLR-WEB-014 | frontend/lib/storage.ts:1 | inspection |
@@ -1069,20 +1070,20 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | LLR-WEB-040 | Active | HLR-WEB-004, HLR-WEB-009 | frontend/lib/utils.ts:1 | inspection |
 | LLR-WEB-041 | Active | HLR-WEB-006 | frontend/lib/groupFindings.ts:1 | frontend/test/groupFindings.test.ts:6<br>frontend/test/groupFindings.test.ts:19<br>frontend/test/groupFindings.test.ts:25 |
 | LLR-WEB-042 | Active | HLR-WEB-006 | frontend/lib/groupFindings.ts:1 | frontend/test/groupFindings.test.ts:34 |
-| LLR-WEB-043 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:6<br>frontend/test/paramFile.test.ts:12<br>frontend/test/paramFile.test.ts:18<br>frontend/test/paramFile.test.ts:25 |
-| LLR-WEB-044 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:35<br>frontend/test/paramFile.test.ts:50 |
-| LLR-WEB-045 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:42<br>frontend/test/paramFile.test.ts:50 |
-| LLR-WEB-046 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:75 |
-| LLR-WEB-047 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:61 |
+| LLR-WEB-043 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:6<br>frontend/test/paramFile.test.ts:12<br>frontend/test/paramFile.test.ts:18<br>frontend/test/paramFile.test.ts:24<br>frontend/test/paramFile.test.ts:31 |
+| LLR-WEB-044 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:41<br>frontend/test/paramFile.test.ts:56 |
+| LLR-WEB-045 | Active | HLR-WEB-009 | frontend/lib/paramFile.ts:1 | frontend/test/paramFile.test.ts:48<br>frontend/test/paramFile.test.ts:56 |
+| LLR-WEB-046 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:88 |
+| LLR-WEB-047 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:61<br>frontend/test/chartData.test.ts:75 |
 | LLR-WEB-048 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:37<br>frontend/test/chartData.test.ts:48 |
-| LLR-WEB-049 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:83 |
+| LLR-WEB-049 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:6<br>frontend/test/chartData.test.ts:17<br>frontend/test/chartData.test.ts:28<br>frontend/test/chartData.test.ts:96 |
 | LLR-WEB-050 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | inspection |
-| LLR-WEB-051 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:95 |
-| LLR-WEB-052 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:75 |
-| LLR-WEB-053 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:83<br>frontend/test/chartData.test.ts:95 |
-| LLR-WEB-054 | Active | HLR-WEB-011, HLR-WEB-016 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46 |
-| LLR-WEB-055 | Active | HLR-WEB-011, HLR-WEB-016 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46 |
-| LLR-WEB-056 | Active | HLR-WEB-021 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:52 |
+| LLR-WEB-051 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:108 |
+| LLR-WEB-052 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:88 |
+| LLR-WEB-053 | Active | HLR-WEB-007 | frontend/lib/chartData.ts:1 | frontend/test/chartData.test.ts:75<br>frontend/test/chartData.test.ts:96<br>frontend/test/chartData.test.ts:108 |
+| LLR-WEB-054 | Active | HLR-WEB-011, HLR-WEB-016 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>frontend/test/units.test.tsx:56 |
+| LLR-WEB-055 | Active | HLR-WEB-011, HLR-WEB-016 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>frontend/test/units.test.tsx:56 |
+| LLR-WEB-056 | Active | HLR-WEB-021 | frontend/lib/metricLabels.ts:1 | frontend/test/units.test.tsx:62 |
 | LLR-WEB-057 | Active | HLR-WEB-011, HLR-WEB-016 | frontend/lib/useLabels.ts:1 | inspection |
 | LLR-WEB-058 | Active | HLR-WEB-008 | frontend/components/three/flightPathGeometry.ts:1 | frontend/test/flightPathGeometry.test.ts:13<br>frontend/test/flightPathGeometry.test.ts:18 |
 | LLR-WEB-059 | Active | HLR-WEB-008 | frontend/components/three/flightPathGeometry.ts:1 | frontend/test/flightPathGeometry.test.ts:28<br>frontend/test/flightPathGeometry.test.ts:33<br>frontend/test/flightPathGeometry.test.ts:49 |

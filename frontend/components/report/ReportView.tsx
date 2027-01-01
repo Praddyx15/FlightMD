@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { ReportHeader } from "./ReportHeader";
 import { FindingsList } from "./FindingsList";
 import { ParamSheet } from "./ParamSheet";
+import { VtolSection } from "./VtolSection";
 import { ChartsSection } from "./ChartsSection";
 import { FlightDetails } from "./FlightDetails";
 import { ExportBar } from "./ExportBar";
@@ -74,7 +75,7 @@ export function ReportView({ report }: { report: FlightMDReport }) {
 
       {duplicate && <p role="note" className="no-print text-xs text-fg-muted">{t("duplicate")}</p>}
 
-      <ReportHeader report={report} />
+      <ReportHeader report={report} onSelectFinding={selectFinding} />
 
       <FindingsList
         findings={report.findings}
@@ -94,6 +95,10 @@ export function ReportView({ report }: { report: FlightMDReport }) {
           autopilotGuess={autopilot === "px4" ? "PX4" : autopilot === "ardupilot" ? "ArduPilot" : null}
         />
       )}
+
+      <ErrorBoundary what="vtol">
+        <VtolSection report={report} />
+      </ErrorBoundary>
 
       <ErrorBoundary what="charts">
         <ChartsSection charts={charts} activeId={activeId} armed={armed} />

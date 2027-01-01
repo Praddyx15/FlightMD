@@ -124,13 +124,16 @@ with "/ 100" and the report's score label; the letter grade; the count of critic
 linking to the findings; "No critical or warning findings" when the report is assessed and has neither; the
 executive summary text as the report holds it; "Assessed <n> of <total> checks."; when `assessed_fraction` is
 below 1 the share of the weighted score that was assessed, as a percentage; and, when `parse_warnings` is not
-empty, the number of parser warnings as a link to the flight details. It shall offer "Print" and "Copy link"
+empty, the number of parser warnings as a link to the flight details. When `score_hold` says a finding holds the
+score, one line below the badges shall give the held score, the finding's title as a link that opens it, and the
+average of the checks; when that finding is not in the report, the `reason` text. It shall offer "Print" and "Copy link"
 (copies the page address). The executive summary carries no mark of whether the optional AI rewrote it.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
 Verified at HLR level in this issue; `ReportHeader.tsx` and `ScoreCircle.tsx` have no LLR yet. The smoke test
-checks that the header shows the uploaded file's name. The other items are checked by reading the two components.
+checks that the header shows the uploaded file's name, `test/reportPage.test.tsx` the line on a held score, with
+and without one. The other items are checked by reading the two components.
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -335,6 +338,30 @@ RELATIONS:
   VALUE: SYS-024
 - TYPE: Parent
   VALUE: SYS-036
+
+[REQUIREMENT]
+UID: HLR-WEB-029
+STATUS: Active
+TITLE: VTOL results
+STATEMENT: >>>
+When a module result has `vtol` (schema 1.8), the report page shall show, before the charts: the kind of VTOL; the
+seconds in hover, forward flight and transition; the hover current and the sag per cell in hover, each only when
+the report has it; a table of the transitions with direction, time in the log, result, duration, height lost and
+airspeed reached, in the chosen units, a missing value as a long dash; a table of the lift motors with typical
+output, peak, headroom and seconds at the limit in hover; and the lines of `not_available` under "What this log
+can't tell". A table or list with nothing in it shall be left out, and the whole section on any other report. The
+spectrum of a VTOL's oscillation finding shall name the flight phase it is from.
+<<<
+VERIFICATION: Test
+VERIFICATION_NOTE: >>>
+Verified at HLR level; `VtolSection.tsx` has no LLR yet (D-10).
+<<<
+ALLOCATION: web
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-036
+- TYPE: Parent
+  VALUE: SYS-013
 
 [REQUIREMENT]
 UID: HLR-WEB-012

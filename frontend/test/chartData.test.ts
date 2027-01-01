@@ -72,6 +72,19 @@ describe("chartSpecsFor", () => {
     });
   });
 
+  // covers: HLR-WEB-029, LLR-WEB-047, LLR-WEB-053
+  it("keeps a VTOL's spectra of one axis apart by flight phase", () => {
+    const data = { frequencies: [0, 5, 10], amplitudes: [0.1, 0.9, 0.2], peak_hz: 5, axis: "roll" };
+    const charts = collectCharts(["hover", "forward"].map((phase) => finding({
+      id: phase, category: "oscillation", chart_data: { ...data, phase },
+    })));
+    expect(charts.specs.map((s) => s.title)).toEqual([
+      { key: "spectrumPhase", values: { axis: "roll", phase: "hover" } },
+      { key: "spectrumPhase", values: { axis: "roll", phase: "forward" } },
+    ]);
+    expect(charts.chartOf.get("forward")).toBe("oscillation:roll:forward");
+  });
+
   // covers: HLR-WEB-007, LLR-WEB-046, LLR-WEB-052
   it("returns nothing for missing or wrongly shaped chart data", () => {
     expect(chartSpecsFor(finding({ chart_data: null }))).toEqual([]);

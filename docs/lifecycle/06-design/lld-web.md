@@ -48,8 +48,8 @@ request (shared by the page metadata and the page through React `cache`):
 - `pending`: `ReportLive`, a browser island that runs `useReport` (polling `GET /status/<id>` and, at
   `complete`, `GET /report/<id>`) and renders the progress view, an end state or `ReportDone`.
 
-`ReportView` passes the report object, unchanged, to its sections: header, findings and timeline, charts
-(`collectCharts`), path map and 3D view (`flightPathGeometry`), parameter sheet (`paramFile`), flight details,
+`ReportView` passes the report object, unchanged, to its sections: header, findings and timeline, VTOL results
+(`VtolSection`, nothing on other vehicles), charts (`collectCharts`), path map and 3D view (`flightPathGeometry`), parameter sheet (`paramFile`), flight details,
 search and AI questions, exports. Values are converted to the unit preference only where they are drawn
 (`useUnits`, `toUnit`, `fmtQty`, `Labels.convert`).
 

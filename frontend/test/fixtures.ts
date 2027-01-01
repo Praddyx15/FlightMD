@@ -1,4 +1,4 @@
-import type { Finding, FlightMDReport, ParamRecommendation } from "@/lib/types";
+import type { AnalyserResult, Finding, FlightMDReport, ParamRecommendation, VtolFlight } from "@/lib/types";
 
 export function finding(over: Partial<Finding> = {}): Finding {
   return {
@@ -27,6 +27,49 @@ export function param(over: Partial<ParamRecommendation> = {}): ParamRecommendat
     change_direction: "decrease",
     reason: "roll oscillation",
     ...over,
+  };
+}
+
+export function vtolResult(over: Partial<VtolFlight> = {}): AnalyserResult {
+  return {
+    analyser: "vtol",
+    display_name: "VTOL Flight Phases",
+    findings: [],
+    health_score: 70,
+    skipped: false,
+    skip_reason: null,
+    assessed: true,
+    processing_ms: 3,
+    key_metrics: { hover_s: 92.4, forward_s: 311, transitions: 3, failed_transitions: 1 },
+    vtol: {
+      kind: "standard",
+      phases: [{ phase: "hover", t_start_s: 10, t_end_s: 60 }, { phase: "to_forward", t_start_s: 60, t_end_s: 68.4 }],
+      hover_s: 92.4,
+      forward_s: 311,
+      transition_s: 24.6,
+      transitions: [
+        {
+          direction: "to_forward", outcome: "completed", t_start_s: 65, duration_s: 8.4, height_lost_m: 3.2,
+          airspeed_start_ms: 1.5, airspeed_reached_ms: 17.9,
+        },
+        {
+          direction: "to_hover", outcome: "completed", t_start_s: 250, duration_s: 6.2, height_lost_m: null,
+          airspeed_start_ms: 18, airspeed_reached_ms: null,
+        },
+        {
+          direction: "to_forward", outcome: "failed", t_start_s: 300, duration_s: 10, height_lost_m: 12,
+          airspeed_start_ms: 1, airspeed_reached_ms: 9,
+        },
+      ],
+      motors: [
+        { motor: 5, output_median_pct: 54, output_peak_pct: 71, headroom_pct: 29, at_limit_s: 0 },
+        { motor: 6, output_median_pct: 62, output_peak_pct: 100, headroom_pct: 0, at_limit_s: 2.5 },
+      ],
+      hover_current_a: 41.27,
+      hover_sag_per_cell_v: 0.118,
+      not_available: ["Height lost in transitions: no height estimate in this log."],
+      ...over,
+    },
   };
 }
 

@@ -103,11 +103,12 @@ export function chartSpecsFor(f: Finding): ChartSpec[] {
       for (let i = 0; i < n; i++) if (freq[i] !== null) keep.push(i);
       if (keep.length < 2) return [];
       const axis = typeof cd.axis === "string" ? cd.axis : "";
+      const phase = typeof cd.phase === "string" ? cd.phase : ""; // a VTOL has one spectrum per phase
       return [{
         kind: "spectrum",
-        key: `oscillation:${axis}`,
+        key: phase ? `oscillation:${axis}:${phase}` : `oscillation:${axis}`,
         category: f.category,
-        title: axis ? { key: "spectrumAxis", values: { axis } } : { key: "spectrum" },
+        title: axis ? { key: phase ? "spectrumPhase" : "spectrumAxis", values: { axis, phase } } : { key: "spectrum" },
         freq: keep.map((i) => freq[i] as number),
         amp: keep.map((i) => amp[i]),
         peakHz: isNum(cd.peak_hz) ? cd.peak_hz : null,

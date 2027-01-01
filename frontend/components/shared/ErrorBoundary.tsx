@@ -4,7 +4,7 @@ import { Component, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-type What = "section" | "chart" | "charts" | "flightPath" | "map" | "view3d";
+type What = "section" | "chart" | "charts" | "vtol" | "flightPath" | "map" | "view3d";
 
 interface Props {
   children: ReactNode;

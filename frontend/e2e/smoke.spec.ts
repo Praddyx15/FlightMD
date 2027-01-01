@@ -17,6 +17,12 @@ test("upload a log, read the report, copy the parameter changes", async ({ page 
   await expect(page.getByRole("heading", { level: 1, name: "sample_flawed.ulg" })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("heading", { name: /^Findings/ })).toBeVisible();
 
+  // the sample is flawed, so a finding holds its score; the link opens that finding
+  const held = page.getByText(/^Score held at \d+ by/);
+  await expect(held).toBeVisible();
+  await held.getByRole("link").click();
+  await expect(page.locator("[id^=finding-]:focus")).toBeInViewport();
+
   const params = page.locator("#params");
   await expect(params).toBeVisible();
   await params.getByRole("button", { name: "Mission Planner", exact: true }).click();

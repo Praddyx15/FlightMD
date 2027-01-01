@@ -14,7 +14,12 @@ import { airbriefAuditUrl, airbriefBriefUrl } from "@/lib/api";
 
 const num = (chunks: React.ReactNode) => <span className="num">{chunks}</span>;
 
-export function ReportHeader({ report }: { report: FlightMDReport }) {
+interface Props {
+  report: FlightMDReport;
+  onSelectFinding?: (id: string) => void;
+}
+
+export function ReportHeader({ report, onSelectFinding }: Props) {
   const t = useTranslations("header");
   const m = report.metadata;
   const briefUrl = m.planning_brief_sha256 ? airbriefBriefUrl(m.planning_brief_sha256) : null;
@@ -22,6 +27,8 @@ export function ReportHeader({ report }: { report: FlightMDReport }) {
   const criticals = report.findings.filter((f) => f.severity === "critical").length;
   const warnings = report.findings.filter((f) => f.severity === "warning").length;
   const assessed = isReportAssessed(report);
+  const hold = report.score_hold;
+  const holding = hold && report.findings.find((f) => f.id === hold.finding_id);
   const flown = parseIsoDate(m.log_start_utc);
   const vehicle = [m.vehicle_type, m.airframe_name, m.firmware_version].filter(Boolean).join(" · ");
   const warningsCount = m.parse_warnings?.length ?? 0;
@@ -139,6 +146,22 @@ export function ReportHeader({ report }: { report: FlightMDReport }) {
               </span>
             )}
           </div>
+
+          {hold && (
+            <p className="text-sm">
+              {holding
+                ? t.rich("scoreHeld", {
+                    num,
+                    ceiling: fmtNum(hold.ceiling, 0),
+                    before: fmtNum(hold.score_before, 1),
+                    finding: holding.title,
+                    link: (chunks) => (
+                      <a href={`#finding-${holding.id}`} onClick={() => onSelectFinding?.(holding.id)}>{chunks}</a>
+                    ),
+                  })
+                : hold.reason}
+            </p>
+          )}
 
           <p className="text-sm sm:text-base">{report.executive_summary}</p>
 

@@ -908,7 +908,7 @@ UID: LLR-WEB-043
 STATUS: Active
 TITLE: Autopilot guess and first format
 STATEMENT: >>>
-`guessAutopilot(report)` is `px4` when the metadata has `px4_version`, or the firmware version and vehicle type
+`guessAutopilot(report)` is `metadata.autopilot` when that is `px4` or `ardupilot` (schema 1.8). Otherwise it is `px4` when the metadata has `px4_version`, or the firmware version and vehicle type
 contain `px4` (case ignored), or the file name ends in `.ulg` or `.ulog` (case ignored). Otherwise it is
 `ardupilot` when those contain `ardu`, `copter`, `plane`, `rover` or `sub` (at a word end) or the file name ends
 in `.bin`. Otherwise it is `ardupilot` when a change-sheet name starts with `ATC_`, `INS_`, `PSC_`, `MOT_`,
@@ -995,7 +995,8 @@ TITLE: Oscillation spectrum
 STATEMENT: >>>
 For an oscillation finding the spectrum pairs `frequencies` and `amplitudes` up to the shorter length and keeps the
 pairs whose frequency is a number (amplitudes may be gaps); with fewer than 2 pairs there is no chart. The chart
-key is `oscillation:<axis>`, the title names the axis when `axis` is a string, and the peak is `peak_hz` when that
+key is `oscillation:<axis>`, or `oscillation:<axis>:<phase>` when `phase` is a string (a VTOL), the title names the
+axis, and the phase, when `axis` is a string, and the peak is `peak_hz` when that
 is a finite number, else none.
 <<<
 VERIFICATION: Test
@@ -1118,7 +1119,9 @@ TITLE: Module and metric names
 STATEMENT: >>>
 `makeLabels(messages).module(key)` is the message `modules.<key>`, else the key itself. `metric(key).label` splits
 the key at its first `.` into module and name and is the message `metrics.<module>.<name>`, else the name with
-`_` replaced by spaces and the first letter in upper case.
+`_` replaced by spaces and the first letter in upper case. An oscillation name that starts with `hover_`,
+`forward_`, `transition_` or `other_` takes the message, unit and decimals of the name after it, followed by the
+phase.
 <<<
 VERIFICATION: Test
 ALLOCATION: web
@@ -1133,13 +1136,15 @@ UID: LLR-WEB-055
 STATUS: Active
 TITLE: Metric units and decimals
 STATEMENT: >>>
-Key metrics have fixed units and decimals: oscillation peaks in `Hz` with 1, normalised amplitudes with 2; vibration
+Key metrics have fixed units and decimals: oscillation peaks in `Hz` with 1, normalised amplitudes with 2,
+`<axis>_osc_amp_dps` in `deg/s` with 1; vibration
 `max_imu_rms` in `m/s²` with 1, `total_clip_count` with 0, `vibration_vs_limit` with 2,
 `max_accel_vibration_metric` in `m/s²` with 2, `max_gyro_vibration_metric` in `rad/s` with 3; power `min_vcc_v` and
 `vcc_range_v` and battery `sag_per_cell_v` in `V` with 2; `ekf.max_innovation_ratio` with 2; `gps.max_hdop` with 1
 and `gps.min_satellites` with 0; `motors.motor_balance_index` with 2; `parameters.anomaly_count` with 0; ascent
 `time_to_apogee_s`, `boost_duration_s` and `time_from_apogee_to_deployment_s` in `s` with 1 and `peak_boost_g` in
-`g` with 1. Another key has no unit and 0 decimals when its name contains `count`, `satellites` or `num_` or ends
+`g` with 1; VTOL `hover_s` and `forward_s` in `s`, `hover_motor_peak_pct` in `%` and the two counts of transitions
+with 0, `hover_current_a` in `A` with 1 and `hover_sag_per_cell_v` in `V` with 2. Another key has no unit and 0 decimals when its name contains `count`, `satellites` or `num_` or ends
 in `_n`, else 2. `format(key, value)` is `fmtNum` with those decimals and unit.
 <<<
 VERIFICATION: Test, Inspection
@@ -1291,7 +1296,7 @@ UID: LLR-WEB-063
 STATUS: Active
 TITLE: Report types
 STATEMENT: >>>
-`types.ts` declares the shapes of the report (schema 1.7) and of the API answers the web application reads
+`types.ts` declares the shapes of the report (schema 1.8) and of the API answers the web application reads
 (status, upload, trends, comparison, airframe settings, change records). Fields added to the report after schema
 1.5 are optional. The declarations are compile-time only: no answer is checked at run time, except `chart_data`
 (LLR-WEB-046).

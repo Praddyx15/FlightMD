@@ -19,6 +19,9 @@ const METRIC_META: Record<string, MetricMeta> = {
   "oscillation.roll_norm_amp":  { unit: "", digits: 2 },
   "oscillation.pitch_norm_amp": { unit: "", digits: 2 },
   "oscillation.yaw_norm_amp":   { unit: "", digits: 2 },
+  "oscillation.roll_osc_amp_dps":  { unit: "deg/s", digits: 1 },
+  "oscillation.pitch_osc_amp_dps": { unit: "deg/s", digits: 1 },
+  "oscillation.yaw_osc_amp_dps":   { unit: "deg/s", digits: 1 },
   "vibration.max_imu_rms":      { unit: "m/s²", digits: 1 },
   "vibration.total_clip_count": { unit: "", digits: 0 },
   "vibration.vibration_vs_limit": { unit: "", digits: 2 },
@@ -34,6 +37,13 @@ const METRIC_META: Record<string, MetricMeta> = {
   "gps.min_satellites":         { unit: "", digits: 0 },
   "motors.motor_balance_index": { unit: "", digits: 2 },
   "parameters.anomaly_count":   { unit: "", digits: 0 },
+  "vtol.hover_s":               { unit: "s", digits: 0 },
+  "vtol.forward_s":             { unit: "s", digits: 0 },
+  "vtol.transitions":           { unit: "", digits: 0 },
+  "vtol.failed_transitions":    { unit: "", digits: 0 },
+  "vtol.hover_motor_peak_pct":  { unit: "%", digits: 0 },
+  "vtol.hover_current_a":       { unit: "A", digits: 1 },
+  "vtol.hover_sag_per_cell_v":  { unit: "V", digits: 2 },
   "ascent_profile.apogee_altitude_m":                { unit: "m AGL", digits: 0, qty: "altitude", suffix: " AGL" },
   "ascent_profile.time_to_apogee_s":                 { unit: "s", digits: 1 },
   "ascent_profile.peak_boost_g":                     { unit: "g", digits: 1 },
@@ -52,6 +62,9 @@ function lookup(messages: Node, path: string[]): string | undefined {
   }
   return typeof cur === "string" ? cur : undefined;
 }
+
+// "oscillation.hover_roll_peak_hz": a VTOL has each of these once per flight phase
+const PHASE_KEY = /^oscillation\.(hover|forward|transition|other)_(.+)$/;
 
 function splitKey(key: string): [string, string] {
   const i = key.indexOf(".");
@@ -74,7 +87,8 @@ export interface Labels {
 
 export function makeLabels(messages: AbstractIntlMessages): Labels {
   const meta = (key: string): MetricMeta => {
-    if (METRIC_META[key]) return METRIC_META[key];
+    const known = METRIC_META[key.replace(PHASE_KEY, "oscillation.$2")];
+    if (known) return known;
     const counts = /count|satellites|_n$|num_/.test(splitKey(key)[1]);
     return { unit: "", digits: counts ? 0 : 2 };
   };
@@ -86,7 +100,10 @@ export function makeLabels(messages: AbstractIntlMessages): Labels {
     metric(key, sys = "metric") {
       const [mod, name] = splitKey(key);
       const m = meta(key);
-      const label = lookup(messages, ["metrics", mod, name]) ??
+      const phase = PHASE_KEY.exec(key);
+      const base = phase && lookup(messages, ["metrics", "oscillation", phase[2]]);
+      const own = base ? `${base}, ${lookup(messages, ["phases", phase[1]]) ?? phase[1]}` : undefined;
+      const label = own ?? lookup(messages, ["metrics", mod, name]) ??
         name.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
       const unit = m.qty ? `${toUnit(0, m.qty, sys).unit}${m.suffix ?? ""}` : m.unit;
       return { label, unit, digits: m.digits };

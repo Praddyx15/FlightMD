@@ -12,7 +12,7 @@ detail in LLR-WEB-001 to 064. Design: `06-design/lld-web.md`.
 | Address | Page | Notes |
 |---|---|---|
 | `/` | Upload form and the recent list of this browser | HLR-WEB-001, 002, 014 |
-| `/report/<id>` | Progress, then the report | Server render first; `robots: noindex, nofollow`; HLR-WEB-003 to 013 |
+| `/report/<id>` | Progress, then the report | Server render first; `robots: noindex, nofollow`; HLR-WEB-003 to 013, 029 |
 | `/compare?a=<id>&b=<id>` | Comparison of two flights | Swaps `a` and `b` (replacing the address) when `a` flew later; HLR-WEB-015 |
 | `/airframe/<label>` | Trends, history, token, maintenance, alerts, applied changes | `<label>` is URL-encoded; HLR-WEB-016 to 020 |
 | any other | "Page not found" | `app/not-found.tsx` |

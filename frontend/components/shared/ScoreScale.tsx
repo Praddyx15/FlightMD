@@ -53,6 +53,7 @@ export function ScoreScale() {
         </ul>
       </div>
 
+      <p className="text-xs text-fg-muted">{t("held")}</p>
       <p className="text-xs text-fg-muted">{t("weights")}</p>
     </div>
   );
