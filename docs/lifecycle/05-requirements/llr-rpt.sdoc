@@ -538,9 +538,9 @@ UID: LLR-RPT-028
 STATUS: Active
 TITLE: Template table
 STATEMENT: >>>
-`TEMPLATES` maps a `kind` to a pair (plain-English text, fallback recommendation) for 42 kinds: 3
-`oscillation.*`, 5 `vibration.*`, 4 `motors.*`, 7 `gps.*`, 9 `ekf.*`, 4 `battery.*`, 8 `params.*` and 2
-`power.*`. The texts are constants; no value from the finding is put into them. The `oscillation.rate_d`
+`TEMPLATES` maps a `kind` to a pair (plain-English text, fallback recommendation) for 48 kinds: 4
+`oscillation.*`, 5 `vibration.*`, 4 `motors.*`, 7 `gps.*`, 9 `ekf.*`, 5 `battery.*`, 8 `params.*`, 2 `power.*`,
+3 `vtol.*` and `log_end.in_flight`. The texts are constants; no value from the finding is put into them. The `oscillation.rate_d`
 recommendation says to lower the rate D gain, never to raise it.
 <<<
 VERIFICATION: Test

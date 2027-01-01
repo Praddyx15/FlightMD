@@ -16,7 +16,7 @@ one report object, and writes the exports. It also holds the three functions tha
 | `flightmd_core/models/metadata.py` | `FlightMetadata`, `utc_iso`, `MIN_EPOCH_US` |
 | `flightmd_core/models/__init__.py`, `services/__init__.py` | Re-exports |
 | `services/score_calculator.py` | `ScoreCalculator`, `BANDS`, not-assessed label and grade |
-| `services/explanation_engine.py` | `TEMPLATES` (42 kinds), `CATEGORY_FALLBACK`, `ExplanationEngine` |
+| `services/explanation_engine.py` | `TEMPLATES` (48 kinds), `CATEGORY_FALLBACK`, `ExplanationEngine` |
 | `services/report_builder.py` | `ReportBuilder`: sanitise, sort, change sheet, report fields |
 | `services/ai_enhancer.py` | `AIEnhancer`, `clean_text`, `numbers_kept`, `SYSTEM_PROMPT` |
 | `services/weather_lookup.py` | `fetch_weather` (Open-Meteo) |

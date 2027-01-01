@@ -75,11 +75,12 @@ RELATIONS:
 [REQUIREMENT]
 UID: HLR-ANL-004
 STATUS: Active
-TITLE: The set of checks: ten built-ins plus plugins
+TITLE: The set of checks: eleven built-ins plus plugins
 STATEMENT: >>>
-The item shall supply fresh instances of the ten built-in checks in a fixed order (oscillation, vibration, EKF,
-battery, GPS, parameters, motors, ascent profile, board power, end of the log), followed by every plugin class found under the
-entry point group `flightmd.analysers`, each given the flight metadata of the log.
+The item shall supply fresh instances of the eleven built-in checks in a fixed order (oscillation, vibration, EKF,
+battery, GPS, parameters, motors, ascent profile, board power, end of the log, VTOL), followed by every plugin class
+found under the entry point group `flightmd.analysers`, each given the flight metadata of the log. A check made for
+certain vehicle frames only shall be left out for the others.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -111,7 +112,7 @@ TITLE: Score weights
 STATEMENT: >>>
 The item shall publish the score weight of each check by name, leaving out checks of weight 0. The built-in
 weights shall be oscillation 20, vibration 20, EKF 20, battery 15, GPS 15, parameters 5, motors 5 (sum 100) and
-ascent profile 0, board power 0 and end of the log 0. A plugin's weight shall be added to the set unchanged, so the total then
+ascent profile 0, board power 0, end of the log 0 and VTOL 0. A plugin's weight shall be added to the set unchanged, so the total then
 exceeds 100. The item shall also publish, by name, the score ceiling of each check that declares one; of the
 built-ins only the end of the log check does.
 <<<

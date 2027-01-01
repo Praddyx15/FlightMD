@@ -134,8 +134,8 @@ TITLE: Built-in list and order
 STATEMENT: >>>
 `registry.BUILTINS` lists, in this order, `OscillationAnalyser`, `VibrationAnalyser`, `EKFAnalyser`,
 `BatteryAnalyser`, `GPSAnalyser`, `ParameterAnalyser`, `MotorAnalyser`, `AscentProfileAnalyser`, `PowerAnalyser`,
-`LogEndAnalyser`. `analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package
-`flightmd_core.analysers` re-exports the ten classes and `load_analysers`.
+`LogEndAnalyser`, `VtolAnalyser`. `analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package
+`flightmd_core.analysers` re-exports the eleven classes and `load_analysers`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
