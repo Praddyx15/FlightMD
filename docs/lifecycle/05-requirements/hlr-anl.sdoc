@@ -151,8 +151,8 @@ tailsitter), from the firmware string first, then the autopilot type of a teleme
 format, and from the parameters only when none of these says, and shall give that one answer to every check and
 to the report. Sources that disagree shall be reported as a parse warning. An autopilot that nothing identifies
 shall stay unknown, and no check shall name a parameter of an autopilot other than the identified one. The item
-shall give the rate-loop P and D parameter names for an axis only for PX4 and ArduPilot multirotors and
-fixed-wing aircraft, giving none for VTOL, rover and unknown vehicles.
+shall give the rate-loop P and D parameter names for an axis only for PX4 and ArduPilot multirotors, fixed-wing
+aircraft and VTOL, for a VTOL those of the flight phase asked for, and none for rover and unknown vehicles.
 <<<
 RATIONALE: >>>
 Six checks each guessed the autopilot from the parameter names alone, and the parameter check took an unknown
@@ -388,6 +388,50 @@ RELATIONS:
   VALUE: SYS-008
 - TYPE: Parent
   VALUE: SYS-009
+
+[REQUIREMENT]
+UID: HLR-ANL-028
+STATUS: Active
+TITLE: Flight phases of a VTOL
+STATEMENT: >>>
+The item shall split the log of a VTOL (standard, tiltrotor or tailsitter) into hover, transition to forward
+flight, forward flight and transition to hover, on PX4 ULog, ArduPilot dataflash and telemetry logs, from what
+the autopilot logged about its own state, and shall leave a stretch unknown when the log does not say. Logs of
+other vehicles shall be treated as before.
+<<<
+RATIONALE: >>>
+A VTOL is a copter and a plane in one log. A number or an advice that does not say which of the two it is about
+is wrong half of the time.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers, parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-007
+- TYPE: Parent
+  VALUE: SYS-008
+
+[REQUIREMENT]
+UID: HLR-ANL-029
+STATUS: Active
+TITLE: VTOL check
+STATEMENT: >>>
+On a VTOL log only, the item shall report each transition with its start, direction and outcome (completed,
+aborted, failed, unfinished) and, where the log has the data, its duration, the height lost and the airspeed
+reached; the median and peak output and the headroom of each lift motor in settled hover; and the median hover
+current and the battery sag per cell it causes. It shall call a transition failed only when the autopilot said
+so. What the log cannot give shall be named in plain words and never estimated. The check shall not count in the
+score's weights.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-008
+- TYPE: Parent
+  VALUE: SYS-010
+- TYPE: Parent
+  VALUE: SYS-013
 
 [[/SECTION]]
 

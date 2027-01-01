@@ -33,6 +33,7 @@ from flightmd_core.services.ardupilot_parser import (
     _FIRMWARE_TO_VEHICLE_TYPE,
     ardupilot_nav_state,
     merge_esc,
+    quadplane_wing,
     store_instances,
 )
 from flightmd_core.services.columns import ColumnBuffer
@@ -87,7 +88,7 @@ COLUMNS = {
             *(f"cell{k}" for k in range(CELLS))],
     "gps": ["lat", "lon", "alt", "fix_type", "satellites_used", "hdop", "eph", "epv", "s_variance_m_s"],
     "gpos": ["lat", "lon", "alt"],
-    "ext": ["landed_state"],
+    "ext": ["landed_state", "vtol_state"],
     "esc": ["esc_rpm", "esc_voltage", "esc_current", "esc_temperature"],
     "esc_info": ["count", "esc_temperature"],
     "vib": ["vibration_x", "vibration_y", "vibration_z", "clipping_0", "clipping_1", "clipping_2"],
@@ -269,7 +270,7 @@ class MavlinkTelemetryParser:
                     add("gpos", (*head, msg.time_boot_ms * 1000, msg.lat / 1e7, msg.lon / 1e7, msg.alt / 1000))
 
                 elif mtype == "EXTENDED_SYS_STATE":
-                    add("ext", (*head, None, msg.landed_state))
+                    add("ext", (*head, None, msg.landed_state, getattr(msg, "vtol_state", 0)))
 
                 elif mtype == "ESC_STATUS":
                     for k in range(4):
@@ -369,6 +370,10 @@ class MavlinkTelemetryParser:
             arm_count = int((np.diff(armed) == 1).sum())
 
         params = _decode_params(raw_params, vehicle, autopilot)
+        if status is not None:
+            quadplane = autopilot == MAV_AUTOPILOT_ARDUPILOTMEGA and (
+                vehicle_kind == "VTOL" or (vehicle_kind == "Plane" and params.get("Q_ENABLE", 0) >= 1))
+            topics["vehicle_status"] = _add_vtol_state(status, frames, quadplane)
         duration_s = (t1 - t0) / 1e6
         # the receive clock is the GCS wall clock, close enough to UTC for a flight date
         log_start_utc = utc_iso(t0) if t0 > MIN_EPOCH_US else None
@@ -528,6 +533,36 @@ class MavlinkTelemetryParser:
                 }).reset_index(drop=True)
 
         return topics
+
+
+def _add_vtol_state(status, frames, quadplane: bool) -> pd.DataFrame:
+    """PX4's vehicle_type and transition columns for a VTOL, from EXTENDED_SYS_STATE, or
+    for a QuadPlane that doesn't send it, as far as its mode names tell.
+
+    @relation(LLR-PRS-101, scope=function)"""
+    ext = frames.get("ext")
+    if ext is not None:
+        # MAV_VTOL_STATE: 1 to forward, 2 to hover, 3 hover, 4 forward
+        ext = ext[ext["vtol_state"] > 0]
+    if ext is None or ext.empty:
+        if quadplane:
+            hb = frames["hb"]
+            names = _ardupilot_names(hb["custom_mode"].astype("int64"), hb["type"])
+            status = status.assign(vehicle_type=[quadplane_wing(n) for n in names])
+        return status
+
+    state = ext["vtol_state"]
+    rows = pd.DataFrame({
+        "timestamp": ext["timestamp"],
+        "vehicle_type": np.where(state == 4, 2, 1),
+        "in_transition_mode": state <= 2,
+        "in_transition_to_fw": state == 1,
+    })
+    # the state at every time either message came
+    times = pd.DataFrame({"timestamp": np.union1d(status["timestamp"], rows["timestamp"])})
+    times = times[times["timestamp"] >= status["timestamp"].iloc[0]]
+    out = pd.merge_asof(times, status, on="timestamp")
+    return pd.merge_asof(out, rows, on="timestamp").reset_index(drop=True)
 
 
 def _cells(bat: pd.DataFrame) -> pd.DataFrame:

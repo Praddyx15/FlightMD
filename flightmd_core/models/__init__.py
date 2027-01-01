@@ -7,6 +7,10 @@ from flightmd_core.models.findings import (
     Finding,
     AnalyserResult,
     ScoreHold,
+    VtolFlight,
+    VtolMotor,
+    VtolPhase,
+    VtolTransition,
     FlightMDReport,
 )
 
@@ -18,5 +22,9 @@ __all__ = [
     "Finding",
     "AnalyserResult",
     "ScoreHold",
+    "VtolFlight",
+    "VtolMotor",
+    "VtolPhase",
+    "VtolTransition",
     "FlightMDReport",
 ]

@@ -501,19 +501,116 @@ def test_progress_reported_through_the_index_and_the_read(monkeypatch, tmp_bin_p
 
 # covers: HLR-PRS-011, LLR-PRS-031
 def test_quadplane_status_says_hover_or_forward_flight():
-    """Q modes fly on the lift motors, every other mode on the wing; the motor
-    check needs to know which (a stopped lift motor in FBWA is not a dropout)."""
+    """Q modes fly on the lift motors and FBWA on the wing; the motor check needs to
+    know which (a stopped lift motor in FBWA is not a dropout). AUTO can be either."""
     from flightmd_core.services.ardupilot_parser import _vehicle_status
 
     arm = [(1_000_000, True)]
     modes = [(2_000_000, "QLOITER"), (5_000_000, "FBWA"), (9_000_000, "AUTO"), (12_000_000, "QRTL")]
     status, _ = _vehicle_status(arm, modes, "Plane", 0, quadplane=True)
     assert np.isnan(status["vehicle_type"].iloc[0])
-    assert status["vehicle_type"].tolist()[2:] == [1.0, 2.0, 2.0, 1.0]
+    hover, fbwa, auto, qrtl = status["vehicle_type"].tolist()[2:]
+    assert (hover, fbwa, qrtl) == (1.0, 2.0, 1.0)
+    assert np.isnan(auto)
+    assert "in_transition_mode" not in status.columns
 
     plain, _ = _vehicle_status(arm, modes, "Plane", 0)
     assert "vehicle_type" not in plain.columns
     assert plain["arming_state"].tolist() == status["arming_state"].tolist()
+
+
+QUADPLANE = {"Q_ENABLE": 1.0, "Q_TILT_ENABLE": 1.0, "Q_TAILSIT_ENABLE": 0.0}
+TAILSITTER = {"Q_ENABLE": 1.0, "Q_TILT_ENABLE": 0.0, "Q_TAILSIT_ENABLE": 1.0}
+
+
+def quadplane_log(legs, params, modes, extra=()):
+    """A log with QTUN at 25 Hz in each leg of (start_s, end_s, Trn, Ast)."""
+    messages = [FakeDFMessage("MSG", 0.0, Message="ArduPlane V4.5.7 (00000000)")]
+    messages += [FakeDFMessage("MODE", t, Mode=name) for t, name in modes]
+    for a, b, trn, ast in legs:
+        messages += [FakeDFMessage("QTUN", t, Trn=trn, Ast=ast) for t in np.arange(a, b, 0.04)]
+    messages += extra
+    messages.sort(key=lambda m: m.to_dict()["TimeUS"])
+    reader = FakeDFReader(messages, params)
+    reader.counts = {"QTUN": 1}
+    return reader
+
+
+def states(status):
+    """(whole second, state) for every change, state as one letter."""
+    out = []
+    for _, r in status.iterrows():
+        if r["in_transition_mode"]:
+            s = "f" if r["in_transition_to_fw"] else "h"
+        else:
+            s = {1.0: "H", 2.0: "F"}.get(r["vehicle_type"], "?")
+        if s != "?" and (not out or out[-1][1] != s):
+            out.append((round(r["timestamp"] / 1e6), s))
+    return out
+
+
+# covers: HLR-ANL-028, LLR-PRS-098
+def test_quadplane_phases_from_the_transition_field(monkeypatch, tmp_bin_path):
+    """Hover, 8 s to get going on the wing, 30 s of forward flight without QTUN, then a
+    QRTL that brakes (QPOS state 2 and 3) before it hovers."""
+    from flightmd_core.services import dataflash_reader
+    legs = [(0, 20, 0, 0), (20, 25, 0, 1), (25, 28, 1, 1), (28, 28.3, 2, 0), (58, 70, 0, 0)]
+    qpos = [FakeDFMessage("QPOS", t, State=2 if t < 59 else 3) for t in np.arange(58, 62, 0.04)]
+    qpos += [FakeDFMessage("QPOS", t, State=4) for t in np.arange(62, 70, 0.04)]
+    reader = quadplane_log(legs, QUADPLANE, [(0.0, "QLOITER"), (20.0, "AUTO"), (57.0, "QRTL")], qpos)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, **k: reader)
+    topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
+    assert states(topics["vehicle_status"]) == [(0, "H"), (20, "f"), (28, "F"), (58, "h"), (62, "H")]
+
+
+# covers: HLR-ANL-028, LLR-PRS-098
+def test_tailsitter_and_4_1_numbers_mean_other_things(monkeypatch, tmp_bin_path):
+    """Trn 1 is the way back to hover on a tailsitter; 4.1 had it at 3, and done at 4."""
+    from flightmd_core.services import dataflash_reader
+    modes = [(0.0, "QHOVER"), (10.0, "FBWA"), (40.0, "QHOVER")]
+    tail = [(0, 10, 0, 0), (10, 14, 0, 1), (14, 14.3, 2, 0), (40, 43, 1, 0), (43, 50, 0, 0)]
+    old = [(0, 10, 4, 0), (10, 14, 0, 1), (14, 14.3, 4, 0), (40, 43, 3, 0), (43, 50, 4, 0)]
+    for legs, params in ((tail, TAILSITTER), (old, {"Q_ENABLE": 1.0, "Q_TAILSIT_ANGLE": 45.0})):
+        reader = quadplane_log(legs, params, modes)
+        monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, r=reader, **k: r)
+        topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
+        assert states(topics["vehicle_status"]) == [(0, "H"), (10, "f"), (14, "F"), (40, "h"), (43, "H")]
+
+
+# covers: LLR-PRS-098
+def test_quadplane_on_the_ground_with_motors_off_is_not_flying_forward(monkeypatch, tmp_bin_path):
+    from flightmd_core.services import dataflash_reader
+    reader = quadplane_log([(0, 10, 2, 0), (60, 70, 2, 0)], QUADPLANE, [(0.0, "QLOITER")])
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, **k: reader)
+    topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
+    assert states(topics["vehicle_status"]) == [(0, "H")]
+
+
+# covers: HLR-ANL-029, LLR-PRS-099
+def test_quadplane_motor_outputs_and_airspeed(monkeypatch, tmp_bin_path):
+    """Motors by SERVOn_FUNCTION (33 is motor 1), full at Q_M_SPIN_MAX of the range."""
+    from flightmd_core.services import dataflash_reader
+    params = {**QUADPLANE, "SERVO5_FUNCTION": 33.0, "SERVO6_FUNCTION": 34.0, "SERVO3_FUNCTION": 70.0,
+              "Q_M_PWM_MIN": 1000.0, "Q_M_PWM_MAX": 2000.0, "Q_M_SPIN_MAX": 0.95}
+    extra = [FakeDFMessage("RCOU", 1.0, C3=1700, C5=1475, C6=1950), FakeDFMessage("RCOU", 2.0, C3=1700, C5=900, C6=2000)]
+    extra += [FakeDFMessage("ARSP", 1.0, I=0, Airspeed=3.0, H=1, Pri=1),
+              FakeDFMessage("ARSP", 1.0, I=1, Airspeed=17.0, H=1, Pri=1)]
+    reader = quadplane_log([(0, 5, 0, 0)], params, [(0.0, "QLOITER")], extra)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, **k: reader)
+    topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
+    motors = topics["actuator_motors"]
+    assert list(motors.columns) == ["timestamp", "control[0]", "control[1]"]
+    assert motors["control[0]"].tolist() == pytest.approx([0.5, 0.0])
+    assert motors["control[1]"].tolist() == pytest.approx([1.0, 1.0])
+    assert topics["airspeed_validated"]["calibrated_airspeed_m_s"].tolist() == [17.0]
+
+
+# covers: LLR-PRS-099
+def test_only_a_quadplane_log_has_its_servo_outputs_read(monkeypatch, tmp_bin_path):
+    messages = [FakeDFMessage("IMU", 0.0, I=0, GyrX=0.1, GyrY=0.2, GyrZ=0.3, AccX=1.0, AccY=2.0, AccZ=9.8),
+                FakeDFMessage("RCOU", 0.0, C1=1500), FakeDFMessage("ARSP", 0.0, I=0, Airspeed=3.0, H=1, Pri=0)]
+    topics, _, _ = parse(monkeypatch, tmp_bin_path, messages, {"SERVO1_FUNCTION": 33.0, "Q_M_PWM_MIN": 1000.0})
+    assert "actuator_motors" not in topics and "airspeed_validated" not in topics
 
 
 # covers: HLR-PRS-012, LLR-PRS-091

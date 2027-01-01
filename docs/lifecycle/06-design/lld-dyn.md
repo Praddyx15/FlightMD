@@ -21,6 +21,8 @@ requirement (RS-18).
 oscillation: vehicle_angular_velocity -> per gap-free stretch, 4 s Welch windows (resampled)
              -> per axis worst sustained peak in 1 Hz .. min(100 Hz, Nyquist) -> level -> finding
              -> gain advice by band (below 12 Hz rate P, 12-35 Hz D, above 35 Hz mechanical)
+             VTOL: the same for hover (hover gains), forward flight (forward gains) and the
+             transitions (reported, no gain advice) each on its own (LLR-DYN-069 to 071)
 vibration:   vehicle_imu_status metric > autopilot vibration topic > raw accelerometer (high-pass, 1 s RMS)
              -> 95th percentile level; clip counters or plateau clips; IMU error counters; IMU mismatch
 ekf:         armed rows -> innovation flags, solution bits (by source), ArduPilot faults and timeouts
@@ -37,6 +39,7 @@ ascent:      not a multirotor, VTOL or rover -> GPS altitude -> one prominent ap
 | Oscillation | Amplitude mild / moderate / severe | 5 / 15 / 40 deg/s | 009 |
 | Oscillation | Peak prominence at least | 25 (`MIN_PROMINENCE`) | 009 |
 | Oscillation | Band limits for the advice | 12 Hz, 35 Hz | 014, 015 |
+| Oscillation | In a VTOL transition | one level milder | 070 |
 | Oscillation | Lowest usable sample rate | 10 Hz | 002 |
 | Vibration | Clip counter warning | 100 | 032 |
 | Vibration | IMU error counter at least | 10 | 029 |

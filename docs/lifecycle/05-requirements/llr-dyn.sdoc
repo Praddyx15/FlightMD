@@ -188,9 +188,10 @@ UID: LLR-DYN-010
 STATUS: Active
 TITLE: Oscillation module score
 STATEMENT: >>>
-`OscillationAnalyser.analyse` starts `health_score` at 100.0 and for each axis whose level is not `"NONE"`
-subtracts `PENALTIES`: 30 for `SEVERE`, 15 for `MODERATE`, 5 for `MILD`, not going below 0.0, and adds one
-finding for that axis. An assessed log with no such axis returns 100.0 and no findings.
+`OscillationAnalyser.analyse` adds one finding for each axis, and on a VTOL each axis and phase (LLR-DYN-069),
+whose level is not `"NONE"`. `health_score` is 100.0 less, for each axis, the `PENALTIES` of its worst level: 30
+for `SEVERE`, 15 for `MODERATE`, 5 for `MILD`, not going below 0.0. An assessed log with no such axis returns
+100.0 and no findings.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -204,8 +205,10 @@ STATUS: Active
 TITLE: Oscillation key metrics
 STATEMENT: >>>
 For every assessed axis `OscillationAnalyser.analyse` writes three key metrics whether or not a finding fires:
-`<axis>_peak_hz` (Hz, 3 places), `<axis>_norm_amp` (the prominence, 3 places) and `<axis>_osc_amp_dps` (deg/s,
-2 places), with `<axis>` one of `roll`, `pitch`, `yaw`.
+`<axis>_peak_hz` (Hz, 3 places), `<axis>_norm_amp` (the prominence, 3 places) and `<axis>_osc_amp_dps` (deg/s, 2
+places), with `<axis>` one of `roll`, `pitch`, `yaw`. On a VTOL split by phase it writes them with `hover_`,
+`forward_`, `transition_` or `other_` in front as well, and the plain names carry the phase with the largest
+amplitude.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -358,6 +361,64 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-DYN-004
+
+[REQUIREMENT]
+UID: LLR-DYN-069
+STATUS: Active
+TITLE: Parts of a VTOL flight
+STATEMENT: >>>
+When `vtol_phases` gives phases, the in-air samples are analysed in four parts: settled hover (LLR-ANL-096),
+forward flight, transition (both directions and the 2 s of hover before it has settled) and other (phase
+unknown). A finding names its part in the title and text, and its time window is cut to the stretch of that part
+that holds the worst window. Hover and forward flight take their gains from `vtol_rate_gain_names`
+(LLR-ANL-120); on ArduPilot the D filter named for hover is `Q_A_RAT_<ax>_FLTD`, else `Q_A_RAT_<ax>_FILT`,
+whichever the log has. Without a gain in the log, or without a known phase, the recommendation says so and names
+none. Any other vehicle is one part, as before.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+
+[REQUIREMENT]
+UID: LLR-DYN-070
+STATUS: Active
+TITLE: Oscillation in a transition
+STATEMENT: >>>
+The transition part is cut into windows with `TRANSITION_OVERLAP` = 0.875 overlap instead of 0.5. In it a level
+counts one step lower: `SEVERE` as `MODERATE`, `MODERATE` as `MILD`, and `MILD` gives no finding. The finding
+has the kind `oscillation.transition`, no `param_changes` and no `params`, and recommends settling hover and
+forward flight first.
+<<<
+RATIONALE: >>>
+Attitude and airspeed both change on purpose in those few seconds, so part of the rate signal is the manoeuvre,
+and there is nothing to adjust from it alone. The limits are the ones of steady flight, one step milder. At half
+overlap a 7 s transition has one window and its last 2 s are never looked at.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+
+[REQUIREMENT]
+UID: LLR-DYN-071
+STATUS: Active
+TITLE: Axes of a tailsitter
+STATEMENT: >>>
+For a tailsitter `_axis_column` swaps the roll and yaw rate columns in forward flight on PX4 and in hover on
+ArduPilot.
+<<<
+RATIONALE: >>>
+The body turns 90 degrees between the two ways of flying. PX4 logs rates in the hover frame (`fw_rate_control`
+swaps them for its own use) and ArduPilot in the plane's (`tailsitter.cpp`).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
 
 [REQUIREMENT]
 UID: LLR-DYN-019

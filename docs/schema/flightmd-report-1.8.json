@@ -56,6 +56,17 @@
           "default": true,
           "title": "Assessed",
           "type": "boolean"
+        },
+        "vtol": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VtolFlight"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -680,6 +691,226 @@
       ],
       "title": "Severity",
       "type": "string"
+    },
+    "VtolFlight": {
+      "description": "What the `vtol` analyser worked out, on VTOL logs only.",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "phases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VtolPhase"
+          },
+          "title": "Phases",
+          "type": "array"
+        },
+        "hover_s": {
+          "default": 0.0,
+          "title": "Hover S",
+          "type": "number"
+        },
+        "forward_s": {
+          "default": 0.0,
+          "title": "Forward S",
+          "type": "number"
+        },
+        "transition_s": {
+          "default": 0.0,
+          "title": "Transition S",
+          "type": "number"
+        },
+        "transitions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VtolTransition"
+          },
+          "title": "Transitions",
+          "type": "array"
+        },
+        "motors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VtolMotor"
+          },
+          "title": "Motors",
+          "type": "array"
+        },
+        "hover_current_a": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hover Current A"
+        },
+        "hover_sag_per_cell_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hover Sag Per Cell V"
+        },
+        "not_available": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Not Available",
+          "type": "array"
+        }
+      },
+      "title": "VtolFlight",
+      "type": "object"
+    },
+    "VtolMotor": {
+      "description": "A lift motor in steady hover, in percent of its output range.",
+      "properties": {
+        "motor": {
+          "title": "Motor",
+          "type": "integer"
+        },
+        "output_median_pct": {
+          "title": "Output Median Pct",
+          "type": "number"
+        },
+        "output_peak_pct": {
+          "title": "Output Peak Pct",
+          "type": "number"
+        },
+        "headroom_pct": {
+          "title": "Headroom Pct",
+          "type": "number"
+        },
+        "at_limit_s": {
+          "title": "At Limit S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "motor",
+        "output_median_pct",
+        "output_peak_pct",
+        "headroom_pct",
+        "at_limit_s"
+      ],
+      "title": "VtolMotor",
+      "type": "object"
+    },
+    "VtolPhase": {
+      "description": "One stretch of flight, seconds from the start of the log.",
+      "properties": {
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        },
+        "t_start_s": {
+          "title": "T Start S",
+          "type": "number"
+        },
+        "t_end_s": {
+          "title": "T End S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phase",
+        "t_start_s",
+        "t_end_s"
+      ],
+      "title": "VtolPhase",
+      "type": "object"
+    },
+    "VtolTransition": {
+      "description": "None = not available in this log.",
+      "properties": {
+        "direction": {
+          "title": "Direction",
+          "type": "string"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "t_start_s": {
+          "title": "T Start S",
+          "type": "number"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "height_lost_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height Lost M"
+        },
+        "airspeed_start_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Airspeed Start Ms"
+        },
+        "airspeed_reached_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Airspeed Reached Ms"
+        }
+      },
+      "required": [
+        "direction",
+        "outcome",
+        "t_start_s"
+      ],
+      "title": "VtolTransition",
+      "type": "object"
     }
   },
   "properties": {

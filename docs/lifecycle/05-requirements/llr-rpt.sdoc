@@ -1253,6 +1253,21 @@ RELATIONS:
   VALUE: HLR-RPT-018
 
 [REQUIREMENT]
+UID: LLR-RPT-069
+STATUS: Active
+TITLE: VTOL section of the report PDF
+STATEMENT: >>>
+When a module result carries `vtol`, `report.html` prints a "VTOL Flight Phases" section before the findings:
+the seconds of hover, forward flight and transition, the hover current and sag, a table of the transitions, a
+table of the lift motors, and the lines of `not_available`. A number that is `None` is printed as a dash.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-018
+
+[REQUIREMENT]
 UID: LLR-RPT-065
 STATUS: Active
 TITLE: Airframe record rendering

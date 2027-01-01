@@ -27,6 +27,9 @@ class BaseAnalyser(ABC):
     critical_ceiling: Optional[float] = None
     # FlightMetadata of the log being analysed, set by registry.load_analysers()
     metadata: Any = None
+    # frames (Vehicle.frame) the module is for; None = every vehicle. One that
+    # is not for this vehicle is left out of the report, not listed as skipped
+    frames: Optional[tuple[str, ...]] = None
     # the vehicle it is from, decided once per log and set the same way
     vehicle: Optional[Vehicle] = None
 

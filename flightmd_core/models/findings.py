@@ -91,6 +91,47 @@ class Finding(BaseModel):
         return self
 
 
+class VtolPhase(BaseModel):
+    """One stretch of flight, seconds from the start of the log."""
+    phase: str                           # "hover" | "to_forward" | "forward" | "to_hover"
+    t_start_s: float
+    t_end_s: float
+
+
+class VtolTransition(BaseModel):
+    """None = not available in this log."""
+    direction: str                       # "to_forward" | "to_hover"
+    outcome: str                         # "completed" | "aborted" | "failed" | "unfinished" (the log ends first)
+    t_start_s: float
+    duration_s: Optional[float] = None
+    height_lost_m: Optional[float] = None        # start less the lowest point
+    airspeed_start_ms: Optional[float] = None
+    airspeed_reached_ms: Optional[float] = None  # highest, to_forward only
+
+
+class VtolMotor(BaseModel):
+    """A lift motor in steady hover, in percent of its output range."""
+    motor: int                           # the autopilot's number, from 1
+    output_median_pct: float
+    output_peak_pct: float               # 99th percentile
+    headroom_pct: float                  # 100 less the peak
+    at_limit_s: float
+
+
+class VtolFlight(BaseModel):
+    """What the `vtol` analyser worked out, on VTOL logs only."""
+    kind: Optional[str] = None           # "standard" | "tiltrotor" | "tailsitter"
+    phases: list[VtolPhase] = []
+    hover_s: float = 0.0
+    forward_s: float = 0.0
+    transition_s: float = 0.0
+    transitions: list[VtolTransition] = []
+    motors: list[VtolMotor] = []
+    hover_current_a: Optional[float] = None
+    hover_sag_per_cell_v: Optional[float] = None
+    not_available: list[str] = []        # what this log can't tell, in plain words
+
+
 class AnalyserResult(BaseModel):
     analyser: str
     display_name: str
@@ -106,6 +147,8 @@ class AnalyserResult(BaseModel):
     # False = this module could not check anything, which is not the same
     # as a clean 100. A skipped module is never assessed.
     assessed: bool = True
+    # 1.8: only on the `vtol` analyser's result
+    vtol: Optional[VtolFlight] = None
 
     @model_validator(mode="after")
     def _skipped_is_unassessed(self):

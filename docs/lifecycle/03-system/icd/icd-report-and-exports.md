@@ -85,6 +85,17 @@ Times inside a log are log-relative.
 | `processing_ms` | integer | ms | Time the module took |
 | `key_metrics` | map of string to number | per metric | Headline numbers; non-finite ones are dropped |
 | `assessed` | boolean | - | False when the module could check nothing; always false when skipped |
+| `vtol` | object or null | - | Only on the `vtol` module's result, which only a VTOL log has. Since 1.8 |
+
+`vtol` holds `kind`, `hover_s`, `forward_s`, `transition_s` (s), `hover_current_a` (A),
+`hover_sag_per_cell_v` (V), `not_available` (array of string: what this log cannot tell) and three arrays.
+Times are s, log-relative. A null number is not available in this log; it never stands for zero.
+
+| Array | Fields |
+|---|---|
+| `phases` | `phase` (`hover`, `to_forward`, `forward`, `to_hover`), `t_start_s`, `t_end_s` |
+| `transitions` | `direction` (`to_forward`, `to_hover`), `outcome` (`completed`, `aborted`, `failed`, `unfinished`), `t_start_s`, `duration_s`, `height_lost_m`, `airspeed_start_ms`, `airspeed_reached_ms` |
+| `motors` | `motor` (from 1), `output_median_pct`, `output_peak_pct`, `headroom_pct` (% of the output range), `at_limit_s` |
 
 ### 2.5 `FlightMetadata`
 
@@ -126,7 +137,7 @@ Times inside a log are log-relative.
 
 | Version | Change |
 |---|---|
-| 1.8 | `score_hold` and the ceilings behind it; `autopilot`, `vehicle_frame`, `vtol_kind` |
+| 1.8 | `score_hold` and the ceilings behind it; `autopilot`, `vehicle_frame`, `vtol_kind`; the `vtol` module and `AnalyserResult.vtol` |
 | 1.7 | `Finding.params`; `generated_at`; `log_sha256`, `source_format`, `planning_brief_sha256`, `gps_path_t_s`; `airframe_name` filled; new kinds and the `power` module |
 | 1.6 | `assessed`, `assessed_fraction`; `t_start_s`, `t_end_s`, `kind`, `confidence_level`; `armed_windows`, `parse_warnings`; the not-assessed score |
 | 1.5 | `location_name` |

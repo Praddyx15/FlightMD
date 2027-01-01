@@ -52,7 +52,12 @@ REQUIRED_ULOG_TOPICS: list[str] = [
     "vehicle_local_position",
     "vehicle_imu_status",
     "system_power",
+    # kept for a VTOL only
+    "vtol_vehicle_status",
+    "airspeed_validated",
+    "actuator_motors",
 ]
+VTOL_TOPICS = ("vtol_vehicle_status", "airspeed_validated", "actuator_motors")
 
 # vehicle_status.vehicle_type (VEHICLE_TYPE_* in vehicle_status.msg)
 VEHICLE_TYPES = {1: "Copter", 2: "Plane", 3: "Rover", 4: "Airship"}
@@ -138,6 +143,8 @@ class ULogParser:
 
         topics = self._extract_topics(ulog)
         params = self._extract_params(ulog)
+        if load_topic_names is not None and not _is_vtol(topics, params):
+            topics = {k: df for k, df in topics.items() if not k.startswith(VTOL_TOPICS)}
         metadata = self._extract_metadata(ulog, topics)
         metadata.parse_warnings = self._warnings(ulog)
         # after the metadata: a table of text, not a telemetry topic
@@ -295,6 +302,14 @@ class ULogParser:
         if len(xy) < 2:
             return None
         return round(float(np.hypot(*np.diff(xy, axis=0).T).sum()), 1)
+
+
+def _is_vtol(topics, params) -> bool:
+    """@relation(LLR-PRS-100, scope=function)"""
+    status = topics.get("vehicle_status")
+    if status is not None and "is_vtol" in status.columns and len(status):
+        return bool(status["is_vtol"].astype(bool).any())
+    return "VT_TYPE" in params
 
 
 def _vehicle_type(topics: dict[str, pd.DataFrame]) -> Optional[str]:

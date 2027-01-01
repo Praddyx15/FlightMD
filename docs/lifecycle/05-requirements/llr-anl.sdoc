@@ -186,9 +186,10 @@ UID: LLR-ANL-010
 STATUS: Active
 TITLE: load_analysers
 STATEMENT: >>>
-`load_analysers(metadata=None)` constructs one new instance of every class of `analyser_classes()`, sets its
-`metadata` attribute to the argument and returns the instances in order. A class whose constructor raises any
-`Exception` is left out and a warning naming it is logged.
+`load_analysers(metadata=None, vehicle=None)` constructs one new instance of every class of
+`analyser_classes()`, sets its `metadata` and `vehicle` attributes to the arguments and returns the instances in
+order. A class whose constructor raises any `Exception` is left out and a warning naming it is logged.
+LLR-ANL-121 says which others are left out.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
@@ -1347,15 +1348,12 @@ RELATIONS:
 [REQUIREMENT]
 UID: LLR-ANL-096
 STATUS: Active
-TITLE: Hover phases of a VTOL
+TITLE: Settled hover of a VTOL
 STATEMENT: >>>
-`vtol_hover_mask(topics, params, ts)` returns `None` when the frame of the vehicle (LLR-ANL-115) is
-not `vtol` and `vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per
-time in `ts` (us), true where the latest `vehicle_status` row at or before that time is hover and hover has held
-for `VTOL_HOVER_SETTLE_S` = 2.0 s or more, or has held since the first status row. A status row is hover when
-`vehicle_type` is `ROTARY_WING` = 1 (when that column has a value; else when `is_rotary_wing` is true) and
-neither `in_transition_mode` nor `in_transition_to_fw` is true. The mask is all false when there is no
-`vehicle_status` with a `timestamp`, or it has neither column.
+`vtol_hover_mask(topics, vehicle, ts)` in `phases.py` returns `None` when the vehicle's frame is not `vtol` and
+`vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per time in `ts`
+(us), true inside a hover run of `vtol_phases` (LLR-ANL-119) from `VTOL_HOVER_SETTLE_S` = 2.0 s after its start,
+or from its start when it is the first run of the log. It is all false when `vtol_phases` returns `None`.
 <<<
 RATIONALE: >>>
 A VTOL stops its lift motors in forward flight and its pusher in hover. Read as a multirotor, a public
@@ -1387,6 +1385,191 @@ RELATIONS:
   VALUE: HLR-ANL-017
 - TYPE: Parent
   VALUE: HLR-ANL-018
+
+[REQUIREMENT]
+UID: LLR-ANL-119
+STATUS: Active
+TITLE: Phases of a VTOL
+STATEMENT: >>>
+`vtol_phases(topics, vehicle)` returns `None` for a vehicle that is not a VTOL (LLR-ANL-096), for a log without
+`vehicle_status` rows, and for one whose status never gives a state. Otherwise it returns `VtolPhases` with
+`runs`, a list of (state, start us, end us) in time order without gaps, the last one ending at +infinity. The
+state of a status row is `HOVER` (3) when `vehicle_type` is 1, `FORWARD` (4) when it is 2 and `UNKNOWN` (0)
+otherwise; without a value in that column, `HOVER` or `FORWARD` by `is_rotary_wing`. `in_transition_mode` makes
+it `TO_HOVER` (2) and `in_transition_to_fw` makes it `TO_FORWARD` (1). `VtolPhases.mask(ts, *states)` is true
+for the times inside runs of those states; `within(windows, end)` cuts the runs down to the windows.
+<<<
+RATIONALE: >>>
+Every parser writes the state into `vehicle_status` under PX4's names (LLR-PRS-098, 101), so there is one place
+that reads it.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
+
+[REQUIREMENT]
+UID: LLR-ANL-120
+STATUS: Active
+TITLE: Rate gains of a VTOL by phase
+STATEMENT: >>>
+`vtol_rate_gain_names(vehicle, axis, phase, params)` returns the P and D names of the first pair of
+`VTOL_RATE_GAINS` whose P name is in `params`, with `None` for a D name that is not in `params`, and `(None,
+None)` when no pair fits. Hover: `MC_<AXIS>RATE_P/D` on PX4 and `Q_A_RAT_RLL/PIT/YAW_P/D` on ArduPilot. Forward:
+`FW_RR_P/D`, `FW_PR_P/D` and `FW_YR_P/D` on PX4; `RLL_RATE_P/D` and `PTCH_RATE_P/D`, else `RLL2SRV_P/D` and
+`PTCH2SRV_P/D`, on ArduPilot, and none for yaw.
+<<<
+RATIONALE: >>>
+Names checked in the firmware sources: ArduPlane 4.0.9 has `RLL2SRV_*`, 4.1.6 and later `RLL_RATE_*`; PX4 has
+the `FW_*_D` gains from 1.14. Going by what the log holds needs no version string.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-121
+STATUS: Active
+TITLE: Modules for some frames only
+STATEMENT: >>>
+`load_analysers` leaves out a module whose `frames` attribute is a tuple without the frame of the vehicle it was
+given. `frames` is `None` on `BaseAnalyser`, which means every vehicle, and so does calling it without a
+vehicle.
+<<<
+RATIONALE: >>>
+A copter's report should not list a VTOL check as not assessed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-004
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-122
+STATUS: Active
+TITLE: VTOL check result
+STATEMENT: >>>
+`VtolAnalyser` (`vtol`, weight 0, frames `vtol`) returns a skipped result when `vtol_phases` returns `None`.
+Otherwise its `AnalyserResult.vtol` holds the kind, the runs of hover, forward flight and transitions inside the
+in-air windows (s, 3 places), the seconds of hover, forward flight and transition, and what LLR-ANL-123 to 127
+give. Its module score is 100 less 30 per critical and 15 per warning finding, and the key metrics repeat the
+headline numbers.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-123
+STATUS: Active
+TITLE: Transitions
+STATEMENT: >>>
+Each `TO_FORWARD` or `TO_HOVER` run that starts in the air is one transition. It is `completed` when the run
+after it is `FORWARD` or `HOVER` respectively, `unfinished` when no run follows, else `aborted`. A `TO_FORWARD`
+run that follows forward flight is the lift motors helping a slow aircraft and counts as forward flight. A
+`HOVER` run followed directly by `FORWARD`, or the reverse after `MIN_FORWARD_S` = 5.0 s in the air, is a
+completed transition without a duration.
+<<<
+RATIONALE: >>>
+ArduPlane sets the same field for assistance as for a transition (`assisted_flight` in `quadplane.cpp`). Logs
+before ArduPlane 4.1 and telemetry logs without a VTOL state only show that the mode changed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-124
+STATUS: Active
+TITLE: Transition numbers
+STATEMENT: >>>
+The duration is the length of the run in s (1 place), `None` when the log starts or ends inside it. The height
+lost is the height at the start less the lowest height during the run, not below 0, from
+`vehicle_local_position.z`, else `vehicle_global_position.alt`. Airspeed comes from `airspeed_validated` only,
+leaving out rows its valid flag rejects: the sample nearest the start within 1 s, and for a transition to
+forward flight the highest during the run. What has no data, or belongs to a run without a duration, is `None`,
+and the reason is added to `not_available`.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-125
+STATUS: Active
+TITLE: Failed and aborted transitions
+STATEMENT: >>>
+An aborted or unfinished transition to forward flight is `failed` when a logged message matches "transition
+failed", "quadchute" or "quad-chute" in any case, or `fixed_wing_system_failure` or `vtol_transition_failsafe`
+of `vtol_vehicle_status` turns true, from its start to `GAVE_UP_MARGIN_US` = 2 s after its end. A failed one
+gives the finding `vtol.transition_failed` (critical), an aborted one `vtol.transition_aborted` (info), both
+with the time window and the numbers the log has.
+<<<
+RATIONALE: >>>
+The messages are those of ArduPlane `quadplane.cpp` and PX4 `vtol_att_control_main.cpp` (1.13 to 1.16), which
+send them at their own critical level. A pilot may call a transition off, so without a message it is not a
+failure.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-126
+STATUS: Active
+TITLE: Lift motors in hover
+STATEMENT: >>>
+From `actuator_motors` (`control[i]`, 0 to 1) at the times of settled hover in the air, when those add up to
+`MIN_HOVER_S` = 5.0 s or more, the check gives each motor its median and 99th percentile output in percent, the
+headroom (100 less that percentile) and the seconds at or above `SATURATED_AT` = 0.99. Left out are motors with
+a median below `IDLE_OUTPUT` = 0.05 and, except on a tailsitter, PX4 rotors whose `CA_ROTOR<i>_AX` is above 0.5
+in size. A motor at its limit for `SATURATED_S` = 1.0 s without a break gives the finding
+`vtol.motor_saturation` (warning).
+<<<
+RATIONALE: >>>
+1 s is how long ArduPilot's own thrust loss check waits (`THRUST_LOSS_CHECK_TRIGGER_SEC` in `crash_check.cpp`);
+a shorter burst is ordinary attitude control. 0.99 allows for outputs logged in whole microseconds.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-127
+STATUS: Active
+TITLE: Battery in hover
+STATEMENT: >>>
+`pack_resistance(topics, params)` in `battery.py` gives the samples, the pack resistance and the cell count the
+battery check itself works with (LLR-ANL-048). The VTOL check reports the median current over settled hover of
+`MIN_HOVER_S` or more, and resistance x that current / cells as the sag per cell (V, 3 places). Without a
+resistance above zero only the current is given. No finding is made from it.
+<<<
+RATIONALE: >>>
+The battery check already judges the sag at the peak current; this number says what hovering alone costs.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
 
 [[/SECTION]]
 

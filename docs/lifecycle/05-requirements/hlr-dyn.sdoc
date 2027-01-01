@@ -103,13 +103,13 @@ The oscillation check shall attribute a peak below 12 Hz to the rate P gain, a p
 the rate D gain or D-term filtering, and a peak at 35 Hz or above to a mechanical cause with no gain change. It
 shall name the P or D gain of the autopilot and frame type found in the parameter set (PX4 or ArduPilot,
 multirotor or fixed wing) and shall give a numeric change only when that gain is in the log with a value above
-zero: the P gain times 0.87, or the D gain times 0.85. It shall give no numeric change for a VTOL, a rover, an
-unknown vehicle, ArduPilot fixed-wing yaw or a PX4 fixed-wing D gain.
+zero: the P gain times 0.87, or the D gain times 0.85. It shall give no numeric change for a rover, an
+unknown vehicle, ArduPilot fixed-wing yaw or a PX4 fixed-wing D gain. HLR-DYN-025 says the same for a VTOL.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
 Tests cover the P band for PX4 multirotor, PX4 fixed wing, ArduPilot multirotor, rover and an unknown vehicle,
-and the D band for PX4 multirotor. The mechanical band, VTOL, ArduPilot fixed wing and the D-band filter names
+and the D band for PX4 multirotor. The mechanical band, ArduPilot fixed wing and the D-band filter names
 are checked by inspection of `_finding` and of `RATE_GAINS` in `vehicle.py`.
 <<<
 ALLOCATION: analysers
@@ -134,6 +134,28 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: SYS-016
+
+[REQUIREMENT]
+UID: HLR-DYN-025
+STATUS: Active
+TITLE: Oscillation of a VTOL per flight phase
+STATEMENT: >>>
+On a VTOL log that says when it hovered, the oscillation check shall look at settled hover, forward flight and
+the transitions separately, shall name the phase in each finding, shall advise on the hover gains for hover and
+on the forward flight gains for forward flight, by the names this log's firmware uses, and shall give no gain
+advice for a transition. An axis shall cost the module score its worst phase once.
+<<<
+RATIONALE: >>>
+Hover and forward flight are flown by different controllers with their own gains (`Q_A_RAT_*` and `RLL_RATE_*`,
+`MC_*` and `FW_*`). In a transition both are at work, so an oscillation there points at neither.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-013
+- TYPE: Parent
+  VALUE: SYS-008
 
 [[/SECTION]]
 

@@ -29,6 +29,7 @@ from flightmd_core.analysers.motors import MotorAnalyser
 from flightmd_core.analysers.ascent_profile import AscentProfileAnalyser
 from flightmd_core.analysers.power import PowerAnalyser
 from flightmd_core.analysers.log_end import LogEndAnalyser
+from flightmd_core.analysers.vtol import VtolAnalyser
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ BUILTINS: list[type[BaseAnalyser]] = [
     AscentProfileAnalyser,
     PowerAnalyser,
     LogEndAnalyser,
+    VtolAnalyser,
 ]
 
 
@@ -78,15 +80,18 @@ def analyser_classes() -> list[type[BaseAnalyser]]:
 def load_analysers(metadata=None, vehicle=None) -> list[BaseAnalyser]:
     """Fresh instances of every analyser. Pass the log's FlightMetadata so
     modules that care about firmware version or log format can see it, and
-    the vehicle identify_vehicle() found, so they all go by the same one.
+    the vehicle identify_vehicle() found, so they all go by the same one;
+    a module made for other frames is then left out.
 
-    @relation(LLR-ANL-010, scope=function)"""
+    @relation(LLR-ANL-010, LLR-ANL-121, scope=function)"""
     out = []
     for cls in analyser_classes():
         try:
             a = cls()
         except Exception as e:
             logger.warning(f"analyser {getattr(cls, 'name', cls.__name__)!r} failed to start: {e}")
+            continue
+        if vehicle is not None and a.frames is not None and vehicle.frame not in a.frames:
             continue
         a.metadata = metadata
         a.vehicle = vehicle

@@ -24,6 +24,17 @@ run `python scripts/export_schema.py`, add a section here.
   "unknown"), `vehicle_frame` ("multirotor", "fixed_wing", "vtol", "rover",
   "unknown") and `vtol_kind` ("standard", "tiltrotor", "tailsitter" or null):
   the one vehicle identity every check went by. `vehicle_type` is unchanged.
+- New analyser `vtol` (weight 0), only in the report of a VTOL, and
+  `AnalyserResult.vtol` on its result: `phases` (hover, to_forward, forward,
+  to_hover), `transitions` with outcome, duration, height lost and airspeed,
+  `motors` with output and headroom in hover, `hover_current_a`,
+  `hover_sag_per_cell_v`, and `not_available`, which says what the log can't
+  tell. Null on every other module.
+- On a VTOL the oscillation findings are per flight phase (the title ends in "in
+  Hover", "in Forward Flight" or "in Transition"), and its key metrics come with
+  `hover_`, `forward_`, `transition_` or `other_` in front next to the plain names.
+- New `Finding.kind` values: `oscillation.transition`,
+  `vtol.transition_failed`, `vtol.transition_aborted`, `vtol.motor_saturation`.
 
 ## 1.7
 

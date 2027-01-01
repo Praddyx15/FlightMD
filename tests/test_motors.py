@@ -234,11 +234,12 @@ class TestVtol:
 
     # covers: LLR-ANL-096
     def test_hover_mask(self):
-        from flightmd_core.analysers.motors import vtol_hover_mask
+        from flightmd_core.analysers.phases import vtol_hover_mask
+        from flightmd_core.analysers.vehicle import Vehicle
         ts = np.arange(0, 100, 1.0) * 1e6
-        assert vtol_hover_mask({}, {"FRAME_CLASS": 1.0, "ATC_RAT_RLL_P": 0.1}, ts) is None
+        assert vtol_hover_mask({}, Vehicle("ardupilot", "multirotor"), ts) is None
         status = vtol_status([(0, 1), (20, 2), (80, 1)])
-        hover = vtol_hover_mask({"vehicle_status": status}, QUADPLANE, ts)
+        hover = vtol_hover_mask({"vehicle_status": status}, Vehicle("ardupilot", "vtol"), ts)
         assert hover[:20].all()                  # hovering from the start: no settle time
         assert not hover[20:82].any()            # forward flight, then 2 s to spin up
         assert hover[82:].all()

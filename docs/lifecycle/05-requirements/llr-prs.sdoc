@@ -44,12 +44,13 @@ UID: LLR-PRS-002
 STATUS: Active
 TITLE: ULog topics loaded
 STATEMENT: >>>
-`ULogParser.parse` passes `load_topic_names` to pyulog. The default is `REQUIRED_ULOG_TOPICS`, 17 names:
+`ULogParser.parse` passes `load_topic_names` to pyulog. The default is `REQUIRED_ULOG_TOPICS`, 20 names:
 `vehicle_angular_velocity`, `angular_velocity`, `sensor_accel`, `estimator_status`,
 `estimator_innovation_test_ratios`, `estimator_sensor_bias`, `estimator_selector_status`, `battery_status`,
 `vehicle_gps_position`, `sensor_gps`, `sensor_gnss_relative`, `esc_status`, `vehicle_status`,
-`vehicle_land_detected`, `vehicle_local_position`, `vehicle_imu_status`, `system_power`. `None` loads every
-topic in the file. Topics not in the list are not read and no warning is added.
+`vehicle_land_detected`, `vehicle_local_position`, `vehicle_imu_status`, `system_power`, and
+`vtol_vehicle_status`, `airspeed_validated` and `actuator_motors`, which only a VTOL keeps (LLR-PRS-100). `None`
+loads every topic in the file. Topics not in the list are not read and no warning is added.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
@@ -588,8 +589,10 @@ with one row per event in time order (an arm event before a mode at the same tim
 until the first mode). When there are arm events it puts a first row at timestamp 0 with the state opposite
 to the first event, and `arming_state` is int64; with no arm events the `arming_state` column is left out. The
 arm count is the number of armed events that arrive while disarmed. When `quadplane` is true (the parser
-passes it for a Plane log whose `Q_ENABLE` is 1 or more) the frame also has `vehicle_type`: 1.0 from a mode
-whose name starts with `Q`, 2.0 from any other mode, NaN until the first mode.
+passes it for a Plane log whose `Q_ENABLE` is 1 or more) the frame also has `vehicle_type`. With `states`
+(LLR-PRS-098) it is 2.0 in forward flight and 1.0 in the other states, with a row per change, and the frame has
+`in_transition_to_fw` and `in_transition_mode`. Without, it is what `quadplane_wing` gives for the mode: NaN for `AUTO`,
+`GUIDED`, `RTL`, `AVOID_ADSB` and `LOITERALTQLAND`, which can be either, 1.0 when the name starts with `Q`, else 2.0.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers
@@ -598,6 +601,80 @@ RELATIONS:
   VALUE: HLR-PRS-011
 - TYPE: Parent
   VALUE: HLR-PRS-003
+
+[REQUIREMENT]
+UID: LLR-PRS-098
+STATUS: Active
+TITLE: QuadPlane states from the dataflash log
+STATEMENT: >>>
+`_vtol_states` returns `None` when the log has no `QTUN` with a `Trn` field, else (us, state) per change, with
+the numbers of `vtol_phases`. A `QTUN` row is forward flight when `Trn` is done and to-hover when `Trn` is the
+tailsitter's way back; else to-forward when bit 0 of `Ast` is set, and hover otherwise. Done is 2 and the way
+back 1 (on a tailsitter only) when the log has `Q_TILT_ENABLE` or `Q_TAILSIT_ENABLE`; else 4 and 3. Done without
+`Ast` is hover in a mode whose name starts with `Q`. A `QPOS` row at most `QTUN_GAP_US` = 0.5 s old with state 2
+or 3 makes it to-hover. A gap of more than 0.5 s between rows is forward flight, except in a `Q` mode other than
+`QRTL`.
+<<<
+RATIONALE: >>>
+`QTUN` is written only while the lift motors run. The rules are those of `get_mav_vtol_state` and the enums of
+`quadplane.h` (4.1), `transition.h` and `tailsitter.h` (4.2 and later).
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
+
+[REQUIREMENT]
+UID: LLR-PRS-099
+STATUS: Active
+TITLE: QuadPlane motor outputs and airspeed
+STATEMENT: >>>
+`QTUN`, `QPOS`, `ARSP` and `RCOU` are read only when the log's index has `QTUN`. `_vtol_topics` writes
+`actuator_motors` with `control[m]` for each output whose `SERVO<n>_FUNCTION` is 33 to 40 (motors 1 to 8) or 82
+to 85 (9 to 12): (pwm - `Q_M_PWM_MIN`) / (`Q_M_PWM_MAX` - `Q_M_PWM_MIN`) / `Q_M_SPIN_MAX`, held to 0 to 1, and
+nothing when the PWM range is not in the log. `airspeed_validated` comes from the `ARSP` instance `Pri` names,
+with `H` as the valid flag.
+<<<
+RATIONALE: >>>
+`RCOU` and `QTUN` are large messages. No other log pays for them.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-PRS-100
+STATUS: Active
+TITLE: VTOL topics of a ULog
+STATEMENT: >>>
+After reading, `ULogParser.parse` drops `vtol_vehicle_status`, `airspeed_validated` and `actuator_motors` when
+it loaded the default list and the log is not from a VTOL: no true `is_vtol` in `vehicle_status`, or, without
+that column, no `VT_TYPE` parameter.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-PRS-101
+STATUS: Active
+TITLE: VTOL state of a telemetry log
+STATEMENT: >>>
+`_add_vtol_state` adds `vehicle_type`, `in_transition_mode` and `in_transition_to_fw` to `vehicle_status` from
+`EXTENDED_SYS_STATE.vtol_state` (1 to forward, 2 to hover, 3 hover, 4 forward; 0 is left out), with a row at
+every time either message came. Without it, a QuadPlane (an ArduPilot HEARTBEAT of a VTOL type, or of a plane
+with `Q_ENABLE` of 1 or more) gets `vehicle_type` from `quadplane_wing` per HEARTBEAT.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
 
 [REQUIREMENT]
 UID: LLR-PRS-032

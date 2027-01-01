@@ -17,6 +17,11 @@ on where the peak sits:
   MID..HIGH_BAND_HZ    D term / D filtering -> reduce D, lower D cutoff
   > HIGH_BAND_HZ       mechanical / noise   -> no gain change, check frame
 
+A VTOL flies on two sets of gains, so its hover, its forward flight and its
+transitions are looked at one by one. Hover and forward flight get advice for
+the gains that were flying it; in a transition both loops share the aircraft
+and no gain can be blamed, so that one is only reported.
+
 @relation(LLR-DYN-001, LLR-DYN-019, scope=file)
 """
 
@@ -26,8 +31,8 @@ from scipy import signal
 
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, find_col, sample_rate_hz, to_list, when
-from flightmd_core.analysers.phases import flight_phases
-from flightmd_core.analysers.vehicle import rate_gain_names
+from flightmd_core.analysers.phases import FORWARD, HOVER, TO_FORWARD, TO_HOVER, flight_phases, vtol_phases
+from flightmd_core.analysers.vehicle import rate_gain_names, vtol_rate_gain_names
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category, ParamRecommendation
 )
@@ -49,6 +54,9 @@ MID_BAND_HZ = 12.0
 HIGH_BAND_HZ = 35.0
 
 SEGMENT_S = 4.0
+OVERLAP = 0.5
+# a transition takes 5-10 s, two windows at half overlap with the end of it unseen
+TRANSITION_OVERLAP = 0.875
 GAP_FACTOR = 5.0
 MIN_RATE_HZ = 10.0      # tlog ATTITUDE at 2-4 Hz can't see a control-loop oscillation
 CHART_FREQ_MIN = 0.5
@@ -60,6 +68,9 @@ NOTCH = {
     "px4": ["IMU_GYRO_NF0_FRQ", "IMU_GYRO_NF0_BW"],
     "ardupilot": ["INS_HNTCH_ENABLE", "INS_HNTCH_FREQ"],
 }
+D_FILTER_OLD = "ATC_RAT_{ax}_FILT"      # ArduPilot before 4.0
+PHASE_WORDS = {"hover": "in hover", "forward": "in forward flight", "transition": "in transition",
+               "other": "outside the known flight phases"}
 _AP_AXIS = {"roll": "RLL", "pitch": "PIT", "yaw": "YAW"}
 
 
@@ -82,18 +93,22 @@ class OscillationAnalyser(BaseAnalyser):
         }
         phases = flight_phases(topics)
         vehicle = self.identity(params)
+        parts = _vtol_parts(topics, vehicle)
 
         findings: list[Finding] = []
-        health_score = 100.0
         key_metrics: dict[str, float] = {}
         assessed_any = False
         slow_rate = None
 
-        for axis, col in axes.items():
+        levels: dict[str, str] = {}
+        for axis, col, part, keep in (
+                (axis, _axis_column(axes, axis, vehicle, part), part, keep)
+                for part, keep in parts for axis in axes):
             if col is None:
                 continue
             d = df[["timestamp", col]].dropna().sort_values("timestamp")
-            d = d[phases.mask(d["timestamp"].to_numpy(float), "in_air")]
+            t = d["timestamp"].to_numpy(float)
+            d = d[phases.mask(t, "in_air") & (keep(t) if keep else True)]
             ts = d["timestamp"].to_numpy(float)
             x = d[col].to_numpy(float)
             fs = sample_rate_hz(ts, 0.0)
@@ -101,26 +116,42 @@ class OscillationAnalyser(BaseAnalyser):
                 slow_rate = fs
                 continue
 
-            spec = self._spectrogram(ts, x, fs)
+            spec = self._spectrogram(ts, x, fs, TRANSITION_OVERLAP if part == "transition" else OVERLAP)
             if spec is None:
                 continue
             assessed_any = True
             res = self._worst(spec)
+            if part is not None:
+                _keep_to_stretch(ts, res)
             # print(axis, res["peak_hz"], res["amp_dps"], res["prominence"])
 
-            key_metrics[f"{axis}_peak_hz"] = round(res["peak_hz"], 3)
-            key_metrics[f"{axis}_norm_amp"] = round(res["prominence"], 3)
-            key_metrics[f"{axis}_osc_amp_dps"] = round(res["amp_dps"], 2)
+            numbers = {
+                f"{axis}_peak_hz": round(res["peak_hz"], 3),
+                f"{axis}_norm_amp": round(res["prominence"], 3),
+                f"{axis}_osc_amp_dps": round(res["amp_dps"], 2),
+            }
+            if part is not None:
+                key_metrics.update({f"{part}_{k}": v for k, v in numbers.items()})
+            # the plain names carry the worst part, which is all there is but on a VTOL
+            if part is None or numbers[f"{axis}_osc_amp_dps"] >= key_metrics.get(f"{axis}_osc_amp_dps", 0.0):
+                key_metrics.update(numbers)
 
             chart = {"axis": axis, **self._chart(spec), "peak_hz": res["peak_hz"],
                      "norm_amp": res["prominence"], "amp_dps": res["amp_dps"]}
 
             level = self._level(res)
+            if part == "transition":
+                # the attitude loops are chasing a moving target here, so a brief mild one is
+                # normal, and there is nothing to change: one step milder than in steady flight
+                level = {"SEVERE": "MODERATE", "MODERATE": "MILD"}.get(level, "NONE")
             if level == "NONE":
                 continue
-            health_score = max(0.0, health_score - PENALTIES[level])
-            findings.append(self._finding(axis, level, res, fs, chart, params, vehicle, phases))
+            # one axis costs its worst part once, not once per part
+            if PENALTIES[level] > PENALTIES.get(levels.get(axis), 0):
+                levels[axis] = level
+            findings.append(self._finding(axis, level, res, fs, chart, params, vehicle, phases, part))
 
+        health_score = max(0.0, 100.0 - sum(PENALTIES[lv] for lv in levels.values()))
         if not assessed_any:
             if slow_rate is not None:
                 return self._skip(
@@ -139,7 +170,7 @@ class OscillationAnalyser(BaseAnalyser):
             key_metrics=key_metrics,
         )
 
-    def _spectrogram(self, ts, x, fs):
+    def _spectrogram(self, ts, x, fs, overlap=OVERLAP):
         """Per-window PSDs over every gap-free stretch. Returns the band
         frequencies, PSD columns, window centre times (µs) and the full
         frequency axis + mean PSD for the chart; None if no stretch is long
@@ -160,7 +191,7 @@ class OscillationAnalyser(BaseAnalyser):
                 continue
             y = np.interp(grid, t_seg, x[seg])
             f, tt, S = signal.spectrogram(
-                y, fs=fs, window="hann", nperseg=nper, noverlap=nper // 2,
+                y, fs=fs, window="hann", nperseg=nper, noverlap=int(nper * overlap),
                 detrend="constant", scaling="density", mode="psd",
             )
             freqs = f
@@ -175,7 +206,7 @@ class OscillationAnalyser(BaseAnalyser):
         return {
             "freqs": freqs, "band": band, "S": S,
             "times": np.concatenate(times), "df": float(freqs[1] - freqs[0]),
-            "fs": fs, "seg_us": nper * dt_us,
+            "fs": fs, "seg_us": nper * dt_us, "hop_s": nper * (1 - overlap) * dt_us / 1e6,
         }
 
     def _worst(self, spec):
@@ -212,13 +243,13 @@ class OscillationAnalyser(BaseAnalyser):
         half = spec["seg_us"] / 2
         t0 = float(spec["times"][same].min() - half) if same.any() else None
         t1 = float(spec["times"][same].max() + half) if same.any() else None
-        hop_s = spec["seg_us"] / 2e6
         return {
             "peak_hz": peak_hz,
             "amp_dps": float(amp_s[j]),
             "prominence": float(prom_s[j]),
             "t0": t0, "t1": t1,
-            "duration_s": float(same.sum() * hop_s),
+            "at": float(spec["times"][j]),
+            "duration_s": float(same.sum() * spec["hop_s"]),
             "fs": spec["fs"],
         }
 
@@ -247,13 +278,19 @@ class OscillationAnalyser(BaseAnalyser):
             "amplitudes": to_list(np.sqrt(psd[::step])),   # rad/s/√Hz
         }
 
-    def _finding(self, axis, level, res, fs, chart, params, vehicle, phases) -> Finding:
+    def _finding(self, axis, level, res, fs, chart, params, vehicle, phases, part=None) -> Finding:
         """@relation(LLR-DYN-013, LLR-DYN-014, LLR-DYN-015, LLR-DYN-016, LLR-DYN-017, LLR-DYN-018, scope=function)"""
         hz = res["peak_hz"]
         amp = res["amp_dps"]
         severity = {"SEVERE": Severity.CRITICAL, "MODERATE": Severity.WARNING, "MILD": Severity.INFO}[level]
         threshold = {"SEVERE": AMP_SEVERE, "MODERATE": AMP_MODERATE, "MILD": AMP_MILD}[level]
-        p_name, d_name = rate_gain_names(vehicle, axis)
+        if part == "transition":
+            return self._transition_finding(axis, severity, res, fs, chart)
+        if part in ("hover", "forward"):
+            p_name, d_name = vtol_rate_gain_names(vehicle, axis, part, params)
+        else:
+            p_name, d_name = rate_gain_names(vehicle, axis)
+        on_lift_motors = vehicle.frame == "multirotor" or part == "hover"
 
         changes: list[ParamRecommendation] = []
         touched: list[str] = []
@@ -276,7 +313,10 @@ class OscillationAnalyser(BaseAnalyser):
             if d_name:
                 touched = [d_name]
                 filt = D_FILTER.get(vehicle.autopilot)
-                if filt and vehicle.frame == "multirotor":
+                if part == "hover" and vehicle.autopilot == "ardupilot":
+                    names = [n.replace("ATC_", "Q_A_").format(ax=_AP_AXIS[axis]) for n in (filt, D_FILTER_OLD)]
+                    filt = next((n for n in names if n in params), None)
+                if filt and on_lift_motors:
                     touched.append(filt.format(ax=_AP_AXIS[axis]))
             cur = params.get(d_name) if d_name else None
             if cur is not None and cur > 0:
@@ -294,13 +334,23 @@ class OscillationAnalyser(BaseAnalyser):
                    "if it persists, set up a notch filter at this frequency.")
             touched = list(NOTCH.get(vehicle.autopilot, []))
 
-        if not changes and kind != "oscillation.mechanical" and p_name is None:
+        where = PHASE_WORDS[part] if part else phases.describe()
+        if vehicle.frame == "vtol" and kind != "oscillation.mechanical":
+            if changes:
+                rec += f" This gain flies the aircraft {where} only."
+            elif part in ("hover", "forward"):
+                rec = (f"No gain value is suggested: this log has no {axis} {kind[-1].upper()} gain for the "
+                       f"controller that flies the aircraft {where}.")
+            else:
+                rec = ("No gain is suggested: the log does not say whether the hover or the forward flight "
+                       "controller was flying the aircraft here.")
+        elif not changes and kind != "oscillation.mechanical" and p_name is None:
             rec += f" (No {axis} gain is suggested for this vehicle type: {vehicle.frame}, {vehicle.autopilot}.)"
 
         tech = (
             f"{axis.capitalize()} rate oscillation at {hz:.1f} Hz, amplitude {amp:.1f} deg/s "
             f"({level.lower()}, threshold {threshold:.0f} deg/s), peak {res['prominence']:.0f}x "
-            f"the noise floor, present for ~{res['duration_s']:.0f} s {phases.describe()}. "
+            f"the noise floor, present for ~{res['duration_s']:.0f} s {where}. "
             f"Rate data at {fs:.0f} Hz."
         )
         quality = min(1.0, (fs / 2) / (2 * hz)) if hz > 0 else 1.0
@@ -308,7 +358,7 @@ class OscillationAnalyser(BaseAnalyser):
             category=Category.OSCILLATION,
             severity=severity,
             kind=kind,
-            title=f"{axis.capitalize()}-Axis Oscillation at {hz:.1f} Hz",
+            title=f"{axis.capitalize()}-Axis Oscillation at {hz:.1f} Hz" + _title_end(part),
             technical_summary=tech,
             plain_english=tech,
             recommendation=rec,
@@ -318,3 +368,82 @@ class OscillationAnalyser(BaseAnalyser):
             params=touched,
             **when(res["t0"], res["t1"]),
         )
+
+    def _transition_finding(self, axis, severity, res, fs, chart) -> Finding:
+        """@relation(LLR-DYN-070, scope=function)"""
+        hz, amp = res["peak_hz"], res["amp_dps"]
+        tech = (
+            f"{axis.capitalize()} rate oscillation at {hz:.1f} Hz, amplitude {amp:.1f} deg/s, for "
+            f"~{res['duration_s']:.0f} s while the aircraft was in transition between hover and forward flight. "
+            f"Rate data at {fs:.0f} Hz."
+        )
+        return Finding(
+            category=Category.OSCILLATION,
+            severity=severity,
+            kind="oscillation.transition",
+            title=f"{axis.capitalize()}-Axis Oscillation at {hz:.1f} Hz" + _title_end("transition"),
+            technical_summary=tech,
+            plain_english=tech,
+            recommendation=(
+                "No gain change is suggested: the hover and the forward flight controllers share the aircraft in a "
+                "transition. Settle hover and forward flight first, then look at the transition again."
+            ),
+            confidence=confidence(amp / AMP_MODERATE - 1, res["duration_s"]),
+            chart_data=chart,
+            **when(res["t0"], res["t1"]),
+        )
+
+
+def _title_end(part) -> str:
+    if part in (None, "other"):
+        return ""
+    return " in " + PHASE_WORDS[part][len("in "):].title()
+
+
+def _keep_to_stretch(ts, res) -> None:
+    """A part of a VTOL flight comes in several stretches, with other flying in between.
+    Point the finding at the one with the worst of it."""
+    if res["t0"] is None:
+        return
+    breaks = np.flatnonzero(np.diff(ts) > 1e6)
+    k = int(np.searchsorted(ts[breaks], res["at"]))
+    first = ts[breaks[k - 1] + 1] if k else ts[0]
+    last = ts[breaks[k]] if k < len(breaks) else ts[-1]
+    res["t0"], res["t1"] = max(res["t0"], float(first)), min(res["t1"], float(last))
+
+
+def _vtol_parts(topics, vehicle):
+    """[(part, us -> mask)] of flight to look at on its own. (None, None) is the whole
+    flight: for anything but a VTOL, and for a VTOL whose log doesn't say when it hovers.
+
+    @relation(LLR-DYN-069, scope=function)"""
+    vp = vtol_phases(topics, vehicle)
+    if vp is None:
+        return [(None, None)]
+
+    def hover(t):
+        return vp.settled_hover(t)
+
+    def forward(t):
+        return vp.mask(t, FORWARD)
+
+    def transition(t):
+        # with the first moments of hover, when it is still slowing down
+        return vp.mask(t, TO_FORWARD, TO_HOVER, HOVER) & ~hover(t)
+
+    def other(t):
+        return ~(hover(t) | forward(t) | transition(t))
+
+    return [("hover", hover), ("forward", forward), ("transition", transition), ("other", other)]
+
+
+def _axis_column(axes, axis, vehicle, part):
+    """The rate column of an axis. A tailsitter pitches through 90 degrees between its two
+    ways of flying, so its roll in one is its yaw in the other. PX4 logs rates in the hover
+    frame and ArduPilot in the plane's.
+
+    @relation(LLR-DYN-071, scope=function)"""
+    turned = {"px4": "forward", "ardupilot": "hover"}.get(vehicle.autopilot)
+    if vehicle.vtol_kind == "tailsitter" and part == turned:
+        axis = {"roll": "yaw", "yaw": "roll"}.get(axis, axis)
+    return axes[axis]

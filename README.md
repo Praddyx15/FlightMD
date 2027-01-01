@@ -205,11 +205,12 @@ with a volume, if you need history to stick.
 | GPS | Fix loss, HDOP, satellites, jamming and spoofing state, sustained for 2 s | 15 % |
 | Parameters | Firmware metadata ranges, tighter safe ranges where they matter, risky combinations | 5 % |
 | Motors | Per-motor balance at hover, real ESC dropouts | 5 % |
+| VTOL phases | Hover, transition and forward flight; transition time, height lost and airspeed; lift motor headroom and battery sag in hover | not scored |
 | Power supply | Board 5 V rail and power flags | not scored |
 | Ascent & Recovery | Apogee, boost and parachute deployment for rockets and balloons | not scored |
 
-Advice is vehicle-aware: multicopter rate-gain advice isn't given to fixed-wing, VTOL or rover
-logs. A module that can't run is left out of the score and shown as "Not assessed".
+Advice is vehicle-aware: multicopter rate-gain advice isn't given to fixed-wing or rover logs, and a
+VTOL gets its hover gains for hover and its forward gains for forward flight. A module that can't run is left out of the score and shown as "Not assessed".
 
 New analysers can be added as plugins without touching the core: see
 [`docs/plugins.md`](docs/plugins.md).

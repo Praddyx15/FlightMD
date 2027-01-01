@@ -15,22 +15,24 @@ checks that are not flight dynamics.
 | File | Contents | LLR |
 |---|---|---|
 | `analysers/base.py` | `BaseAnalyser`: declared inputs, `is_applicable`, `missing_inputs`, `safe_analyse`, `_skip` | 001..006 |
-| `analysers/registry.py`, `analysers/__init__.py` | Built-in list and order, plugin entry points, weights, score ceilings | 007..011, 113 |
+| `analysers/registry.py`, `analysers/__init__.py` | Built-in list and order, plugin entry points, weights, score ceilings | 007..011, 113, 121 |
 | `analysers/helpers.py` | Column lookup, runs, rates, downsampling, time windows, confidence | 012..017 |
-| `analysers/phases.py` | Armed and in-air windows (`FlightPhases`) | 018..024 |
-| `analysers/vehicle.py` | The one vehicle identity: firmware, HEARTBEAT, format, then parameters; rate gain names | 025..028, 115..118 |
+| `analysers/phases.py` | Armed and in-air windows (`FlightPhases`); hover, forward flight and transitions of a VTOL (`VtolPhases`) | 018..024, 096, 119 |
+| `analysers/vehicle.py` | The one vehicle identity: firmware, HEARTBEAT, format, then parameters; rate gain names, per phase on a VTOL | 025..028, 115..118, 120 |
 | `analysers/gps.py` | GPS check | 029..042 |
 | `analysers/battery.py` | Battery check | 043..054, 095, 104, 105 |
-| `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |
+| `analysers/motors.py` | Motor and ESC check | 055..064, 097 |
 | `analysers/power.py` | Board power check (weight 0) | 065..069 |
 | `analysers/log_end.py` | End of the log check (weight 0, score ceiling 49) | 107..113 |
+| `analysers/vtol.py` | VTOL check: phases, transitions, lift motors and battery in hover (weight 0, VTOL logs only) | 122..127 |
 | `analysers/parameters.py` | Parameter range and combination check; firmware tables | 070..087, 098, 099, 101..103, 106, 114 |
 | `scripts/gen_param_tables.py` | Generator of the firmware parameter tables (data) | 088..094, 100 |
 
 ## 2 Structure and data flow
 
 ```
-load_analysers(metadata) -> [built-ins in fixed order] + [plugins from entry points]
+load_analysers(metadata, vehicle) -> [built-ins in fixed order] + [plugins from entry points]
+                                     less those made for other frames
 for each: missing_inputs(topics) is None ? safe_analyse(topics, params) : skipped result
 safe_analyse: analyse() inside try; an exception becomes a skipped result with the error text
 analyse:  flight_phases(topics) -> keep in-air or armed rows -> rules -> findings, penalty
@@ -39,7 +41,7 @@ analyse:  flight_phases(topics) -> keep in-air or armed rows -> rules -> finding
 ```
 
 Each rule returns its findings and its penalty, so the module score is the sum of what fired. The
-weights (GPS 15, battery 15, motors 5, parameters 5, power 0) live on the classes and are read by the
+weights (GPS 15, battery 15, motors 5, parameters 5, power, end of the log and VTOL 0) live on the classes and are read by the
 score calculator of the report item.
 
 ## 3 Thresholds
@@ -63,6 +65,8 @@ score calculator of the report item.
 | Motors | ESC temperature warning | 80 deg C | 061 |
 | Motors | Dropout (`STOPPED_RPM`, `OTHERS_FLYING_RPM`, `RPM_DROPOUT_MS`) | 100 rpm, 1000 rpm, 100 ms | 062 |
 | Motors | VTOL: time in hover before a motor is judged (`VTOL_HOVER_SETTLE_S`) | 2.0 s | 096 |
+| VTOL | Lift motor at its limit (`SATURATED_AT`), without a break | 0.99 of its range, 1.0 s | 126 |
+| VTOL | Settled hover needed for motor and battery numbers | 5.0 s | 126, 127 |
 | Power | 5 V rail outside | 4.3 to 5.8 V | 067 |
 | End of the log | Height above the take-off point, estimator / GPS alone | 5 m / 15 m | 109 |
 | End of the log | Height and position no older than; height window | 2.0 s; 1.0 s | 109, 110 |

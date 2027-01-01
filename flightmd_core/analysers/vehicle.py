@@ -220,6 +220,43 @@ RATE_GAINS = {
 }
 
 
+# The two loops of a VTOL. ArduPlane's are Q_A_RAT_* in hover (quadplane.cpp) and the
+# fixed-wing ones in forward flight, which were RLL2SRV_* until 4.0 and are RLL_RATE_*
+# since 4.1 (AP_RollController.cpp); PX4's are MC_* and FW_*. First name the log has wins.
+VTOL_RATE_GAINS = {
+    ("px4", "hover"): {
+        "roll":  [("MC_ROLLRATE_P", "MC_ROLLRATE_D")],
+        "pitch": [("MC_PITCHRATE_P", "MC_PITCHRATE_D")],
+        "yaw":   [("MC_YAWRATE_P", "MC_YAWRATE_D")],
+    },
+    ("px4", "forward"): {
+        "roll":  [("FW_RR_P", "FW_RR_D")],
+        "pitch": [("FW_PR_P", "FW_PR_D")],
+        "yaw":   [("FW_YR_P", "FW_YR_D")],
+    },
+    ("ardupilot", "hover"): {
+        "roll":  [("Q_A_RAT_RLL_P", "Q_A_RAT_RLL_D")],
+        "pitch": [("Q_A_RAT_PIT_P", "Q_A_RAT_PIT_D")],
+        "yaw":   [("Q_A_RAT_YAW_P", "Q_A_RAT_YAW_D")],
+    },
+    ("ardupilot", "forward"): {
+        "roll":  [("RLL_RATE_P", "RLL_RATE_D"), ("RLL2SRV_P", "RLL2SRV_D")],
+        "pitch": [("PTCH_RATE_P", "PTCH_RATE_D"), ("PTCH2SRV_P", "PTCH2SRV_D")],
+    },
+}
+
+
+def vtol_rate_gain_names(vehicle: Vehicle, axis: str, phase: str, params: dict) -> tuple:
+    """(P gain, D gain) of the loop that flies a VTOL in that phase ("hover" or
+    "forward"), as this log's firmware names them; None for one the log doesn't have.
+
+    @relation(LLR-ANL-120, scope=function)"""
+    for p, d in VTOL_RATE_GAINS.get((vehicle.autopilot, phase), {}).get(axis, []):
+        if p in params:
+            return p, d if d in params else None
+    return None, None
+
+
 def rate_gain_names(vehicle: Vehicle, axis: str) -> tuple:
     """(P name, D name) for this vehicle and axis; (None, None) when there's
     no gain we'd recommend touching (VTOL, rover, unknown).
