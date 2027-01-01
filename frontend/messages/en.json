@@ -739,6 +739,8 @@
     "moduleScore": "{module}",
     "appliedOn": "Flight it came from",
     "verifiedBy": "Next flight",
-    "compare": "Compare the two"
+    "compare": "Compare the two",
+    "loadOlder": "Load older changes",
+    "loadingOlder": "Loading…"
   }
 }

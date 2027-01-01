@@ -165,7 +165,10 @@ A-Z a-z 0-9 _>", "from_value": number | null, "to_value": number}] (1 to 50), "a
 "note": "<at most 500>"}`. 400 "report_id must be a finished flight tagged with this airframe.". 201 the stored
 row `{"id", "airframe_label", "report_id", "changes", "applied_by", "note", "created_at", "verify"}`.
 
-`GET` answers the rows newest first. `verify` is `{"status": "pending" | "improved" | "worse" | "mixed" |
+`GET` answers the rows newest first, all of them as a list. With `?limit=` (1 to 500) the answer is
+`{"airframe_label", "changes", "has_more"}` with the newest `limit` rows; `before=<id>`, the last `id` of the page
+before, gives the next older ones. 400 "before needs a limit." or "before must be the id of a change of this
+airframe.". `verify` is `{"status": "pending" | "improved" | "worse" | "mixed" |
 "unchanged", "next_report_id", "findings_resolved", "findings_new", "metric_deltas": {"overall_score",
 "module.<analyser>"}}`.
 

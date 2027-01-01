@@ -29,11 +29,11 @@ const trends = (ids: string[], total: number, more?: boolean) => ({
 });
 
 const urls: string[] = [];
-function serve(answer: (query: URLSearchParams) => Response) {
+function serve(answer: (query: URLSearchParams) => Response, changes: (query: URLSearchParams) => Response = () => Response.json([])) {
   vi.stubGlobal("fetch", async (input: string) => {
     const url = new URL(input);
     if (url.pathname.endsWith("/config")) return Response.json(config);
-    if (url.pathname.endsWith("/changes")) return Response.json([]);
+    if (url.pathname.endsWith("/changes")) return changes(url.searchParams);
     urls.push(url.pathname + url.search);
     return answer(url.searchParams);
   });
@@ -75,6 +75,50 @@ describe("airframe page history", () => {
     renderWithIntl(<AirframeTrendsPage />);
     expect((await screen.findByTestId("Overall score")).textContent).toBe("1:a.ulg 2:b.ulg");
     expect(screen.queryByRole("button", { name: "Load older flights" })).toBeNull();
+  });
+});
+
+describe("applied changes", () => {
+  const change = (id: string) => ({
+    id, report_id: "a", changes: [{ name: `GAIN_${id}`, from_value: 1, to_value: 2 }], applied_by: "user", created_at: 1_760_000_000,
+    verify: { status: "pending", next_report_id: null, findings_resolved: [], findings_new: [], metric_deltas: {} },
+  });
+  const flights = () => Response.json(trends(["a"], 1, false));
+
+  // covers: HLR-WEB-020, LLR-WEB-005
+  it("loads the newest first and older ones on request", async () => {
+    const queries: string[] = [];
+    serve(flights, (q) => {
+      queries.push(q.toString());
+      return Response.json(q.get("before") ? { changes: [change("c")], has_more: false } : { changes: [change("a"), change("b")], has_more: true });
+    });
+    renderWithIntl(<AirframeTrendsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load older changes" }));
+    expect(await screen.findByText("GAIN_c")).toBeInTheDocument();
+    expect(screen.getAllByText(/^GAIN_/).map((e) => e.textContent)).toEqual(["GAIN_a", "GAIN_b", "GAIN_c"]);
+    expect(screen.queryByRole("button", { name: "Load older changes" })).toBeNull();
+    expect(queries).toEqual(["limit=20", "limit=20&before=b"]);
+  });
+
+  // covers: HLR-WEB-020
+  it("keeps what is shown when older ones cannot be loaded", async () => {
+    serve(flights, (q) => (q.get("before")
+      ? Response.json({ detail: "Try later." }, { status: 500 })
+      : Response.json({ changes: [change("a")], has_more: true })));
+    renderWithIntl(<AirframeTrendsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Load older changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try later.");
+    expect(screen.getByText("GAIN_a")).toBeInTheDocument();
+  });
+
+  // covers: HLR-WEB-020, LLR-WEB-005
+  it("takes the plain list of an API without paging", async () => {
+    serve(flights, () => Response.json([change("a")]));
+    renderWithIntl(<AirframeTrendsPage />);
+    expect(await screen.findByText("GAIN_a")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load older changes" })).toBeNull();
   });
 });
 

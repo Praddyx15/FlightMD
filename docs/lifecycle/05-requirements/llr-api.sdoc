@@ -895,7 +895,24 @@ TITLE: List applied changes
 STATEMENT: >>>
 `GET /airframe/{label}/changes` gives 400 "Invalid airframe label." for an unusable label, applies the token
 check, and answers the airframe's changes newest first, each with a `verify` computed when read
-(LLR-API-095).
+(LLR-API-095). Without `limit` the answer is the list of all of them.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-021
+
+[REQUIREMENT]
+UID: LLR-API-123
+STATUS: Active
+TITLE: Changes page
+STATEMENT: >>>
+With `limit` (1 to 500, else 422) the answer is an object: `airframe_label`, `changes` with the newest `limit`
+changes in the order of LLR-API-093, and `has_more`, which tells whether there are older ones. `before`, the `id`
+of a change of the airframe, moves the page to the changes that come after it in that order; 400 "before must be
+the id of a change of this airframe." for any other value, 400 "before needs a limit." without `limit`. Only the
+changes of the page are verified.
 <<<
 VERIFICATION: Test
 ALLOCATION: api

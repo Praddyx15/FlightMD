@@ -118,11 +118,12 @@ with `&before=<report id>` when it is given one (fallback code `trends`); `getAi
 `alert_rules`, `webhook_url` (`airframeUpdate`); `addMaintenanceEntry` is `POST /airframe/<label>/maintenance`
 with `date`, `maintenance_type` and optional `notes` (`maintenance`); `recordAppliedChanges` is `POST
 /airframe/<label>/changes` with the change record as given (`changesSave`); `getAppliedChanges` is `GET
-/airframe/<label>/changes` (`changes`). The bodies are sent as `Content-Type: application/json`.
+/airframe/<label>/changes?limit=20`, with `&before=<change id>` when it is given one (`changes`); a plain list, from
+an API without paging, is taken as the only page. The bodies are sent as `Content-Type: application/json`.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-Tests check the two addresses of `getTrends`; none calls the other functions. A review reads them against the
+Tests check the two addresses of `getTrends` and of `getAppliedChanges`; none calls the other functions. A review reads them against the
 API's interface.
 <<<
 ALLOCATION: web

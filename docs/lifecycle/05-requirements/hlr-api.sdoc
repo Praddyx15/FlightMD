@@ -414,7 +414,8 @@ parameter changes (name, optional old value, new value), who applied them (`user
 note. `GET /airframe/{label}/changes` shall list them newest first, each with a verification: `pending` until a
 different log is uploaded for the airframe after the change was recorded, then `improved`, `worse`, `mixed` or
 `unchanged`, from the findings that name a changed parameter and from score changes of 2.0 points or more, with
-the resolved and new finding titles and the score changes. Both routes need the token.
+the resolved and new finding titles and the score changes. It shall list all of them, or a page of them when asked
+for one. Both routes need the token.
 <<<
 VERIFICATION: Test
 ALLOCATION: api

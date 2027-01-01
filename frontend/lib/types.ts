@@ -289,6 +289,11 @@ export interface ChangeRecord {
   verify: ChangeVerify;
 }
 
+export interface ChangesPage {
+  changes: ChangeRecord[];
+  has_more: boolean;
+}
+
 export interface NewChangeRecord {
   report_id: string;
   changes: AppliedParam[];

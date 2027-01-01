@@ -11,6 +11,7 @@ It is computed when read, and stored again whenever a tagged report lands.
 
 import json
 import logging
+import math
 import time
 import uuid
 from typing import Optional
@@ -107,6 +108,18 @@ def verify(before: FlightSummary, after: Optional[FlightSummary], changed: set[s
     }
 
 
+def _row(r) -> dict:
+    return {
+        "id": r["id"],
+        "airframe_label": r["airframe_label"],
+        "report_id": r["report_id"],
+        "changes": json.loads(r["changes_json"]),
+        "applied_by": r["applied_by"],
+        "note": r["note"],
+        "created_at": r["created_at"],
+    }
+
+
 class ParamChangeStore:
     def add(self, airframe_label: str, report_id: str, changes: list[dict], applied_by: str,
             note: Optional[str] = None) -> dict:
@@ -127,26 +140,25 @@ class ParamChangeStore:
         )
         return row
 
-    def for_airframe(self, airframe_label: str) -> list[dict]:
-        """Newest first.
+    def for_airframe(self, airframe_label: str, limit: int = -1, before: Optional[dict] = None) -> list[dict]:
+        """Newest first; with `limit` at most that many, with `before` only the ones after that
+        change in the list. -1 is SQLite's own "no limit".
 
-        @relation(LLR-API-093, scope=function)"""
+        @relation(LLR-API-093, LLR-API-123, scope=function)"""
+        at, last_id = (before["created_at"], before["id"]) if before else (math.inf, "")
+        # created_at <= ? lets the index skip the newer rows; the rest is for changes of the same moment
         rows = db.get().query(
-            "SELECT * FROM param_changes WHERE airframe_label = ? ORDER BY created_at DESC, id",
-            (airframe_label,),
+            "SELECT * FROM param_changes WHERE airframe_label = ? AND created_at <= ? AND (created_at < ? OR id > ?)"
+            " ORDER BY created_at DESC, id LIMIT ?",
+            (airframe_label, at, at, last_id, limit),
         )
-        return [
-            {
-                "id": r["id"],
-                "airframe_label": r["airframe_label"],
-                "report_id": r["report_id"],
-                "changes": json.loads(r["changes_json"]),
-                "applied_by": r["applied_by"],
-                "note": r["note"],
-                "created_at": r["created_at"],
-            }
-            for r in rows
-        ]
+        return [_row(r) for r in rows]
+
+    def get(self, airframe_label: str, change_id: str) -> Optional[dict]:
+        """@relation(LLR-API-123, scope=function)"""
+        r = db.get().query_one(
+            "SELECT * FROM param_changes WHERE id = ? AND airframe_label = ?", (change_id, airframe_label))
+        return _row(r) if r else None
 
     def save_verify(self, change_id: str, result: dict) -> None:
         """@relation(LLR-API-096, scope=function)"""
@@ -161,7 +173,6 @@ def with_verification(airframe_label: str, changes: list[dict]) -> list[dict]:
 
     @relation(LLR-API-095, scope=function)"""
     out = []
-    # todo page the list itself once somebody has hundreds of changes on one airframe
     for ch in changes:
         before = job_store.flight(airframe_label, ch["report_id"])
         if before is None:

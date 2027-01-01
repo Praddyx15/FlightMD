@@ -4,6 +4,7 @@ import type {
   AlertRule,
   AnalyseResponse,
   ChangeRecord,
+  ChangesPage,
   DiffResponse,
   FlightMDReport,
   NewChangeRecord,
@@ -355,6 +356,14 @@ export async function recordAppliedChanges(airframeLabel: string, body: NewChang
   );
 }
 
-export async function getAppliedChanges(airframeLabel: string): Promise<ChangeRecord[]> {
-  return airframeRequest(airframeLabel, `/airframe/${af(airframeLabel)}/changes`, {}, "changes");
+export const CHANGES_PAGE = 20;
+
+// the newest changes, or with `before` (the last id already loaded) the page after those
+export async function getAppliedChanges(airframeLabel: string, before?: string): Promise<ChangesPage> {
+  const query = new URLSearchParams({ limit: String(CHANGES_PAGE) });
+  if (before) query.set("before", before);
+  const path = `/airframe/${af(airframeLabel)}/changes?${query}`;
+  const page = await airframeRequest<ChangesPage | ChangeRecord[]>(airframeLabel, path, {}, "changes");
+  // an API without paging sends the whole list
+  return Array.isArray(page) ? { changes: page, has_more: false } : page;
 }

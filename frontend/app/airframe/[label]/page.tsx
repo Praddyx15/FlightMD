@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeftRight, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AirframeAuthError, getAirframeConfig, getAppliedChanges, getTrends } from "@/lib/api";
-import type { AirframeConfigResponse, ChangeRecord, TrendsResponse } from "@/lib/types";
+import type { AirframeConfigResponse, ChangesPage, TrendsResponse } from "@/lib/types";
 import { fmtDateTime, fmtScore } from "@/lib/format";
 import { TONE_CLASSES, findingsHoldScore, scoreColour, scoreTone } from "@/lib/utils";
 import { useErrorText } from "@/lib/errors";
@@ -32,7 +32,7 @@ type Load =
   | { phase: "locked"; error: AirframeAuthError }
   | { phase: "error"; message: string }
   // changes is null when the API doesn't have the endpoint (older server)
-  | { phase: "ready"; trends: TrendsResponse; config: AirframeConfigResponse; changes: ChangeRecord[] | null };
+  | { phase: "ready"; trends: TrendsResponse; config: AirframeConfigResponse; changes: ChangesPage | null };
 
 export default function AirframeTrendsPage() {
   const t = useTranslations("airframe");
@@ -256,7 +256,7 @@ export default function AirframeTrendsPage() {
         </section>
       )}
 
-      {changes && <ChangesPanel changes={changes} />}
+      {changes && <ChangesPanel airframeLabel={label} first={changes} />}
 
       {panels}
 

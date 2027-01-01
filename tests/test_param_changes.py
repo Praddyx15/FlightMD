@@ -306,6 +306,43 @@ class TestChangesEndpoints:
         ids = [c["id"] for c in (await client.get("/airframe/Quad-1/changes", headers=auth)).json()]
         assert ids == [second, first]
 
+    # covers: HLR-API-021, LLR-API-093, LLR-API-123
+    @pytest.mark.asyncio
+    async def test_pages_add_up_to_the_whole_list(self, client, database):
+        auth = claim()
+        flight("before")
+        for i in range(9):
+            row = param_change_store.add("Quad-1", "before", BODY["changes"], "user", f"change {i}")
+            # three at each moment, so pages end between changes of the same time
+            database.execute("UPDATE param_changes SET created_at = ? WHERE id = ?", (1_000.0 + i // 3, row["id"]))
+        whole = (await client.get("/airframe/Quad-1/changes", headers=auth)).json()
+        assert isinstance(whole, list) and len(whole) == 9
+
+        got, query = [], "limit=2"
+        for more in (True, True, True, True, False):
+            page = (await client.get(f"/airframe/Quad-1/changes?{query}", headers=auth)).json()
+            assert list(page) == ["airframe_label", "changes", "has_more"]
+            assert page["has_more"] is more
+            got += page["changes"]
+            query = f"limit=2&before={got[-1]['id']}"
+        assert got == whole
+
+        exact = (await client.get("/airframe/Quad-1/changes?limit=9", headers=auth)).json()
+        assert (len(exact["changes"]), exact["has_more"]) == (9, False)
+
+    # covers: LLR-API-123
+    @pytest.mark.asyncio
+    async def test_bad_cursors_and_limits(self, client):
+        auth = claim()
+        flight("before")
+        here = param_change_store.add("Quad-1", "before", BODY["changes"], "user")["id"]
+        elsewhere = param_change_store.add("Quad-2", "before", BODY["changes"], "user")["id"]
+        for query, status in (("limit=0", 422), ("limit=501", 422), (f"before={here}", 400),
+                              (f"limit=5&before={elsewhere}", 400), ("limit=5&before=nope", 400)):
+            resp = await client.get(f"/airframe/Quad-1/changes?{query}", headers=auth)
+            assert resp.status_code == status, query
+        assert (await client.get("/airframe/Quad-1/changes?limit=5")).status_code == 401
+
 
 class TestRefreshPending:
     # covers: HLR-API-021, LLR-API-096

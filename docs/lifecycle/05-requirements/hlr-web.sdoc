@@ -587,12 +587,13 @@ The airframe page shall list each record of applied parameter changes: its verif
 improved, unchanged, worse, mixed) as an icon and a word; who marked it and when; each parameter with its old and
 new value; the note; and, once a later flight exists, the findings resolved, the findings new and the change in
 overall score, module scores and key metrics, with links to the report the change came from, the next flight and
-the comparison of the two. A pending record shall say to fly again with the same label.
+the comparison of the two. A pending record shall say to fly again with the same label. The newest 20 records are
+loaded first; while there are older ones the page shall offer to load the 20 before them.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test exercises `ChangesPanel.tsx`, which has no LLR yet. A review reads it with `getAppliedChanges`
-(LLR-WEB-005).
+Tests exercise the loading of older records in `ChangesPanel.tsx` only; it has no LLR yet. A review reads the rest
+with `getAppliedChanges` (LLR-WEB-005).
 <<<
 ALLOCATION: web
 RELATIONS:

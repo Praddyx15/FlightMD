@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeftRight, ArrowRight, CheckCircle2, Clock, GitCompare, Info, Minus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ChangeRecord, VerifyStatus } from "@/lib/types";
+import { getAppliedChanges } from "@/lib/api";
+import { useErrorText } from "@/lib/errors";
+import type { ChangesPage, VerifyStatus } from "@/lib/types";
 import { DASH, fmtDateTime, fmtParam, isNum } from "@/lib/format";
 import { useLabels } from "@/lib/useLabels";
 import { useUnits } from "@/lib/units";
@@ -28,10 +31,24 @@ function toDate(v: string | number): Date | null {
 
 const signed = (v: number, text: string) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${text}`;
 
-export function ChangesPanel({ changes }: { changes: ChangeRecord[] }) {
+export function ChangesPanel({ airframeLabel, first }: { airframeLabel: string; first: ChangesPage }) {
   const t = useTranslations("changes");
   const labels = useLabels();
   const units = useUnits();
+  const errText = useErrorText();
+  const [{ changes, has_more }, setPage] = useState(first);
+  const [older, setOlder] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+
+  async function loadOlder() {
+    setOlder({ busy: true, error: null });
+    try {
+      const page = await getAppliedChanges(airframeLabel, changes[changes.length - 1].id);
+      setPage({ ...page, changes: [...changes, ...page.changes] });
+      setOlder({ busy: false, error: null });
+    } catch (e) {
+      setOlder({ busy: false, error: errText(e, "changes") });
+    }
+  }
 
   function deltaRow(key: string, v: number | null): [string, string] {
     if (key === "overall_score") return [t("overall"), isNum(v) ? signed(v, String(Math.round(Math.abs(v)))) : DASH];
@@ -143,6 +160,14 @@ export function ChangesPanel({ changes }: { changes: ChangeRecord[] }) {
             );
           })}
         </ul>
+      )}
+      {has_more && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" onClick={loadOlder} disabled={older.busy} className="btn">
+            {older.busy ? t("loadingOlder") : t("loadOlder")}
+          </button>
+          {older.error && <span role="alert">{older.error}</span>}
+        </div>
       )}
     </section>
   );

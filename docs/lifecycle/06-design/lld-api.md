@@ -23,7 +23,7 @@ per-airframe history.
 | `api/routers/health.py` | `/health` | LLR-API-034 |
 | `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039, 119 |
 | `api/routers/airframe.py` | `/airframe/{label}/config`, `/maintenance` | LLR-API-040..044 |
-| `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047 |
+| `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047, 123 |
 | `api/analysis.py` | One job: run the engine, store, alerts, change verification, contribution | LLR-API-048..052 |
 | `api/job_queue.py`, `api/worker.py` | In-process queue or arq over Redis | LLR-API-053..057 |
 | `api/storage.py` | Job store (`reports` table), flights of an airframe | LLR-API-058..072, 118, 120, 121 |
@@ -111,7 +111,7 @@ differently without a new schema version.
 | Stalled job | 3600 s without a row update | `main.py` |
 | Worker job timeout | 900 s, no retry | `worker.py` |
 | Question / context | 500 / 24000 characters; 400 tokens answer | `services/report_qa.py` |
-| Flights per trends page | 1 to 500 with `limit`; all without it | `routers/trends.py` |
+| Flights per trends page, changes per changes page | 1 to 500 with `limit`; all without it | `routers/trends.py`, `routers/changes.py` |
 | Webhook | URL 2048 characters, 5 s timeout, no redirect, no retry | `webhook_notifier.py` |
 | Airframe body | 50 checklist items of 200, 20 alert rules, interval 0 to 100000 h, label 40 | `routers/airframe.py`, `storage.py` |
 | Change body | 1 to 50 changes, names of 32, note 500 | `routers/changes.py` |
@@ -125,7 +125,6 @@ differently without a new schema version.
 - A withdrawal of a contribution while its analysis runs answers 404 and the contribution is stored afterwards
   (LLR-API-025). Not yet in the problem register.
 - A label longer than 40 characters is cut, not refused (LLR-API-058).
-- `GET /airframe/{label}/changes` has no paging; it reads two summaries per change (LLR-API-095).
 - Hours since maintenance count flights by upload time (LLR-API-090).
 - With the Redis queue the analysis counters stay in the worker processes, which serve no `/metrics`
   (LLR-API-100); an arq timeout leaves the job `processing` until the stalled-job sweep (LLR-API-057).

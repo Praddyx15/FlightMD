@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 
 from api import db, summaries
 from api.airframe_store import MaintenanceEntry, airframe_store
-from api.param_changes import param_change_store, refresh_pending
+from api.param_changes import param_change_store, refresh_pending, with_verification
 from api.storage import JobStatus, job_store
 from flightmd_core.models.findings import (
     AnalyserResult, Category, Finding, FlightMDReport, ParamRecommendation, Severity, VtolFlight, VtolMotor, VtolPhase,
@@ -366,7 +366,8 @@ class TestBudget:
         opened = {}
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             for path in (f"/trends/{LABEL}", f"/trends/{LABEL}?limit=100", f"/airframe/{LABEL}/config",
-                         f"/export/airframe/{LABEL}/pdf", f"/airframe/{LABEL}/changes"):
+                         f"/export/airframe/{LABEL}/pdf", f"/airframe/{LABEL}/changes",
+                         f"/airframe/{LABEL}/changes?limit=20"):
                 parsed.clear()
                 counted.body_statements.clear()
                 resp = await client.get(path, headers=auth)
@@ -402,6 +403,29 @@ class TestBudget:
         assert large["page"] < small["page"] * 2
         # the whole history is ten times the flights: ten times the work, not a hundred
         assert large["all"] < small["all"] * 15
+
+    # covers: HLR-API-033, LLR-API-123
+    def test_a_page_of_changes_costs_the_page(self, counted):
+        def record(n, label=LABEL):
+            for _ in range(n):
+                param_change_store.add(label, "f00001", [{"name": "MC_ROLLRATE_P", "to_value": 1.0}], "user")
+
+        def verified():
+            with_verification(LABEL, param_change_store.for_airframe(LABEL, 20))
+
+        def measure():
+            old = param_change_store.for_airframe(LABEL)[-50]
+            return {"newest": counted.steps_of(param_change_store.for_airframe, LABEL, 20),
+                    "old": counted.steps_of(param_change_store.for_airframe, LABEL, 20, old),
+                    "verified": counted.steps_of(verified)}
+
+        fly(counted, 20)
+        record(100)
+        small = measure()
+        record(2000)
+        record(500, label="Quad-2")
+        large = measure()
+        assert all(large[k] < small[k] * 1.5 for k in small), (small, large)
 
     # covers: LLR-API-118
     def test_outdated_summaries_are_built_once(self, database, parsed):
