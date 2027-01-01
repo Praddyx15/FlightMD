@@ -273,8 +273,13 @@ export async function downloadAirframeRecord(label: string) {
   saveBlob(await res.blob(), `flightmd_${label}_record.pdf`);
 }
 
-export async function getTrends(airframeLabel: string): Promise<TrendsResponse> {
-  return airframeRequest(airframeLabel, `/trends/${af(airframeLabel)}`, {}, "trends");
+export const TRENDS_PAGE = 100;
+
+// the newest flights, or with `before` (the oldest report_id already loaded) the page before those
+export async function getTrends(airframeLabel: string, before?: string): Promise<TrendsResponse> {
+  const query = new URLSearchParams({ limit: String(TRENDS_PAGE) });
+  if (before) query.set("before", before);
+  return airframeRequest(airframeLabel, `/trends/${af(airframeLabel)}?${query}`, {}, "trends");
 }
 
 export async function getDiff(a: string, b: string): Promise<DiffResponse> {

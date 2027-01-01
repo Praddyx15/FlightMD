@@ -14,7 +14,7 @@ beside this file.
 
 Active HLR: 194; named by a test: 172; verified by review, analysis or demonstration only: 30; with no LLR child (HLR level only): 2.
 
-Active LLR: 590; named by a test: 497; verified by review or analysis only: 93; tagged in code: 588. Problems found by the check: 0.
+Active LLR: 590; named by a test: 498; verified by review or analysis only: 93; tagged in code: 588. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Active LLR: 590; named by a test: 497; verified by review or analysis only: 93; 
 - HLR-WEB-013: no test (inspection): No test downloads an export or prints. A review reads `ExportBar.tsx`, the export functions (LLR-WEB-009) and the `@media print` rules in `app/globals.css`.
 - HLR-WEB-014: no test (inspection): No test exercises `RecentReports.tsx`, which has no LLR yet. A review reads it with the storage functions (LLR-WEB-027, LLR-WEB-028) and `withdrawContribution` (LLR-WEB-012).
 - HLR-WEB-015: no test (inspection): The score-change badge is tested at LLR level (LLR-WEB-061). No test renders `app/compare/page.tsx` or `FindingDiff.tsx`, which have no LLR yet; they are checked by reading, with `getDiff` (LLR-WEB-010).
-- HLR-WEB-016: no test (inspection): No test renders `app/airframe/[label]/page.tsx` or `TrendLineChart.tsx`, which have no LLR yet. A review reads them with `getTrends`, `getAirframeConfig`, `getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054 to LLR-WEB-057).
+- HLR-WEB-016: no test (inspection): Tests render `app/airframe/[label]/page.tsx` for the loading of older flights only; none renders `TrendLineChart.tsx`. Neither has an LLR yet. A review reads them with `getTrends`, `getAirframeConfig`, `getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054 to LLR-WEB-057).
 - HLR-WEB-017: no test (inspection): No test exercises the token flow. A review reads `AirframeAccess.tsx` (no LLR yet), the token storage (LLR-WEB-029) and `airframeRequest` (LLR-WEB-004).
 - HLR-WEB-018: no test (inspection): No test exercises `MaintenancePanel.tsx`, which has no LLR yet. A review reads it with the API functions it calls (LLR-WEB-005, LLR-WEB-009).
 - HLR-WEB-019: no test (inspection): No test exercises `AlertsPanel.tsx`, which has no LLR yet. A review reads `save` and `METRIC_OPTIONS` there and `updateAirframeConfig` (LLR-WEB-005).
@@ -148,7 +148,7 @@ Active LLR: 590; named by a test: 497; verified by review or analysis only: 93; 
 - LLR-WEB-001: no test (inspection): No test sets the environment or the page protocol; the tests only use the resolved value to address their mock server. A review reads the `API_URL` expression.
 - LLR-WEB-002: no test (inspection): The polling test drives a refused connection through this function but checks only the poller's end state, not the error code; no test runs into the time limit. A review reads `request`.
 - LLR-WEB-004: no test (inspection): No test exercises airframe calls. A review reads `airframeHeaders`, `keepToken` and `airframeRequest`.
-- LLR-WEB-005: no test (inspection): No test calls these functions. A review reads them against the API's interface.
+- LLR-WEB-005: no test (inspection): Tests check the two addresses of `getTrends`; none calls the other functions. A review reads them against the API's interface.
 - LLR-WEB-006: no test (inspection): No unit test runs an upload; the end-to-end smoke test sends one file through it but checks only the page that follows. A review reads `uploadLog`.
 - LLR-WEB-007: no test (inspection): No test exercises the failure branches. A review reads the `load`, `error`, `timeout` and `abort` handlers.
 - LLR-WEB-009: no test (inspection): No test downloads a file. A review reads the four address functions, `downloadFile`, `saveBlob` and `downloadAirframeRecord`.
@@ -439,7 +439,7 @@ Active LLR: 590; named by a test: 497; verified by review or analysis only: 93; 
 | HLR-WEB-013 | Active | Exports and printing | SYS-022 | LLR-WEB-009 | inspection |
 | HLR-WEB-014 | Active | Recent reports kept in the browser | SYS-036, SYS-034 | LLR-WEB-012, LLR-WEB-027, LLR-WEB-028 | inspection |
 | HLR-WEB-015 | Active | Comparison of two flights | SYS-036 | LLR-WEB-010, LLR-WEB-037, LLR-WEB-061 | frontend/test/DeltaBadge.test.tsx:7<br>frontend/test/DeltaBadge.test.tsx:13<br>frontend/test/DeltaBadge.test.tsx:19<br>frontend/test/DeltaBadge.test.tsx:25<br>inspection |
-| HLR-WEB-016 | Active | Airframe page: trends and history | SYS-030, SYS-036 | LLR-WEB-005, LLR-WEB-037, LLR-WEB-054, LLR-WEB-055, LLR-WEB-057 | frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>inspection |
+| HLR-WEB-016 | Active | Airframe page: trends and history | SYS-030, SYS-036 | LLR-WEB-005, LLR-WEB-037, LLR-WEB-054, LLR-WEB-055, LLR-WEB-057 | frontend/test/airframePage.test.tsx:43<br>frontend/test/airframePage.test.tsx:58<br>frontend/test/airframePage.test.tsx:68<br>frontend/test/units.test.tsx:39<br>frontend/test/units.test.tsx:46<br>inspection |
 | HLR-WEB-017 | Active | Airframe access token | SYS-030 | LLR-WEB-004, LLR-WEB-027, LLR-WEB-029 | inspection |
 | HLR-WEB-018 | Active | Maintenance log, checklist and flight record | SYS-030 | LLR-WEB-005, LLR-WEB-009, LLR-WEB-024 | inspection |
 | HLR-WEB-019 | Active | Alert rules and webhook | SYS-032 | LLR-WEB-005 | inspection |
@@ -988,7 +988,7 @@ Active LLR: 590; named by a test: 497; verified by review or analysis only: 93; 
 | LLR-WEB-002 | Active | HLR-WEB-024 | frontend/lib/api.ts:1 | inspection |
 | LLR-WEB-003 | Active | HLR-WEB-024 | frontend/lib/api.ts:1 | frontend/test/useReport.test.ts:71 |
 | LLR-WEB-004 | Active | HLR-WEB-017 | frontend/lib/api.ts:1 | inspection |
-| LLR-WEB-005 | Active | HLR-WEB-010, HLR-WEB-016, HLR-WEB-018, HLR-WEB-019, HLR-WEB-020 | frontend/lib/api.ts:1 | inspection |
+| LLR-WEB-005 | Active | HLR-WEB-010, HLR-WEB-016, HLR-WEB-018, HLR-WEB-019, HLR-WEB-020 | frontend/lib/api.ts:1 | frontend/test/airframePage.test.tsx:43<br>inspection |
 | LLR-WEB-006 | Active | HLR-WEB-002 | frontend/lib/api.ts:1 | inspection |
 | LLR-WEB-007 | Active | HLR-WEB-002 | frontend/lib/api.ts:1 | inspection |
 | LLR-WEB-008 | Active | HLR-WEB-003 | frontend/lib/api.ts:1 | frontend/test/useReport.test.ts:28<br>frontend/test/useReport.test.ts:47<br>frontend/test/useReport.test.ts:53<br>frontend/test/useReport.test.ts:71 |
