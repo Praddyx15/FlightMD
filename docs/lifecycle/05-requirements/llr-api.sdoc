@@ -527,7 +527,25 @@ TITLE: Report route
 STATEMENT: >>>
 `GET /report/{report_id}` answers 200 with the report serialised by `model_dump_json` as `application/json`
 (a NaN float is written as null) and the header `X-FlightMD-Schema-Version` equal to the report's
-`schema_version`; the other answers are those of LLR-API-026. No route lists reports or uploads.
+`schema_version`. The stored text goes out as it is when LLR-API-121 gives it; otherwise the report is read
+through the model and written again. The other answers are those of LLR-API-026. No route lists reports or
+uploads.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-007
+
+[REQUIREMENT]
+UID: LLR-API-122
+STATUS: Active
+TITLE: Report revalidation
+STATEMENT: >>>
+For a finished report `GET /report/{report_id}` sends `Cache-Control: private, no-cache` and an `ETag` made of the
+time the report was stored, the current schema version and the application version. When `If-None-Match` names
+that tag, alone, in a list or with a `W/` prefix, the answer is 304 with the two headers and no body, and the
+report is not read.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -1264,6 +1282,20 @@ ALLOCATION: api
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-API-033
+
+[REQUIREMENT]
+UID: LLR-API-121
+STATUS: Active
+TITLE: Report text as stored
+STATEMENT: >>>
+`report_version` gives `updated_at` of a complete row. `report_text` gives `report_json` of a complete row whose
+summary is current and whose `body_schema` is the model's schema version, else none.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-007
 
 [REQUIREMENT]
 UID: LLR-API-069

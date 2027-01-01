@@ -18,7 +18,7 @@ per-airframe history.
 | `api/config.py` | Settings from the environment and `.env` | LLR-API-009, 010 |
 | `api/security.py` | Client address, rate limiter, airframe token errors and claim | LLR-API-011..014 |
 | `api/routers/analyse.py` | `POST /analyse`, `/dataset/*` | LLR-API-015..025 |
-| `api/routers/report.py` | `/status`, `/report`, `/ask` | LLR-API-026..029 |
+| `api/routers/report.py` | `/status`, `/report`, `/ask` | LLR-API-026..029, 122 |
 | `api/routers/export.py` | `/export/*` | LLR-API-030..033 |
 | `api/routers/health.py` | `/health` | LLR-API-034 |
 | `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039 |
@@ -26,7 +26,7 @@ per-airframe history.
 | `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047 |
 | `api/analysis.py` | One job: run the engine, store, alerts, change verification, contribution | LLR-API-048..052 |
 | `api/job_queue.py`, `api/worker.py` | In-process queue or arq over Redis | LLR-API-053..057 |
-| `api/storage.py` | Job store (`reports` table), flights of an airframe | LLR-API-058..072, 118, 120 |
+| `api/storage.py` | Job store (`reports` table), flights of an airframe | LLR-API-058..072, 118, 120, 121 |
 | `api/summaries.py` | What is kept of a report for the lists (`report_summaries` table) | LLR-API-117 |
 | `api/db.py` | SQLite database, migrations | LLR-API-073..076 |
 | `api/blobs.py` | Local or S3 store for contributed logs | LLR-API-077..080 |
@@ -59,7 +59,8 @@ Upload to report:
    copy. Errors there are logged only. Any earlier error marks the row `failed` with a cleaned text. The
    upload file is always deleted.
 7. The client polls `GET /status/{id}` and fetches `GET /report/{id}` or an export. Exports are built once
-   per report, schema version and application version, under `<data dir>/exports/<id>/`.
+   per report, schema version and application version, under `<data dir>/exports/<id>/`. A report goes out as
+   stored when the current model would write the same text, and as 304 when the browser has it.
 
 Trends, maintenance hours, the airframe record and change verification read `report_summaries`, never a
 report. The join always starts at `reports`, so label, status and existence are judged there. A missing or

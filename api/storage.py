@@ -20,7 +20,7 @@ from enum import Enum
 from typing import Optional
 
 from api import db, summaries
-from api.summaries import SUMMARY_VERSION, FlightSummary
+from api.summaries import CURRENT_SCHEMA, SUMMARY_VERSION, FlightSummary
 from flightmd_core.models.findings import FlightMDReport
 
 logger = logging.getLogger(__name__)
@@ -225,6 +225,31 @@ class JobStore:
              airframe_label or "", brief_sha256 or ""),
         )
         return (row["report_id"], row["status"]) if row else None
+
+    def report_version(self, report_id: str) -> Optional[float]:
+        """When the report was stored, None unless it is finished. A report is written once,
+        so the same value means the same text.
+
+        @relation(LLR-API-121, scope=function)"""
+        if not REPORT_ID_RE.match(report_id):
+            return None
+        row = db.get().query_one(
+            "SELECT updated_at FROM reports WHERE report_id = ? AND status = ?", (report_id, JobStatus.COMPLETE.value)
+        )
+        return row[0] if row else None
+
+    def report_text(self, report_id: str) -> Optional[str]:
+        """The stored JSON, if it is known to be exactly what the current model would write.
+
+        @relation(LLR-API-121, scope=function)"""
+        if not REPORT_ID_RE.match(report_id):
+            return None
+        row = db.get().query_one(
+            "SELECT r.report_json FROM reports r JOIN report_summaries s ON s.report_id = r.report_id"
+            " WHERE r.report_id = ? AND r.status = ? AND s.version = ? AND s.body_schema = ?",
+            (report_id, JobStatus.COMPLETE.value, SUMMARY_VERSION, CURRENT_SCHEMA),
+        )
+        return row[0] if row else None
 
     def flights(self, airframe_label: str) -> list[FlightSummary]:
         """Every finished flight tagged with this airframe, oldest first.

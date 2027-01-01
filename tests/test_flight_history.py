@@ -1,7 +1,7 @@
 """
 Flight summaries: every route that lists an airframe's flights answers exactly
 what it did when it opened each report, without opening one. Also the life of a
-summary row.
+summary row, and GET /report as stored with its ETag.
 """
 
 import json
@@ -525,3 +525,79 @@ class TestUpgrade:
         database.execute("DELETE FROM report_summaries")
         await _fill_summaries()
         assert database.query_one("SELECT COUNT(*) FROM report_summaries")[0] == 60
+
+
+class TestReportAsStored:
+    # covers: HLR-API-007, LLR-API-028, LLR-API-121
+    @pytest.mark.asyncio
+    async def test_sent_as_stored_without_opening_it(self, client, database, parsed):
+        report = varied_report("r1", random.Random(3))
+        add_flight(database, report)
+        parsed.clear()
+        resp = await client.get("/report/r1")
+        assert resp.content == report.model_dump_json().encode()
+        assert resp.headers["content-type"] == "application/json"
+        assert resp.headers["x-flightmd-schema-version"] == report.schema_version
+        assert resp.headers["cache-control"] == "private, no-cache"
+        assert parsed == []
+
+    # covers: HLR-API-007, LLR-API-121
+    @pytest.mark.asyncio
+    async def test_an_older_report_still_gets_the_fields_the_model_fills_in(self, client, database):
+        report = next(r for r in (varied_report("r1", random.Random(i)) for i in range(50))
+                      if any(f.param_changes for f in r.findings))
+        body = old_style(report)
+        add_flight(database, report, body=body)
+        for _ in range(2):
+            resp = await client.get("/report/r1")
+            assert resp.text == FlightMDReport.model_validate_json(body).model_dump_json()
+            assert resp.headers["x-flightmd-schema-version"] == "1.4"
+            assert any(f["params"] for f in resp.json()["findings"])
+            job_store.fill_summaries()
+
+    # covers: HLR-API-007, LLR-API-026, LLR-API-121
+    @pytest.mark.asyncio
+    async def test_unreadable_report_is_still_a_404(self, client, database):
+        nan = make_report("r1", modules=[
+            AnalyserResult(analyser="gps", display_name="", findings=[], key_metrics={"hdop": float("nan")})])
+        add_flight(database, nan)
+        assert (await client.get("/report/r1")).status_code == 404
+
+    # covers: HLR-API-007, LLR-API-122
+    @pytest.mark.asyncio
+    async def test_unchanged_report_is_a_304(self, client, counted, parsed):
+        add_flight(counted, make_report("r1"))
+        tag = (await client.get("/report/r1")).headers["etag"]
+        parsed.clear()
+        counted.body_statements.clear()
+        for value in (tag, f"W/{tag}", f'"other", {tag}'):
+            resp = await client.get("/report/r1", headers={"If-None-Match": value})
+            assert (resp.status_code, resp.content) == (304, b"")
+            assert resp.headers["etag"] == tag
+            assert resp.headers["cache-control"] == "private, no-cache"
+        assert (counted.body_statements, parsed) == ([], [])
+        assert (await client.get("/report/r1", headers={"If-None-Match": '"other"'})).status_code == 200
+
+    # covers: HLR-API-007, LLR-API-122
+    @pytest.mark.asyncio
+    async def test_the_tag_stops_working_when_the_report_changes_or_goes(self, client, database, monkeypatch):
+        add_flight(database, make_report("r1"))
+        old = {"If-None-Match": (await client.get("/report/r1")).headers["etag"]}
+        job_store.complete("r1", make_report("r1", overall_score=1))
+        assert (await client.get("/report/r1", headers=old)).json()["overall_score"] == 1
+
+        now = {"If-None-Match": (await client.get("/report/r1")).headers["etag"]}
+        monkeypatch.setattr("api.routers.report.CURRENT_SCHEMA", "9.9")
+        assert (await client.get("/report/r1", headers=now)).status_code == 200
+        monkeypatch.undo()
+        monkeypatch.setattr(db, "_db", database)
+        job_store.discard("r1")
+        assert (await client.get("/report/r1", headers=now)).status_code == 404
+
+    # covers: HLR-API-007, LLR-API-026
+    @pytest.mark.asyncio
+    async def test_unfinished_reports_carry_no_tag(self, client, database):
+        job_store.create("busy")
+        resp = await client.get("/report/busy")
+        assert resp.status_code == 202
+        assert "etag" not in resp.headers

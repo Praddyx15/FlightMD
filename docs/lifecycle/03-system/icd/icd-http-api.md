@@ -3,7 +3,7 @@
 FMD-ICD-HTTP, issue 1, 2026-11-22.
 
 The HTTP interface of the API item, as built in `api/main.py` and `api/routers/`. Governing requirements:
-HLR-API-001 to 027, 033 and LLR-API-001 to 047, 097 to 102. Report JSON content is in
+HLR-API-001 to 027, 033 and LLR-API-001 to 047, 097 to 102, 122. Report JSON content is in
 `icd-report-and-exports.md`; stored data in `icd-storage.md`. The live schema is served at `/openapi.json`,
 `/docs` and `/redoc` (`/metrics` is left out of it).
 
@@ -76,7 +76,9 @@ idle for 3600 s is `failed` with an error starting "interrupted:". 404 "Report n
 
 ### 2.3 `GET /report/{report_id}`
 
-200 the report JSON, header `X-FlightMD-Schema-Version`. 202 "Analysis still in progress."; 422 the job's
+200 the report JSON, headers `X-FlightMD-Schema-Version`, `ETag` and `Cache-Control: private, no-cache`. 304 with
+no body when `If-None-Match` names the current tag; a browser does this by itself. The tag changes with the
+application version, not only with the report. 202 "Analysis still in progress."; 422 the job's
 error text (or "Analysis failed."); 404 "Report not found or expired." (unknown, expired, malformed id or
 unreadable row). No token, also for tagged reports. No route lists reports.
 

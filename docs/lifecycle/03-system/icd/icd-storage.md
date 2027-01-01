@@ -5,7 +5,7 @@ FMD-ICD-STORE, issue 1, 2026-11-22.
 What the API item keeps and where, as built in `api/db.py`, `api/storage.py`, `api/airframe_store.py`,
 `api/param_changes.py`, `api/training_data_store.py`, `api/blobs.py`, `api/export_cache.py`,
 `api/job_queue.py`, `api/worker.py` and `api/legacy_import.py`. Governing requirements: HLR-API-009, 010,
-011, 013, 027 to 031, 033 and LLR-API-006 to 008, 055 to 083, 103 to 112, 117, 118, 120. The API process and any arq workers must
+011, 013, 027 to 031, 033 and LLR-API-006 to 008, 055 to 083, 103 to 112, 117, 118, 120, 121. The API process and any arq workers must
 share this directory.
 
 ## 1 Data directory

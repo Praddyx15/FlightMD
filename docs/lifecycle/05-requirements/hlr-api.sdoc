@@ -130,7 +130,8 @@ UID: HLR-API-007
 STATUS: Active
 TITLE: Report by identifier only
 STATEMENT: >>>
-`GET /report/{report_id}` shall return the stored report as JSON with the header `X-FlightMD-Schema-Version`;
+`GET /report/{report_id}` shall return the stored report as JSON with the header `X-FlightMD-Schema-Version` and
+an `ETag`, for the caller's own cache only and to be checked again on each use; 304 to a caller that has it;
 202 while the analysis is in progress; 422 with the failure text when it failed; 404 when the identifier is
 unknown, expired, malformed or its stored report cannot be read. No route shall list reports or uploads. A
 report tagged with an airframe is returned to any caller that presents its identifier; no token is asked.
