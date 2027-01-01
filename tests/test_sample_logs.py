@@ -60,6 +60,22 @@ async def test_flawed_sample_trips_oscillation_and_gps_findings(ext):
     assert "GPS" in titles
 
 
+# covers: HLR-RPT-034, LLR-RPT-070
+@pytest.mark.asyncio
+async def test_published_sample_report_is_up_to_date():
+    from flightmd_core.models.findings import FlightMDReport
+
+    report = await _analyse(_sample_path("flawed", "bin"))
+    version = FlightMDReport.model_fields["schema_version"].default
+    path = os.path.join(os.path.dirname(__file__), "..", "docs", "schema", f"sample-report-{version}.json")
+    with open(path, encoding="utf-8") as f:
+        sample = json.load(f)
+    hint = "run scripts/export_sample_report.py"
+    assert sample["overall_score"] == pytest.approx(report.overall_score, abs=0.5), hint
+    assert [f["kind"] for f in sample["findings"]] == [f.kind for f in report.findings], hint
+    assert [r["analyser"] for r in sample["analyser_results"]] == [r.analyser for r in report.analyser_results], hint
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("ext", FORMATS.keys())
 async def test_flawed_sample_key_metrics_show_the_underlying_drift(ext):

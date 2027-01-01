@@ -336,6 +336,22 @@ RELATIONS:
   VALUE: SYS-019
 
 [REQUIREMENT]
+UID: HLR-RPT-034
+STATUS: Active
+TITLE: Published sample report
+STATEMENT: >>>
+The item shall publish one report of the current schema version beside the schema, as
+`docs/schema/sample-report-<schema_version>.json`, made by a script from a sample log of the repository, so that
+a program that reads reports can be tested without running an analysis. Its chart arrays shall be thinned to
+keep the file below 50 KB, and it shall agree with what the analysis of that log gives now.
+<<<
+VERIFICATION: Test
+ALLOCATION: tools
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-019
+
+[REQUIREMENT]
 UID: HLR-RPT-015
 STATUS: Active
 TITLE: Reports of older schema versions still load

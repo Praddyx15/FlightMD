@@ -132,6 +132,8 @@ Times are s, log-relative. A null number is not available in this log; it never 
 - The published schema is `docs/schema/flightmd-report-<version>.json`. 1.7 is the first one published.
   `tests/test_schema.py` fails while the published file differs from the model or the changelog lacks the
   version.
+- `docs/schema/sample-report-<version>.json` is a whole report of that version, made by
+  `scripts/export_sample_report.py`, for the programs that read reports to test against. 1.8 is the first one.
 - Every change so far is additive: a reader for an older version reads a newer report by ignoring unknown
   fields, and the current model loads older reports (new fields are optional or defaulted).
 

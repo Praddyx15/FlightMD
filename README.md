@@ -219,8 +219,10 @@ New analysers can be added as plugins without touching the core: see
 
 The report format is versioned (currently 1.8) and published as JSON Schema in
 [`docs/schema/`](docs/schema/), with a changelog. To change it, bump `schema_version`, run
-`python scripts/export_schema.py` and add a changelog entry. `tests/test_schema.py` fails if the
-published file and the model drift apart.
+`python scripts/export_schema.py`, add a changelog entry and run
+`python scripts/export_sample_report.py`, which writes a small sample report next to the schema for
+other programs to test against. `tests/test_schema.py` fails if the
+published files and the model drift apart.
 
 Parameter tables are generated from the official metadata with
 `python scripts/gen_param_tables.py`.

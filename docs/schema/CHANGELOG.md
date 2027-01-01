@@ -7,8 +7,14 @@ doesn't know. The JSON Schema for each published version is
 published; earlier versions are only described here).
 
 To change the schema: edit `flightmd_core/models/`, bump `schema_version`,
-run `python scripts/export_schema.py`, add a section here.
-`tests/test_schema.py` fails until the published file matches the model.
+run `python scripts/export_schema.py`, add a section here, then run
+`python scripts/export_sample_report.py`. `tests/test_schema.py` fails until
+the published files match the model.
+
+`sample-report-<version>.json` is a whole report of that version to test a
+reader against: the analysis of `tests/sample_logs/sample_flawed.bin` with the
+chart arrays thinned to 12 points. 1.8 is the first one. The log is from a
+copter, so `vtol` is null in it.
 
 ## 1.8
 

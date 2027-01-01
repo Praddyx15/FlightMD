@@ -1,0 +1,873 @@
+{
+ "report_id": "sample",
+ "schema_version": "1.8",
+ "overall_score": 89.0,
+ "score_label": "Good",
+ "letter_grade": "B",
+ "executive_summary": "Flight health score is 89/100 (Good) based on 180s of log data. The score is held at 89 because of the warning finding \"GPS Satellite Count Drop (7 sats in 5s)\" and 1 more like it. The checks on their own average 91.3. Warning(s) detected: GPS Satellite Count Drop (7 sats in 5s), GPS Position Uncertainty (WARNING, HDOP=3.5). Review the recommendations to optimize performance and reliability. Not assessed (no usable data): Ascent & Recovery Analysis, End of the Log, EKF Health Analysis, Motor / ESC Analysis, Board Power.",
+ "metadata": {
+  "duration_seconds": 180.0,
+  "firmware_version": "ArduCopter V4.3.5 (sample)",
+  "hardware_id": null,
+  "airframe_id": null,
+  "airframe_name": "Quad X",
+  "vehicle_type": "Copter",
+  "log_start_utc": "2026-07-06T08:14:59Z",
+  "arm_count": 0,
+  "flight_modes_used": [],
+  "max_altitude_m": 10.0,
+  "max_speed_ms": 2.35,
+  "total_distance_m": 376.2,
+  "px4_version": null,
+  "available_topics": [
+   "battery_status",
+   "sensor_accel",
+   "vehicle_angular_velocity",
+   "vehicle_gps_position"
+  ],
+  "weather": {
+   "temperature_max_c": null,
+   "temperature_min_c": null,
+   "wind_speed_max_ms": null,
+   "rain_sum_mm": null,
+   "description": "Weather lookup is off (offline mode)"
+  },
+  "location_name": null,
+  "gps_path": [
+   [
+    37.7749,
+    -122.4188,
+    30.0
+   ],
+   [
+    37.7752,
+    -122.4188804,
+    32.589
+   ],
+   [
+    37.7754197,
+    -122.4191001,
+    35.001
+   ],
+   [
+    37.7754999,
+    -122.4194002,
+    37.073
+   ],
+   [
+    37.7754194,
+    -122.4197003,
+    38.662
+   ],
+   [
+    37.7751996,
+    -122.4199198,
+    39.66
+   ],
+   [
+    37.7748994,
+    -122.4199999,
+    40.0
+   ],
+   [
+    37.7745994,
+    -122.4199193,
+    39.658
+   ],
+   [
+    37.77438,
+    -122.4196993,
+    38.657
+   ],
+   [
+    37.7743,
+    -122.4193992,
+    37.066
+   ],
+   [
+    37.7743808,
+    -122.4190992,
+    34.994
+   ],
+   [
+    37.7746008,
+    -122.4188799,
+    32.58
+   ]
+  ],
+  "gps_path_wind_speed_ms": null,
+  "gps_path_hdop": [
+   1.100000023841858,
+   1.100000023841858,
+   1.100000023841858,
+   1.100000023841858,
+   1.100000023841858,
+   1.100000023841858,
+   3.5,
+   3.5,
+   3.5,
+   3.5,
+   3.5,
+   3.5
+  ],
+  "gps_path_t_s": [
+   0.0,
+   15.004,
+   30.008,
+   45.013,
+   60.017,
+   75.021,
+   90.025,
+   105.029,
+   120.033,
+   135.038,
+   150.042,
+   165.046
+  ],
+  "armed_windows": null,
+  "parse_warnings": [
+   "No arming information in this log, so the whole recording is treated as flight."
+  ],
+  "log_sha256": "e8c05b6da49b0b1036d88bd561df0aa1c5a0a2605d31d040adb1bfd0d833f937",
+  "source_format": "ardupilot_bin",
+  "autopilot": "ardupilot",
+  "vehicle_frame": "multirotor",
+  "vtol_kind": null,
+  "planning_brief_sha256": null
+ },
+ "findings": [
+  {
+   "id": "sample-1",
+   "category": "gps",
+   "severity": "warning",
+   "title": "GPS Satellite Count Drop (7 sats in 5s)",
+   "technical_summary": "Satellite count dropped by 7 (from 13 to 6) within 5s starting at t=85.2s.",
+   "plain_english": "The number of tracked GPS satellites dropped rapidly, indicating antenna obstruction or RF interference.",
+   "recommendation": "Possible signal blockage from airframe banking or obstacle. Review flight path for obstructions. Ensure GPS has clear sky view.",
+   "confidence": 0.875,
+   "timestamp_start_ms": 85223,
+   "timestamp_end_ms": 90025,
+   "t_start_s": 85.224,
+   "t_end_s": 90.025,
+   "chart_data": {
+    "timestamps": [
+     0.0,
+     15204.223,
+     30408.446,
+     45612.67,
+     60816.893,
+     76021.116,
+     91225.34,
+     106429.563,
+     121633.787,
+     136838.01,
+     152042.233,
+     167246.457
+    ],
+    "satellites": [
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0
+    ],
+    "hdop": [
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     3.5,
+     3.5,
+     3.5,
+     3.5,
+     3.5,
+     3.5
+    ],
+    "fix_type": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "jamming": []
+   },
+   "param_changes": [],
+   "kind": "gps.sat_drop",
+   "confidence_level": "high",
+   "params": []
+  },
+  {
+   "id": "sample-2",
+   "category": "gps",
+   "severity": "warning",
+   "title": "GPS Position Uncertainty (WARNING, HDOP=3.5)",
+   "technical_summary": "HDOP held at 3.50 for at least 2s in flight (mean 2.30). Threshold: WARNING>2.0, CRITICAL>4.0. High HDOP means poor satellite geometry and reduced position accuracy.",
+   "plain_english": "The GPS dilution of precision (HDOP) stayed high, meaning satellite geometry or signal quality was poor and position accuracy was reduced.",
+   "recommendation": "Fly in areas with better sky visibility. Wait for more satellites before arming (aim for HDOP < 1.5).",
+   "confidence": 0.875,
+   "timestamp_start_ms": 90825,
+   "timestamp_end_ms": 179849,
+   "t_start_s": 90.825,
+   "t_end_s": 179.85,
+   "chart_data": {
+    "timestamps": [
+     0.0,
+     15204.223,
+     30408.446,
+     45612.67,
+     60816.893,
+     76021.116,
+     91225.34,
+     106429.563,
+     121633.787,
+     136838.01,
+     152042.233,
+     167246.457
+    ],
+    "satellites": [
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     13.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0,
+     6.0
+    ],
+    "hdop": [
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     1.100000023841858,
+     3.5,
+     3.5,
+     3.5,
+     3.5,
+     3.5,
+     3.5
+    ],
+    "fix_type": [
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0,
+     3.0
+    ],
+    "jamming": []
+   },
+   "param_changes": [],
+   "kind": "gps.hdop",
+   "confidence_level": "high",
+   "params": []
+  },
+  {
+   "id": "sample-3",
+   "category": "oscillation",
+   "severity": "info",
+   "title": "Roll-Axis Oscillation at 1.2 Hz",
+   "technical_summary": "Roll rate oscillation at 1.2 Hz, amplitude 8.0 deg/s (mild, threshold 5 deg/s), peak 740x the noise floor, present for ~178 s whole log (no arming data). Rate data at 20 Hz.",
+   "plain_english": "The aircraft kept wobbling at a steady low frequency on this axis. That pattern usually means the rate controller's P gain is too high for this airframe, so it overcorrects back and forth.",
+   "recommendation": "Reduce ATC_RAT_RLL_P from 0.135 to 0.1175 (about 13%), then re-test.",
+   "confidence": 0.804,
+   "timestamp_start_ms": 0,
+   "timestamp_end_ms": 179250,
+   "t_start_s": -0.0,
+   "t_end_s": 179.25,
+   "chart_data": {
+    "axis": "roll",
+    "frequencies": [
+     0.6248250489862839,
+     1.5620626224657097,
+     2.4993001959451355,
+     3.4365377694245614,
+     4.373775342903987,
+     5.311012916383413,
+     6.248250489862839,
+     7.185488063342264,
+     8.122725636821691,
+     9.059963210301117,
+     9.997200783780542
+    ],
+    "amplitudes": [
+     0.030824589791016564,
+     0.033731357254607255,
+     0.006303502463281677,
+     0.006765831296414251,
+     0.0061323248327901075,
+     0.0068744802938807015,
+     0.006077275693999292,
+     0.005696555456306151,
+     0.006431579710363519,
+     0.005565423203636378,
+     0.004315866154514044
+    ],
+    "peak_hz": 1.2496500979725678,
+    "norm_amp": 740.4081775117298,
+    "amp_dps": 8.044152909416534
+   },
+   "param_changes": [
+    {
+     "param_name": "ATC_RAT_RLL_P",
+     "current_value": 0.135,
+     "suggested_value": 0.1175,
+     "unit": null,
+     "change_direction": "decrease",
+     "reason": "Reduce roll-rate P by ~13% to damp the 1.2 Hz oscillation"
+    }
+   ],
+   "kind": "oscillation.rate_p",
+   "confidence_level": "high",
+   "params": [
+    "ATC_RAT_RLL_P"
+   ]
+  },
+  {
+   "id": "sample-4",
+   "category": "oscillation",
+   "severity": "info",
+   "title": "Pitch-Axis Oscillation at 1.2 Hz",
+   "technical_summary": "Pitch rate oscillation at 1.2 Hz, amplitude 6.6 deg/s (mild, threshold 5 deg/s), peak 1069x the noise floor, present for ~178 s whole log (no arming data). Rate data at 20 Hz.",
+   "plain_english": "The aircraft kept wobbling at a steady low frequency on this axis. That pattern usually means the rate controller's P gain is too high for this airframe, so it overcorrects back and forth.",
+   "recommendation": "Reduce ATC_RAT_PIT_P from 0.135 to 0.1175 (about 13%), then re-test.",
+   "confidence": 0.659,
+   "timestamp_start_ms": 0,
+   "timestamp_end_ms": 179250,
+   "t_start_s": -0.0,
+   "t_end_s": 179.25,
+   "chart_data": {
+    "axis": "pitch",
+    "frequencies": [
+     0.6248250489862839,
+     1.5620626224657097,
+     2.4993001959451355,
+     3.4365377694245614,
+     4.373775342903987,
+     5.311012916383413,
+     6.248250489862839,
+     7.185488063342264,
+     8.122725636821691,
+     9.059963210301117,
+     9.997200783780542
+    ],
+    "amplitudes": [
+     0.02535943625372223,
+     0.028828922812729214,
+     0.00493177513340166,
+     0.004808511927331999,
+     0.004731373038260369,
+     0.004792147003939983,
+     0.004586632926122352,
+     0.004788314734276858,
+     0.004472097458259674,
+     0.005029015875706136,
+     0.003201392332666582
+    ],
+    "peak_hz": 1.2496500979725678,
+    "norm_amp": 1068.5977051914117,
+    "amp_dps": 6.589049307288453
+   },
+   "param_changes": [
+    {
+     "param_name": "ATC_RAT_PIT_P",
+     "current_value": 0.135,
+     "suggested_value": 0.1175,
+     "unit": null,
+     "change_direction": "decrease",
+     "reason": "Reduce pitch-rate P by ~13% to damp the 1.2 Hz oscillation"
+    }
+   ],
+   "kind": "oscillation.rate_p",
+   "confidence_level": "medium",
+   "params": [
+    "ATC_RAT_PIT_P"
+   ]
+  }
+ ],
+ "param_change_sheet": [
+  {
+   "param_name": "ATC_RAT_RLL_P",
+   "current_value": 0.135,
+   "suggested_value": 0.1175,
+   "unit": null,
+   "change_direction": "decrease",
+   "reason": "Reduce roll-rate P by ~13% to damp the 1.2 Hz oscillation"
+  },
+  {
+   "param_name": "ATC_RAT_PIT_P",
+   "current_value": 0.135,
+   "suggested_value": 0.1175,
+   "unit": null,
+   "change_direction": "decrease",
+   "reason": "Reduce pitch-rate P by ~13% to damp the 1.2 Hz oscillation"
+  }
+ ],
+ "analyser_results": [
+  {
+   "analyser": "oscillation",
+   "display_name": "Oscillation Analysis",
+   "findings": [
+    {
+     "id": "sample-3",
+     "category": "oscillation",
+     "severity": "info",
+     "title": "Roll-Axis Oscillation at 1.2 Hz",
+     "technical_summary": "Roll rate oscillation at 1.2 Hz, amplitude 8.0 deg/s (mild, threshold 5 deg/s), peak 740x the noise floor, present for ~178 s whole log (no arming data). Rate data at 20 Hz.",
+     "plain_english": "The aircraft kept wobbling at a steady low frequency on this axis. That pattern usually means the rate controller's P gain is too high for this airframe, so it overcorrects back and forth.",
+     "recommendation": "Reduce ATC_RAT_RLL_P from 0.135 to 0.1175 (about 13%), then re-test.",
+     "confidence": 0.804,
+     "timestamp_start_ms": 0,
+     "timestamp_end_ms": 179250,
+     "t_start_s": -0.0,
+     "t_end_s": 179.25,
+     "chart_data": {
+      "axis": "roll",
+      "frequencies": [
+       0.6248250489862839,
+       1.5620626224657097,
+       2.4993001959451355,
+       3.4365377694245614,
+       4.373775342903987,
+       5.311012916383413,
+       6.248250489862839,
+       7.185488063342264,
+       8.122725636821691,
+       9.059963210301117,
+       9.997200783780542
+      ],
+      "amplitudes": [
+       0.030824589791016564,
+       0.033731357254607255,
+       0.006303502463281677,
+       0.006765831296414251,
+       0.0061323248327901075,
+       0.0068744802938807015,
+       0.006077275693999292,
+       0.005696555456306151,
+       0.006431579710363519,
+       0.005565423203636378,
+       0.004315866154514044
+      ],
+      "peak_hz": 1.2496500979725678,
+      "norm_amp": 740.4081775117298,
+      "amp_dps": 8.044152909416534
+     },
+     "param_changes": [
+      {
+       "param_name": "ATC_RAT_RLL_P",
+       "current_value": 0.135,
+       "suggested_value": 0.1175,
+       "unit": null,
+       "change_direction": "decrease",
+       "reason": "Reduce roll-rate P by ~13% to damp the 1.2 Hz oscillation"
+      }
+     ],
+     "kind": "oscillation.rate_p",
+     "confidence_level": "high",
+     "params": [
+      "ATC_RAT_RLL_P"
+     ]
+    },
+    {
+     "id": "sample-4",
+     "category": "oscillation",
+     "severity": "info",
+     "title": "Pitch-Axis Oscillation at 1.2 Hz",
+     "technical_summary": "Pitch rate oscillation at 1.2 Hz, amplitude 6.6 deg/s (mild, threshold 5 deg/s), peak 1069x the noise floor, present for ~178 s whole log (no arming data). Rate data at 20 Hz.",
+     "plain_english": "The aircraft kept wobbling at a steady low frequency on this axis. That pattern usually means the rate controller's P gain is too high for this airframe, so it overcorrects back and forth.",
+     "recommendation": "Reduce ATC_RAT_PIT_P from 0.135 to 0.1175 (about 13%), then re-test.",
+     "confidence": 0.659,
+     "timestamp_start_ms": 0,
+     "timestamp_end_ms": 179250,
+     "t_start_s": -0.0,
+     "t_end_s": 179.25,
+     "chart_data": {
+      "axis": "pitch",
+      "frequencies": [
+       0.6248250489862839,
+       1.5620626224657097,
+       2.4993001959451355,
+       3.4365377694245614,
+       4.373775342903987,
+       5.311012916383413,
+       6.248250489862839,
+       7.185488063342264,
+       8.122725636821691,
+       9.059963210301117,
+       9.997200783780542
+      ],
+      "amplitudes": [
+       0.02535943625372223,
+       0.028828922812729214,
+       0.00493177513340166,
+       0.004808511927331999,
+       0.004731373038260369,
+       0.004792147003939983,
+       0.004586632926122352,
+       0.004788314734276858,
+       0.004472097458259674,
+       0.005029015875706136,
+       0.003201392332666582
+      ],
+      "peak_hz": 1.2496500979725678,
+      "norm_amp": 1068.5977051914117,
+      "amp_dps": 6.589049307288453
+     },
+     "param_changes": [
+      {
+       "param_name": "ATC_RAT_PIT_P",
+       "current_value": 0.135,
+       "suggested_value": 0.1175,
+       "unit": null,
+       "change_direction": "decrease",
+       "reason": "Reduce pitch-rate P by ~13% to damp the 1.2 Hz oscillation"
+      }
+     ],
+     "kind": "oscillation.rate_p",
+     "confidence_level": "medium",
+     "params": [
+      "ATC_RAT_PIT_P"
+     ]
+    }
+   ],
+   "health_score": 90.0,
+   "skipped": false,
+   "skip_reason": null,
+   "processing_ms": 0,
+   "key_metrics": {
+    "roll_peak_hz": 1.25,
+    "roll_norm_amp": 740.408,
+    "roll_osc_amp_dps": 8.04,
+    "pitch_peak_hz": 1.25,
+    "pitch_norm_amp": 1068.598,
+    "pitch_osc_amp_dps": 6.59,
+    "yaw_peak_hz": 2.812,
+    "yaw_norm_amp": 5.594,
+    "yaw_osc_amp_dps": 0.0
+   },
+   "assessed": true,
+   "vtol": null
+  },
+  {
+   "analyser": "vibration",
+   "display_name": "Vibration Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": false,
+   "skip_reason": null,
+   "processing_ms": 0,
+   "key_metrics": {
+    "vibration_vs_limit": 0.015,
+    "total_clip_count": 0.0,
+    "max_imu_rms": 0.449
+   },
+   "assessed": true,
+   "vtol": null
+  },
+  {
+   "analyser": "battery",
+   "display_name": "Battery Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": false,
+   "skip_reason": null,
+   "processing_ms": 0,
+   "key_metrics": {
+    "consumed_mah": 890.5,
+    "sag_per_cell_v": 0.1643,
+    "internal_resistance_mohm_per_cell": 9.96,
+    "peak_c_rate": 3.46
+   },
+   "assessed": true,
+   "vtol": null
+  },
+  {
+   "analyser": "gps",
+   "display_name": "GPS Analysis",
+   "findings": [
+    {
+     "id": "sample-1",
+     "category": "gps",
+     "severity": "warning",
+     "title": "GPS Satellite Count Drop (7 sats in 5s)",
+     "technical_summary": "Satellite count dropped by 7 (from 13 to 6) within 5s starting at t=85.2s.",
+     "plain_english": "The number of tracked GPS satellites dropped rapidly, indicating antenna obstruction or RF interference.",
+     "recommendation": "Possible signal blockage from airframe banking or obstacle. Review flight path for obstructions. Ensure GPS has clear sky view.",
+     "confidence": 0.875,
+     "timestamp_start_ms": 85223,
+     "timestamp_end_ms": 90025,
+     "t_start_s": 85.224,
+     "t_end_s": 90.025,
+     "chart_data": {
+      "timestamps": [
+       0.0,
+       15204.223,
+       30408.446,
+       45612.67,
+       60816.893,
+       76021.116,
+       91225.34,
+       106429.563,
+       121633.787,
+       136838.01,
+       152042.233,
+       167246.457
+      ],
+      "satellites": [
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0
+      ],
+      "hdop": [
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       3.5,
+       3.5,
+       3.5,
+       3.5,
+       3.5,
+       3.5
+      ],
+      "fix_type": [
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0
+      ],
+      "jamming": []
+     },
+     "param_changes": [],
+     "kind": "gps.sat_drop",
+     "confidence_level": "high",
+     "params": []
+    },
+    {
+     "id": "sample-2",
+     "category": "gps",
+     "severity": "warning",
+     "title": "GPS Position Uncertainty (WARNING, HDOP=3.5)",
+     "technical_summary": "HDOP held at 3.50 for at least 2s in flight (mean 2.30). Threshold: WARNING>2.0, CRITICAL>4.0. High HDOP means poor satellite geometry and reduced position accuracy.",
+     "plain_english": "The GPS dilution of precision (HDOP) stayed high, meaning satellite geometry or signal quality was poor and position accuracy was reduced.",
+     "recommendation": "Fly in areas with better sky visibility. Wait for more satellites before arming (aim for HDOP < 1.5).",
+     "confidence": 0.875,
+     "timestamp_start_ms": 90825,
+     "timestamp_end_ms": 179849,
+     "t_start_s": 90.825,
+     "t_end_s": 179.85,
+     "chart_data": {
+      "timestamps": [
+       0.0,
+       15204.223,
+       30408.446,
+       45612.67,
+       60816.893,
+       76021.116,
+       91225.34,
+       106429.563,
+       121633.787,
+       136838.01,
+       152042.233,
+       167246.457
+      ],
+      "satellites": [
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       13.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0,
+       6.0
+      ],
+      "hdop": [
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       1.100000023841858,
+       3.5,
+       3.5,
+       3.5,
+       3.5,
+       3.5,
+       3.5
+      ],
+      "fix_type": [
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0,
+       3.0
+      ],
+      "jamming": []
+     },
+     "param_changes": [],
+     "kind": "gps.hdop",
+     "confidence_level": "high",
+     "params": []
+    }
+   ],
+   "health_score": 70.0,
+   "skipped": false,
+   "skip_reason": null,
+   "processing_ms": 0,
+   "key_metrics": {
+    "min_satellites": 6.0,
+    "max_hdop": 3.5
+   },
+   "assessed": true,
+   "vtol": null
+  },
+  {
+   "analyser": "parameters",
+   "display_name": "Parameter Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": false,
+   "skip_reason": null,
+   "processing_ms": 0,
+   "key_metrics": {
+    "param_count": 21.0,
+    "anomaly_count": 0.0,
+    "firmware_limits_checked": 1.0
+   },
+   "assessed": true,
+   "vtol": null
+  },
+  {
+   "analyser": "ascent_profile",
+   "display_name": "Ascent & Recovery Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": true,
+   "skip_reason": "This log is from a multirotor; the ascent and recovery rules apply to rockets and high-altitude balloons only.",
+   "processing_ms": 0,
+   "key_metrics": {},
+   "assessed": false,
+   "vtol": null
+  },
+  {
+   "analyser": "log_end",
+   "display_name": "End of the Log",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": true,
+   "skip_reason": "No arming or landing record, so the end of the log cannot be judged.",
+   "processing_ms": 0,
+   "key_metrics": {},
+   "assessed": false,
+   "vtol": null
+  },
+  {
+   "analyser": "ekf",
+   "display_name": "EKF Health Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": true,
+   "skip_reason": "Needs one of these topics: estimator_status, estimator_innovation_test_ratios, ekf_test_ratios",
+   "processing_ms": 0,
+   "key_metrics": {},
+   "assessed": false,
+   "vtol": null
+  },
+  {
+   "analyser": "motors",
+   "display_name": "Motor / ESC Analysis",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": true,
+   "skip_reason": "Required topics not available: esc_status",
+   "processing_ms": 0,
+   "key_metrics": {},
+   "assessed": false,
+   "vtol": null
+  },
+  {
+   "analyser": "power",
+   "display_name": "Board Power",
+   "findings": [],
+   "health_score": 100.0,
+   "skipped": true,
+   "skip_reason": "Required topics not available: system_power",
+   "processing_ms": 0,
+   "key_metrics": {},
+   "assessed": false,
+   "vtol": null
+  }
+ ],
+ "processing_time_ms": 0,
+ "file_name": "sample_flawed.bin",
+ "file_size_bytes": 182971,
+ "assessed_fraction": 0.75,
+ "generated_at": "2027-01-01T00:00:00+00:00",
+ "score_hold": {
+  "ceiling": 89.0,
+  "score_before": 91.3,
+  "finding_id": "sample-1",
+  "finding_kind": "gps.sat_drop",
+  "severity": "warning",
+  "reason": "The score is held at 89 because of the warning finding \"GPS Satellite Count Drop (7 sats in 5s)\" and 1 more like it. The checks on their own average 91.3."
+ }
+}

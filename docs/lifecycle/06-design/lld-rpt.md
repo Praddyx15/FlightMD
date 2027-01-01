@@ -25,6 +25,7 @@ one report object, and writes the exports. It also holds the three functions tha
 | `services/geo_export.py` | `generate_gpx`, `generate_kml` |
 | `exporters/pdf.py`, `exporters/templates/*.html` | Report PDF and airframe record PDF |
 | `scripts/export_schema.py` | Writes `docs/schema/flightmd-report-<version>.json` |
+| `scripts/export_sample_report.py` | Writes `docs/schema/sample-report-<version>.json` from a sample log |
 
 ## 2 Structure and data flow
 
@@ -60,6 +61,7 @@ API / command line, from a finished report:
   AIEnhancer.complete(prompt, max_tokens, system)   (questions)   LLR-RPT-038, 039
 
 scripts/export_schema.py -> docs/schema/flightmd-report-1.8.json  LLR-RPT-066
+scripts/export_sample_report.py -> docs/schema/sample-report-1.8.json  LLR-RPT-070
 ```
 
 The AI call sits between the summary and the build and receives the findings list, but writes to nothing it

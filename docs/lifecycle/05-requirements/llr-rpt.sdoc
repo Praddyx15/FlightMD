@@ -1312,4 +1312,21 @@ RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-014
 
+[REQUIREMENT]
+UID: LLR-RPT-070
+STATUS: Active
+TITLE: Sample report script
+STATEMENT: >>>
+`scripts/export_sample_report.py`, run as a script, analyses `tests/sample_logs/sample_flawed.bin` offline and
+writes the report with every list in `chart_data` and the `gps_path` fields cut to at most `MAX_POINTS` = 12
+entries by one stride per length, the report id `sample`, the finding ids `sample-1` and on in report order (and
+in `score_hold`), processing times 0 and a fixed `generated_at`, as JSON with an indent of 1, UTF-8 and LF line
+ends.
+<<<
+VERIFICATION: Test
+ALLOCATION: tools
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-034
+
 [[/SECTION]]
