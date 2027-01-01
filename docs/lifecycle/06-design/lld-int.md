@@ -35,10 +35,11 @@ run_analysis(ulog_path, file_name, file_size, progress_callback, ai_enhancer)
  |              cleanup(); metadata.source_format = format
  |            metadata.log_sha256 = sha; cache.put(...)           LLR-INT-030, 031, 044
  |  only status topics ? ValueError                               LLR-INT-046
+ |  identify_vehicle -> metadata.autopilot, frame (+ warnings)    LLR-ANL-115, 116
  |  _armed_windows -> metadata.armed_windows (+ parse warning)    LLR-INT-047, 048
  |  _gps_track -> _fill_path (path, HDOP, wind, alt, dist, speed) LLR-INT-049..053
  |  weather / place name, or the reason there is none             LLR-INT-033, 054
- |  load_analysers(metadata); safe_analyse in threads; skip rest  LLR-INT-055
+ |  load_analysers(metadata, vehicle); safe_analyse in threads    LLR-INT-055
  |  ScoreCalculator -> ExplanationEngine (-> fallback on error)   LLR-INT-056, 057
  |  ai_enhancer.polish_summary (summary text only)                LLR-INT-058
  |  ReportBuilder().build(...) -> FlightMDReport                  LLR-INT-045
@@ -76,7 +77,7 @@ log-relative microseconds, `dict[str, float]`, and `FlightMetadata`. A cache ent
 | `RATIO_FLOOR_BYTES` | 1 048 576 | bytes | ratio not checked below this |
 | `CHUNK` | 65 536 | bytes | `_copy_capped` |
 | `MIN_ROWS` | 256 | rows | `ColumnBuffer` first block |
-| `CACHE_VERSION` | 4 | - | entry suffix `.v4.pkl.gz`; 4 since the dataflash parser adds `vehicle_local_position` |
+| `CACHE_VERSION` | 5 | - | entry suffix `.v5.pkl.gz`; 5 since the parsers say which autopilot a telemetry log is from and count unreadable messages |
 | `FLIGHTMD_CACHE_TTL_S` | 3600 | s | `cache.get`, `prune`; stale `.tmp-` files also 3600 s |
 | `FLIGHTMD_CACHE_MAX_MB` | 1024 | MB of 1e6 bytes | `prune` |
 | `FLIGHTMD_MAX_LOG_MB` | 512 | MB of 1e6 bytes | `run_analysis`, then `open_log` as bytes |
@@ -152,7 +153,7 @@ the others are open.
 7. Not every failure is a `ValueError` (section 4; LLR-INT-022, LLR-INT-039, LLR-INT-045; against SYS-027).
 8. A file of 4096 bytes or more named `.txt` can be accepted as a DJI record on its extension when the
    header is undecided (LLR-INT-009, LLR-INT-011).
-9. The explanation fallback recommends "a PX4 expert" for every autopilot (LLR-INT-057).
+9. Fixed: the explanation fallback recommended "a PX4 expert" for every autopilot (LLR-INT-057).
 10. `nan` and `inf` are accepted as numeric settings (LLR-INT-032).
 11. `__version__` is 1.0.0 and `pyproject.toml` says 1.1.0; the report carries neither (LLR-INT-070).
 12. The corpus check allows a score change of up to 5 points and does not compare confidence, evidence,

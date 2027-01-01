@@ -110,6 +110,9 @@ Times inside a log are log-relative.
 | `log_sha256` | string or null | hex | SHA-256 of the file as uploaded |
 | `source_format` | string or null | - | Detector identifier, for example `px4_ulog` |
 | `planning_brief_sha256` | string or null | hex | Set by the API when given at upload |
+| `autopilot` | string or null | - | `px4`, `ardupilot`, `betaflight`, `dji` or `unknown`: what the checks went by. Since 1.8 |
+| `vehicle_frame` | string or null | - | `multirotor`, `fixed_wing`, `vtol`, `rover` or `unknown`. Since 1.8 |
+| `vtol_kind` | string or null | - | `standard`, `tiltrotor` or `tailsitter` on a VTOL whose parameters say. Since 1.8 |
 
 ### 2.6 Versioning
 
@@ -123,7 +126,7 @@ Times inside a log are log-relative.
 
 | Version | Change |
 |---|---|
-| 1.8 | `score_hold` and the ceilings behind it |
+| 1.8 | `score_hold` and the ceilings behind it; `autopilot`, `vehicle_frame`, `vtol_kind` |
 | 1.7 | `Finding.params`; `generated_at`; `log_sha256`, `source_format`, `planning_brief_sha256`, `gps_path_t_s`; `airframe_name` filled; new kinds and the `power` module |
 | 1.6 | `assessed`, `assessed_fraction`; `t_start_s`, `t_end_s`, `kind`, `confidence_level`; `armed_windows`, `parse_warnings`; the not-assessed score |
 | 1.5 | `location_name` |

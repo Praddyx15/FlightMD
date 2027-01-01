@@ -18,7 +18,7 @@ checks that are not flight dynamics.
 | `analysers/registry.py`, `analysers/__init__.py` | Built-in list and order, plugin entry points, weights, score ceilings | 007..011, 113 |
 | `analysers/helpers.py` | Column lookup, runs, rates, downsampling, time windows, confidence | 012..017 |
 | `analysers/phases.py` | Armed and in-air windows (`FlightPhases`) | 018..024 |
-| `analysers/vehicle.py` | Autopilot and frame type from the parameters; rate gain names | 025..028 |
+| `analysers/vehicle.py` | The one vehicle identity: firmware, HEARTBEAT, format, then parameters; rate gain names | 025..028, 115..118 |
 | `analysers/gps.py` | GPS check | 029..042 |
 | `analysers/battery.py` | Battery check | 043..054, 095, 104, 105 |
 | `analysers/motors.py` | Motor and ESC check | 055..064, 096, 097 |

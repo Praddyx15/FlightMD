@@ -1195,7 +1195,7 @@ rebasing, in s, 2 decimals); `log_start_utc` from the first receive time when it
 None; `arm_count` = the number of rises of `arming_state` to 2; `flight_modes_used` from `_mode_names`;
 `firmware_version`, `px4_version`, `hardware_id` from `_firmware` (AUTOPILOT_VERSION release, the firmware
 banner, board and "Frame:" STATUSTEXTs); `vehicle_type` from the HEARTBEAT type (`VEHICLE_TYPES`) or else the
-banner; `airframe_id` and name from `SYS_AUTOSTART` for PX4 or from the frame parameters or "Frame:" text for
+banner; `autopilot` `"ardupilot"` or `"px4"` from the HEARTBEAT autopilot type 3 or 12, else None; `airframe_id` and name from `SYS_AUTOSTART` for PX4 or from the frame parameters or "Frame:" text for
 ArduPilot; `available_topics`; and `parse_warnings`.
 <<<
 VERIFICATION: Test

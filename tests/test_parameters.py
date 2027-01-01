@@ -299,14 +299,14 @@ class TestParameterAnalyser:
 
     # covers: HLR-ANL-022, LLR-ANL-083
     def test_inverted_battery_thresholds_critical(self):
-        result = run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
+        result = run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
         critical = [f for f in result.findings if f.severity == Severity.CRITICAL]
         assert any("battery" in f.title.lower() for f in critical)
 
     # covers: HLR-ANL-022, HLR-ANL-023, LLR-ANL-085, LLR-ANL-086
     def test_combo_findings_carry_a_param_change(self):
         """Copy-All used to miss every dangerous-combination fix."""
-        result = run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
+        result = run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
         combo = next(f for f in result.findings if f.kind == "params.bat_thr_inverted")
         assert len(combo.param_changes) == 1
         rec = combo.param_changes[0]
@@ -349,7 +349,7 @@ class TestParameterAnalyser:
 
     # covers: HLR-ANL-011, HLR-ANL-012, HLR-ANL-021, LLR-ANL-078
     def test_health_score_penalised(self):
-        assert run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10}).health_score < 100.0
+        assert run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10}).health_score < 100.0
 
     # covers: HLR-ANL-021, HLR-ANL-023, LLR-ANL-082
     def test_below_safe_range_emits_structured_param_change(self):
@@ -407,7 +407,8 @@ def params_tables_min(name):
 # covers: HLR-ANL-020, LLR-ANL-087
 def test_unrecognised_parameter_set_is_not_a_clean_100():
     """PR-030: a set no table knows was checked against PX4, matched nothing and scored 100."""
-    result = run({"FOO_GAIN": 1.5, "BAR_RATE": 400.0, "BAZ_MODE": 2.0})
+    px4 = FlightMetadata(duration_seconds=60.0, source_format="px4_ulog")
+    result = run({"FOO_GAIN": 1.5, "BAR_RATE": 400.0, "BAZ_MODE": 2.0}, metadata=px4)
     assert result.skipped and not result.assessed
     assert "None of the 3 parameters" in result.skip_reason
 

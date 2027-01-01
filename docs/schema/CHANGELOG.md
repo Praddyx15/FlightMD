@@ -20,6 +20,10 @@ run `python scripts/export_schema.py`, add a section here.
   the score, and in older reports. `score_label` and `letter_grade` are for the
   held score, so a report with a warning is never "Excellent". The same log can
   score lower than it did under 1.7.
+- `FlightMetadata.autopilot` ("px4", "ardupilot", "betaflight", "dji",
+  "unknown"), `vehicle_frame` ("multirotor", "fixed_wing", "vtol", "rover",
+  "unknown") and `vtol_kind` ("standard", "tiltrotor", "tailsitter" or null):
+  the one vehicle identity every check went by. `vehicle_type` is unchanged.
 
 ## 1.7
 

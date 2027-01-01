@@ -488,7 +488,7 @@ STATEMENT: >>>
 `ATC_`, `INS_`, `AHRS_`, `SYSID_`, `SERVO1_`, `ARMING_CHECK`, `BATT_MONITOR`, `RLL2SRV_`, `Q_ENABLE`,
 `FRAME_CLASS`; else `Vehicle("px4", frame)` when any name starts with one of `MAV_TYPE`, `SYS_AUTOSTART`,
 `EKF2_`, `MPC_`, `MC_`, `COM_`, `NAV_DLL_`; else `Vehicle("unknown", "unknown")`. `Vehicle` is a frozen record
-of `autopilot` and `frame`.
+of `autopilot`, `frame` and `vtol_kind` (None unless given). Only `identify_vehicle` (LLR-ANL-115) calls it.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -543,6 +543,75 @@ The table holds PX4 multirotor (`MC_ROLLRATE_P`/`_D`, `MC_PITCHRATE_P`/`_D`, `MC
 fixed_wing (`FW_RR_P`, `FW_PR_P`, `FW_YR_P`, no D), ArduPilot multirotor (`ATC_RAT_RLL_P`/`_D`,
 `ATC_RAT_PIT_P`/`_D`, `ATC_RAT_YAW_P`/`_D`) and ArduPilot fixed_wing (`RLL_RATE_P`/`_D`, `PTCH_RATE_P`/`_D`, no
 yaw gain).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-115
+STATUS: Active
+TITLE: identify_vehicle: the sources and their order
+STATEMENT: >>>
+`identify_vehicle(metadata, params)` returns a `Vehicle` and a list of warnings. The autopilot is that of the
+first source that says one: `metadata.firmware_version`, when it starts with an ArduPilot vehicle name or
+`APM:`, `PX4`, or Betaflight, Cleanflight, INAV or EmuFlight (the last four are `betaflight`);
+`metadata.autopilot`, which the telemetry parser sets from the HEARTBEAT; `metadata.source_format` (`px4_ulog`;
+`ardupilot_bin`, `ardupilot_log`; `betaflight_bbl`; `dji_txt`); `vehicle_from_params(params)`. With none it is
+`Vehicle("unknown", "unknown")`. The frame of a PX4 log is that of `_px4_frame`, but vtol when
+`metadata.vehicle_type` says so and the frame of `metadata.vehicle_type` when the parameters give none. The
+frame of an ArduPilot log is that of `metadata.vehicle_type` (copter and helicopter multirotor, plane
+fixed_wing, rover and boat rover), except that a plane with `Q_ENABLE` of 1 or more is vtol, and that of
+`_ardupilot_frame` when the type gives none. Parameters named like the other autopilot's are not read for the
+frame.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-116
+STATUS: Active
+TITLE: Warning when the sources disagree
+STATEMENT: >>>
+For each later source that names another autopilot than the one that decided, `identify_vehicle` adds one
+warning with both sources in words and the autopilot whose checks and advice apply. `run_analysis` appends them
+to `metadata.parse_warnings` and sets `metadata.autopilot`, `vehicle_frame` and `vtol_kind` from the result.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-117
+STATUS: Active
+TITLE: Kind of VTOL
+STATEMENT: >>>
+For a vtol frame `identify_vehicle` sets `vtol_kind`: on PX4 from `VT_TYPE` (0 tailsitter, 1 tiltrotor, 2
+standard, else None); on ArduPilot `tailsitter` when `Q_TAILSIT_ENABLE` is above 0, or, in a parameter set
+without it (before 4.2), when `Q_FRAME_CLASS` is 10 or `Q_TAILSIT_MOTMX` is above 0; else `tiltrotor` when
+`Q_TILT_ENABLE`, or without it `Q_TILT_MASK`, is above 0; else `standard` with `Q_ENABLE` of 1 or more.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-118
+STATUS: Active
+TITLE: Every check uses the identified vehicle
+STATEMENT: >>>
+`load_analysers(metadata, vehicle)` sets `vehicle` on every instance. `BaseAnalyser.identity(params)` returns
+it, or, when a check is run outside the pipeline and it is None, the vehicle `identify_vehicle` gives for the
+check's own `metadata` and the parameters. No check calls `vehicle_from_params`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1280,7 +1349,7 @@ UID: LLR-ANL-096
 STATUS: Active
 TITLE: Hover phases of a VTOL
 STATEMENT: >>>
-`vtol_hover_mask(topics, params, ts)` returns `None` when the frame of `vehicle_from_params` (LLR-ANL-025) is
+`vtol_hover_mask(topics, params, ts)` returns `None` when the frame of the vehicle (LLR-ANL-115) is
 not `vtol` and `vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per
 time in `ts` (us), true where the latest `vehicle_status` row at or before that time is hover and hover has held
 for `VTOL_HOVER_SETTLE_S` = 2.0 s or more, or has held since the first status row. A status row is hover when
@@ -1695,8 +1764,8 @@ TITLE: ParameterAnalyser declaration and set-up
 STATEMENT: >>>
 `ParameterAnalyser` has `name` `"parameters"`, `display_name` `"Parameter Analysis"`, no required topic,
 `weight` 5.0 and `is_applicable` always `True`. `analyse` returns `_skip("No parameters found in log.")` for an
-empty parameter set. It takes the vehicle from `vehicle_from_params`, uses autopilot `"px4"` when that is
-`"unknown"`, keeps the parameters that are real numbers and finite, converted with `f32`, and takes the table
+empty parameter set. It takes the vehicle from `identity(params)` (LLR-ANL-118) and returns a skipped result
+that says why when the autopilot is neither `"px4"` nor `"ardupilot"`. It keeps the parameters that are real numbers and finite, converted with `f32`, and takes the table
 from `pick_table(autopilot, ap_vehicle(...), firmware_series(...), is_prerelease(...))` and the recommended
 ranges of that autopilot.
 <<<

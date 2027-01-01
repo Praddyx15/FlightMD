@@ -27,6 +27,7 @@ import pandas as pd
 
 from flightmd_core import cache
 from flightmd_core.analysers.registry import load_analysers
+from flightmd_core.analysers.vehicle import identify_vehicle
 from flightmd_core.models.findings import FlightMDReport
 from flightmd_core.services.ai_enhancer import AIEnhancer
 from flightmd_core.services.compressed import open_log
@@ -296,6 +297,11 @@ async def run_analysis(
     def eta_left() -> float:
         return max(analysis_est_s - (time.monotonic() - analysis_t0), 0.5)
 
+    vehicle, doubts = identify_vehicle(metadata, params)
+    metadata.autopilot, metadata.vehicle_frame, metadata.vtol_kind = (
+        vehicle.autopilot, vehicle.frame, vehicle.vtol_kind)
+    metadata.parse_warnings += doubts
+
     metadata.armed_windows = _armed_windows(topics, metadata.duration_seconds)
     if metadata.armed_windows is None:
         metadata.parse_warnings.append(
@@ -328,7 +334,7 @@ async def run_analysis(
         metadata.location_name = await loop.run_in_executor(None, reverse_geocode, lat, lon)
 
     # only now: the parameter check picks its table from the firmware in metadata
-    all_analysers = load_analysers(metadata=metadata)
+    all_analysers = load_analysers(metadata=metadata, vehicle=vehicle)
     applicable = [a for a in all_analysers if a.missing_inputs(topics) is None]
     skipped    = [a for a in all_analysers if a.missing_inputs(topics) is not None]
 
@@ -369,7 +375,7 @@ async def run_analysis(
         for f in all_findings:
             if not f.plain_english or f.plain_english == f.technical_summary:
                 f.plain_english  = f.technical_summary
-                f.recommendation = "Consult a PX4 expert for this finding."
+                f.recommendation = "Ask someone who knows this autopilot to look at this finding."
         executive_summary = _fallback_summary(overall_score, score_label, all_findings, calculator.hold)
 
     # AI only ever touches the summary, never a finding

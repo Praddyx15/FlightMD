@@ -466,7 +466,7 @@ TITLE: Entry path and key check
 STATEMENT: >>>
 `cache_dir()` is `<FLIGHTMD_DATA_DIR>/cache`, or `data/cache` under the working directory when the variable is
 unset or empty. `_path(sha256)` raises `ValueError` unless the key matches `^[0-9a-f]{64}$` and returns
-`<cache_dir>/<sha256>.v4.pkl.gz`, where 4 is `CACHE_VERSION`. `get` and `put` return before this check when the
+`<cache_dir>/<sha256>.v5.pkl.gz`, where 5 is `CACHE_VERSION`. `get` and `put` return before this check when the
 cache is off.
 <<<
 VERIFICATION: Test
@@ -1028,7 +1028,7 @@ TITLE: Explanation engine failure
 STATEMENT: >>>
 When either explanation call raises an `Exception`, `run_analysis` logs it, sets on every finding whose
 `plain_english` is empty or equal to its `technical_summary`: `plain_english` to the technical summary and
-`recommendation` to "Consult a PX4 expert for this finding." (as built, for every autopilot), and uses
+`recommendation` to "Ask someone who knows this autopilot to look at this finding.", and uses
 `_fallback_summary(score, label, findings, hold)`: with no findings "Flight analysed. Health score: N/100 (label). No
 significant findings detected.", otherwise the score, the reason it is held (LLR-RPT-068) if it is, the severity and title of the first finding in list order
 and the number of findings.

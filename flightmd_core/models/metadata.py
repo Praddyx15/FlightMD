@@ -46,5 +46,11 @@ class FlightMetadata(BaseModel):
     log_sha256: Optional[str] = None
     # detector id: "px4_ulog", "ardupilot_bin", "mavlink_tlog", ...
     source_format: Optional[str] = None
+    # 1.8: which autopilot wrote the log ("px4", "ardupilot", "betaflight", "dji" or
+    # "unknown") and the kind of vehicle the checks went by ("multirotor", "fixed_wing",
+    # "vtol", "rover" or "unknown"); vtol_kind is "standard", "tiltrotor" or "tailsitter"
+    autopilot: Optional[str] = None
+    vehicle_frame: Optional[str] = None
+    vtol_kind: Optional[str] = None
     # AirBrief planning brief this flight was flown against, set by the API
     planning_brief_sha256: Optional[str] = None

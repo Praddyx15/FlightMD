@@ -143,12 +143,20 @@ RELATIONS:
 [REQUIREMENT]
 UID: HLR-ANL-008
 STATUS: Active
-TITLE: Autopilot and frame type from the parameters
+TITLE: One identity for the vehicle
 STATEMENT: >>>
-The item shall identify the autopilot (px4, ardupilot, unknown) and the frame type (multirotor, fixed_wing,
-vtol, rover, unknown) from the parameter names and values, and shall give the rate-loop P and D parameter names
-for an axis only for PX4 and ArduPilot multirotors and fixed-wing aircraft, giving none for VTOL, rover and
-unknown vehicles.
+The item shall decide once per log which autopilot wrote it (px4, ardupilot, betaflight, dji, unknown), its
+frame type (multirotor, fixed_wing, vtol, rover, unknown) and the kind of VTOL (standard, tiltrotor,
+tailsitter), from the firmware string first, then the autopilot type of a telemetry HEARTBEAT, then the log
+format, and from the parameters only when none of these says, and shall give that one answer to every check and
+to the report. Sources that disagree shall be reported as a parse warning. An autopilot that nothing identifies
+shall stay unknown, and no check shall name a parameter of an autopilot other than the identified one. The item
+shall give the rate-loop P and D parameter names for an axis only for PX4 and ArduPilot multirotors and
+fixed-wing aircraft, giving none for VTOL, rover and unknown vehicles.
+<<<
+RATIONALE: >>>
+Six checks each guessed the autopilot from the parameter names alone, and the parameter check took an unknown
+one for PX4 (PR-062). Firmware and format are written by the autopilot itself; parameter names only hint at it.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

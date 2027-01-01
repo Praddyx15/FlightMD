@@ -75,9 +75,10 @@ def analyser_classes() -> list[type[BaseAnalyser]]:
     return BUILTINS + plugin_classes()
 
 
-def load_analysers(metadata=None) -> list[BaseAnalyser]:
+def load_analysers(metadata=None, vehicle=None) -> list[BaseAnalyser]:
     """Fresh instances of every analyser. Pass the log's FlightMetadata so
-    modules that care about firmware version or log format can see it.
+    modules that care about firmware version or log format can see it, and
+    the vehicle identify_vehicle() found, so they all go by the same one.
 
     @relation(LLR-ANL-010, scope=function)"""
     out = []
@@ -88,6 +89,7 @@ def load_analysers(metadata=None) -> list[BaseAnalyser]:
             logger.warning(f"analyser {getattr(cls, 'name', cls.__name__)!r} failed to start: {e}")
             continue
         a.metadata = metadata
+        a.vehicle = vehicle
         out.append(a)
     return out
 

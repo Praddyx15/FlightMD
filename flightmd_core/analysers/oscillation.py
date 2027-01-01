@@ -27,7 +27,7 @@ from scipy import signal
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, find_col, sample_rate_hz, to_list, when
 from flightmd_core.analysers.phases import flight_phases
-from flightmd_core.analysers.vehicle import rate_gain_names, vehicle_from_params
+from flightmd_core.analysers.vehicle import rate_gain_names
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category, ParamRecommendation
 )
@@ -81,7 +81,7 @@ class OscillationAnalyser(BaseAnalyser):
             "yaw":   find_col(df, ["yawspeed", "xyz[2]", "z"]),
         }
         phases = flight_phases(topics)
-        vehicle = vehicle_from_params(params)
+        vehicle = self.identity(params)
 
         findings: list[Finding] = []
         health_score = 100.0

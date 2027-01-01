@@ -45,7 +45,10 @@ prop_strike = "my_pkg.prop_strike:PropStrikeAnalyser"
 When a declared input is missing the module is skipped with a reason naming
 it, and the report lists it as not assessed. `self.metadata` is the log's
 `FlightMetadata` (firmware version, vehicle type, source format) when the
-pipeline passes it in; it can be `None`.
+pipeline passes it in; it can be `None`. `self.identity(params)` is the
+vehicle the whole report goes by (`autopilot`, `frame`, `vtol_kind`): use it
+rather than guessing from parameter names, and name no parameter when the
+autopilot is `"unknown"`.
 
 ## Rules
 

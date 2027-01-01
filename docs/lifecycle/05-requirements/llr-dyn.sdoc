@@ -301,7 +301,7 @@ UID: LLR-DYN-016
 STATUS: Active
 TITLE: Gain names by vehicle and what is withheld
 STATEMENT: >>>
-`_finding` takes the gain names from `rate_gain_names(vehicle_from_params(params), axis)`: PX4 multirotor
+`_finding` takes the gain names from `rate_gain_names(self.identity(params), axis)`: PX4 multirotor
 `MC_ROLLRATE_P/D`, `MC_PITCHRATE_P/D`, `MC_YAWRATE_P/D`; PX4 fixed wing `FW_RR_P`, `FW_PR_P`, `FW_YR_P` with no
 D gain; ArduPilot multirotor `ATC_RAT_RLL_P/D`, `ATC_RAT_PIT_P/D`, `ATC_RAT_YAW_P/D`; ArduPilot fixed wing
 `RLL_RATE_P/D`, `PTCH_RATE_P/D` and none for yaw; none for VTOL, rover and unknown. `Finding.params` is the P
@@ -439,7 +439,7 @@ TITLE: Vibration source priority and skip
 STATEMENT: >>>
 `VibrationAnalyser.analyse` uses the IMU list of `_imu_status` if it is not empty, else that of `_vibe`, else
 that of `_raw`; sources are not mixed. When all three are empty it returns `_skip("Not enough vibration or
-accelerometer data <phase>.")`. `_vibe` is told the vehicle is PX4 only when `vehicle_from_params(params)`
+accelerometer data <phase>.")`. `_vibe` is told the vehicle is PX4 only when `identity(params)` (LLR-ANL-118)
 gives autopilot `"px4"`; ArduPilot and unknown are treated alike.
 <<<
 VERIFICATION: Test, Inspection
@@ -1211,9 +1211,9 @@ UID: LLR-DYN-066
 STATUS: Active
 TITLE: Vehicle class for the ascent rules
 STATEMENT: >>>
-`_vehicle_class(params, metadata)` returns `ballistic` when the parameter `MAV_TYPE` is 8 (free balloon) or 9
+`_vehicle_class(params, metadata, vehicle)` returns `ballistic` when the parameter `MAV_TYPE` is 8 (free balloon) or 9
 (rocket) or `SYS_AUTOSTART` is from 18000 to 18999 (the PX4 balloon airframes). Otherwise, with the frame of
-`vehicle_from_params` (LLR-ANL-025) and the lower-cased `metadata.vehicle_type`, it returns `ordinary` when the
+`vehicle` (LLR-ANL-115) and the lower-cased `metadata.vehicle_type`, it returns `ordinary` when the
 frame is `multirotor`, `vtol` or `rover`, or when the frame is `unknown` and the vehicle type is one of copter,
 helicopter, vtol, rover, sub, blimp, airship; `fixed_wing` when the frame is `fixed_wing` or the vehicle type is
 plane; and `unknown` in every other case. The second value names the vehicle for the skip reason.

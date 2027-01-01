@@ -526,6 +526,42 @@
           "default": null,
           "title": "Source Format"
         },
+        "autopilot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Autopilot"
+        },
+        "vehicle_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vehicle Frame"
+        },
+        "vtol_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vtol Kind"
+        },
         "planning_brief_sha256": {
           "anyOf": [
             {

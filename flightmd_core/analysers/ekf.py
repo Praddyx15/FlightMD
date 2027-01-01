@@ -55,7 +55,6 @@ from flightmd_core.analysers.helpers import (
 )
 from flightmd_core.analysers.parameters import firmware_series
 from flightmd_core.analysers.phases import flight_phases
-from flightmd_core.analysers.vehicle import vehicle_from_params
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
@@ -232,7 +231,7 @@ class EKFAnalyser(BaseAnalyser):
     def analyse(self, topics, params):
         """@relation(LLR-DYN-041, LLR-DYN-051, LLR-DYN-053, scope=function)"""
         phases = flight_phases(topics)
-        autopilot = vehicle_from_params(params).autopilot
+        autopilot = self.identity(params).autopilot
         self._autopilot = autopilot
 
         est = topics.get("estimator_status")

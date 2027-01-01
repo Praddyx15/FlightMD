@@ -229,6 +229,13 @@ def test_battery_status_unmeasured_sentinels_treated_as_missing(monkeypatch, tmp
     assert "battery_status" not in topics
 
 
+# covers: HLR-ANL-008, LLR-PRS-062
+@pytest.mark.parametrize("sent, name", [(3, "ardupilot"), (12, "px4"), (0, None)])
+def test_heartbeat_says_which_autopilot(monkeypatch, tmp_tlog_path, sent, name):
+    _, _, metadata = parse(monkeypatch, tmp_tlog_path, [heartbeat(T0, autopilot=sent), heartbeat(T0 + 1, autopilot=sent)])
+    assert metadata.autopilot == name
+
+
 # covers: HLR-PRS-018, LLR-PRS-060
 def test_arming_from_heartbeat(monkeypatch, tmp_tlog_path):
     messages = [

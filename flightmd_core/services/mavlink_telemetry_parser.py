@@ -50,6 +50,8 @@ WANTED_TYPES = [
 
 MG = 0.00980665  # 1 milli-g in m/s^2
 MAV_AUTOPILOT_ARDUPILOTMEGA, MAV_AUTOPILOT_INVALID, MAV_AUTOPILOT_PX4 = 3, 8, 12
+# HEARTBEAT autopilot -> FlightMetadata.autopilot; the others stay unnamed
+AUTOPILOTS = {MAV_AUTOPILOT_ARDUPILOTMEGA: "ardupilot", MAV_AUTOPILOT_PX4: "px4"}
 MAV_TYPE_GCS = 6
 MAV_MODE_FLAG_SAFETY_ARMED = 128
 MAV_MODE_FLAG_CUSTOM_MODE_ENABLED = 1
@@ -396,6 +398,7 @@ class MavlinkTelemetryParser:
             flight_modes_used=modes,
             available_topics=sorted(topics.keys()),
             parse_warnings=warnings,
+            autopilot=AUTOPILOTS.get(autopilot),
         )
 
         logger.info(

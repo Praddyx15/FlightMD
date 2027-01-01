@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from flightmd_core.analysers.vehicle import Vehicle, identify_vehicle
 from flightmd_core.models.findings import AnalyserResult
 
 
@@ -26,6 +27,8 @@ class BaseAnalyser(ABC):
     critical_ceiling: Optional[float] = None
     # FlightMetadata of the log being analysed, set by registry.load_analysers()
     metadata: Any = None
+    # the vehicle it is from, decided once per log and set the same way
+    vehicle: Optional[Vehicle] = None
 
     @abstractmethod
     def analyse(
@@ -65,6 +68,13 @@ class BaseAnalyser(ABC):
                 if lacking:
                     return f"{t} has no {', '.join(lacking)} column"
         return None
+
+    def identity(self, params: dict[str, float]) -> Vehicle:
+        """The vehicle the pipeline identified; a check that is run on its
+        own, outside the pipeline, works it out here.
+
+        @relation(LLR-ANL-118, scope=function)"""
+        return self.vehicle or identify_vehicle(self.metadata, params)[0]
 
     def skip_result(self, topics) -> AnalyserResult:
         """@relation(LLR-ANL-004, scope=function)"""

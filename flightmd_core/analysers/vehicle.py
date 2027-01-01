@@ -1,19 +1,28 @@
 """
-Autopilot and frame type from the parameter set, so advice names parameters
-the vehicle actually uses (MC_* on a PX4 plane would retune its VTOL
-hover gains, not the wing).
+Which autopilot and what kind of vehicle a log is from, so advice names
+parameters the vehicle actually uses (MC_* on a PX4 plane would retune its
+VTOL hover gains, not the wing).
 
-autopilot: "px4" | "ardupilot" | "unknown"
+identify_vehicle() decides it once per log, from the strongest evidence the
+log has: the firmware string, then the autopilot type a telemetry log's
+HEARTBEAT carries, then the log format, and the parameter names only when
+nothing else says. load_analysers() hands the answer to every check.
+
+autopilot: "px4" | "ardupilot" | "betaflight" | "dji" | "unknown"
 frame:     "multirotor" | "fixed_wing" | "vtol" | "rover" | "unknown"
+vtol_kind: "standard" | "tiltrotor" | "tailsitter" | None (not a VTOL, or not said)
 """
 
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
+from typing import Optional
 
 
 @dataclass(frozen=True)
 class Vehicle:
     autopilot: str
     frame: str
+    vtol_kind: Optional[str] = None
 
 
 # PX4 MAV_TYPE (MAVLink MAV_TYPE enum)
@@ -28,6 +37,30 @@ _PX4_MAV_TYPE = {
 _ARDU_MARKERS = ("ATC_", "INS_", "AHRS_", "SYSID_", "SERVO1_", "ARMING_CHECK",
                  "BATT_MONITOR", "RLL2SRV_", "Q_ENABLE", "FRAME_CLASS")
 _PX4_MARKERS = ("MAV_TYPE", "SYS_AUTOSTART", "EKF2_", "MPC_", "MC_", "COM_", "NAV_DLL_")
+
+
+# the start of a firmware string, "ArduCopter V4.3.5 (...)" or "PX4 v1.14.3"
+_FIRMWARE = [
+    ("ardupilot", re.compile(r"(Ardu(Copter|Plane|Rover|Sub|Pilot)|APM:|Blimp|AntennaTracker)")),
+    ("px4", re.compile(r"PX4", re.IGNORECASE)),
+    ("betaflight", re.compile(r"(Betaflight|Cleanflight|INAV|EmuFlight)", re.IGNORECASE)),
+]
+# formats only one autopilot writes; a .tlog can be from anything
+_FORMAT = {
+    "px4_ulog": "px4",
+    "ardupilot_bin": "ardupilot", "ardupilot_log": "ardupilot",
+    "betaflight_bbl": "betaflight",
+    "dji_txt": "dji",
+}
+AUTOPILOT_NAMES = {"px4": "PX4", "ardupilot": "ArduPilot", "betaflight": "Betaflight", "dji": "DJI"}
+
+# FlightMetadata.vehicle_type, which the parsers take from the firmware string,
+# the HEARTBEAT or vehicle_status
+_TYPE_FRAME = {
+    "copter": "multirotor", "helicopter": "multirotor",
+    "plane": "fixed_wing", "vtol": "vtol",
+    "rover": "rover", "boat": "rover",
+}
 
 
 def _px4_frame(params: dict) -> str:
@@ -72,13 +105,93 @@ def _ardupilot_frame(params: dict) -> str:
 
 
 def vehicle_from_params(params: dict) -> Vehicle:
-    """@relation(LLR-ANL-025, scope=function)"""
+    """What the parameter names alone say. The weakest evidence there is;
+    checks use the identity of identify_vehicle() instead.
+
+    @relation(LLR-ANL-025, scope=function)"""
     keys = list(params)
     if any(k.startswith(_ARDU_MARKERS) for k in keys):
         return Vehicle("ardupilot", _ardupilot_frame(params))
     if any(k.startswith(_PX4_MARKERS) for k in keys):
         return Vehicle("px4", _px4_frame(params))
     return Vehicle("unknown", "unknown")
+
+
+def _vtol_kind(autopilot: str, params: dict) -> Optional[str]:
+    """@relation(LLR-ANL-117, scope=function)"""
+    if autopilot == "px4":
+        # VT_TYPE in vtol_att_control_params.c
+        return {0: "tailsitter", 1: "tiltrotor", 2: "standard"}.get(params.get("VT_TYPE"))
+    if autopilot != "ardupilot" or params.get("Q_ENABLE", 0) < 1:
+        return None
+    # Q_TAILSIT_ENABLE and Q_TILT_ENABLE came with 4.2; before that a tailsitter was
+    # frame class 10 (or had Q_TAILSIT_MOTMX) and a tiltrotor had a Q_TILT_MASK
+    if "Q_TAILSIT_ENABLE" in params:
+        tailsitter = params["Q_TAILSIT_ENABLE"] > 0
+    else:
+        tailsitter = params.get("Q_FRAME_CLASS") == 10 or params.get("Q_TAILSIT_MOTMX", 0) > 0
+    if tailsitter:
+        return "tailsitter"
+    if params.get("Q_TILT_ENABLE", params.get("Q_TILT_MASK", 0)) > 0:
+        return "tiltrotor"
+    return "standard"
+
+
+def _autopilot_evidence(metadata) -> list[tuple[str, str]]:
+    """(autopilot, where it says so), strongest first.
+
+    @relation(LLR-ANL-115, scope=function)"""
+    out = []
+    firmware = getattr(metadata, "firmware_version", None) or ""
+    for name, pattern in _FIRMWARE:
+        if pattern.match(firmware):
+            out.append((name, f'its firmware reports "{firmware}"'))
+            break
+    sent = getattr(metadata, "autopilot", None)
+    if sent in AUTOPILOT_NAMES:
+        out.append((sent, f"its HEARTBEAT messages say {AUTOPILOT_NAMES[sent]}"))
+    fmt = _FORMAT.get(getattr(metadata, "source_format", None) or "")
+    if fmt:
+        out.append((fmt, f"the log format is {AUTOPILOT_NAMES[fmt]}'s"))
+    return out
+
+
+def identify_vehicle(metadata, params: dict) -> tuple[Vehicle, list[str]]:
+    """The vehicle this log is from, and a plain warning for each source that
+    disagrees with the one that decided. What no source says stays "unknown".
+
+    @relation(LLR-ANL-115, LLR-ANL-116, scope=function)"""
+    evidence = _autopilot_evidence(metadata)
+    guess = vehicle_from_params(params)
+    if guess.autopilot != "unknown":
+        evidence.append((guess.autopilot, f"its parameters are named like {AUTOPILOT_NAMES[guess.autopilot]}'s"))
+    if not evidence:
+        return Vehicle("unknown", "unknown"), []
+
+    autopilot, why = evidence[0]
+    warnings = [
+        f"This log is treated as {AUTOPILOT_NAMES[autopilot]} because {why}, although {other_why}. "
+        f"Parameter checks and advice are for {AUTOPILOT_NAMES[autopilot]} only."
+        for other, other_why in evidence[1:] if other != autopilot
+    ]
+
+    declared = _TYPE_FRAME.get((getattr(metadata, "vehicle_type", None) or "").lower(), "unknown")
+    if autopilot == "px4":
+        frame = _px4_frame(params) if guess.autopilot != "ardupilot" else "unknown"
+        # vehicle_status.is_vtol is the firmware's own word for it
+        if declared == "vtol" or frame == "unknown":
+            frame = declared
+    elif autopilot == "ardupilot":
+        frame = _ardupilot_frame(params) if guess.autopilot != "px4" else "unknown"
+        # the firmware is built per vehicle, so its name settles everything but the QuadPlane
+        if declared != "unknown" and not (declared == "fixed_wing" and frame == "vtol"):
+            frame = declared
+    else:
+        frame = declared
+    vehicle = Vehicle(autopilot, frame)
+    if frame == "vtol":
+        vehicle = replace(vehicle, vtol_kind=_vtol_kind(autopilot, params))
+    return vehicle, warnings
 
 
 # Roll/pitch/yaw rate-loop P and D names per (autopilot, frame).
