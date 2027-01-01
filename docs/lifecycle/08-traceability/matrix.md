@@ -14,7 +14,7 @@ beside this file.
 
 Active HLR: 202; named by a test: 180; verified by review, analysis or demonstration only: 29; with no LLR child (HLR level only): 3.
 
-Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; tagged in code: 626. Problems found by the check: 0.
+Active LLR: 628; named by a test: 539; verified by review or analysis only: 91; tagged in code: 626. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -124,7 +124,6 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 - LLR-INT-058: no test (inspection): No test in the assigned files passes an enhancer to `run_analysis`. A review checks the condition and that only `executive_summary` is assigned.
 - LLR-INT-060: no test (inspection): Under test standard error is not a terminal, so the function is not called. A review reads it.
 - LLR-INT-062: no test (inspection): No test names this requirement; the behaviour is exercised only indirectly by other tests. A review reads how `analyse` sets `FLIGHTMD_OFFLINE` for each flag.
-- LLR-INT-064: no test (inspection): No test names this requirement; the behaviour is exercised only indirectly by other tests. A review reads the lines `analyse` prints.
 - LLR-INT-067: no test (inspection): No test compares a report without a numeric score or a not-assessed report. A review checks the `.get("overall_score", 0)` expressions.
 - LLR-INT-070: no test (inspection): No test asserts the names or the version. A review reads the file and compares the version with `pyproject.toml`, which says 1.1.0.
 - LLR-INT-071: no test (inspection): This is test code and is not itself under test. A review reads `summarise` and one golden file.
@@ -359,9 +358,9 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | HLR-INT-018 | Active | Flight context and offline mode | SYS-025, SYS-024 | LLR-INT-033, LLR-INT-054, LLR-INT-058 | tests/test_sample_logs.py:137 |
 | HLR-INT-019 | Active | Every analyser is run or reported as skipped, in a fixed order | SYS-010, SYS-012 | LLR-INT-055 | tests/test_sample_logs.py:42<br>tests/test_sample_logs.py:52 |
 | HLR-INT-020 | Active | Score, explanations and the limit on the AI | SYS-013, SYS-023 | LLR-INT-056, LLR-INT-057, LLR-INT-058 | tests/test_ai_enhancer.py:166<br>tests/test_sample_logs.py:52 |
-| HLR-INT-021 | Active | flightmd analyse | SYS-027 | LLR-INT-059, LLR-INT-060, LLR-INT-061, LLR-INT-063, LLR-INT-064, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:186<br>tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:299<br>tests/test_sample_logs.py:315 |
+| HLR-INT-021 | Active | flightmd analyse | SYS-027 | LLR-INT-059, LLR-INT-060, LLR-INT-061, LLR-INT-063, LLR-INT-064, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:186<br>tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:305<br>tests/test_sample_logs.py:321 |
 | HLR-INT-022 | Active | The command line is offline unless asked otherwise | SYS-025 | LLR-INT-062 | inspection |
-| HLR-INT-023 | Active | flightmd compare | SYS-027 | LLR-INT-065, LLR-INT-066, LLR-INT-067, LLR-INT-068, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:315<br>tests/test_sample_logs.py:328 |
+| HLR-INT-023 | Active | flightmd compare | SYS-027 | LLR-INT-065, LLR-INT-066, LLR-INT-067, LLR-INT-068, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:334 |
 | HLR-INT-024 | Active | Row buffer for numeric columns | SYS-004 | LLR-INT-023, LLR-INT-024, LLR-INT-025 | tests/test_columns.py:16<br>tests/test_columns.py:31<br>tests/test_columns.py:42<br>tests/test_columns.py:50<br>tests/test_columns.py:59<br>tests/test_columns.py:65<br>tests/test_columns.py:70 |
 | HLR-INT-025 | Active | Package root | SYS-027 | LLR-INT-070 | inspection |
 | HLR-INT-026 | Active | Real-log regression corpus check | SYS-038 | LLR-INT-071, LLR-INT-072 | tests/corpus/test_corpus.py:100<br>tests/corpus/test_corpus.py:150 |
@@ -400,7 +399,7 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | HLR-RPT-003 | Active | A skipped module is never assessed | SYS-010 | LLR-RPT-008, LLR-RPT-009, LLR-RPT-016 | tests/test_schema.py:26<br>tests/test_score_calculator.py:18 |
 | HLR-RPT-004 | Active | Overall score is the weighted mean of assessed modules | SYS-011 | LLR-RPT-014, LLR-RPT-015, LLR-RPT-016, LLR-RPT-020 | tests/test_score_calculator.py:132<br>tests/test_score_calculator.py:144<br>tests/test_score_calculator.py:150<br>tests/test_score_calculator.py:196<br>tests/test_score_calculator.py:212 |
 | HLR-RPT-032 | Active | Score ceiling of a warning or critical finding | SYS-011 | LLR-RPT-067 | tests/test_score_calculator.py:32<br>tests/test_score_calculator.py:41<br>tests/test_score_calculator.py:53<br>tests/test_score_calculator.py:61<br>tests/test_score_calculator.py:67<br>tests/test_score_calculator.py:80<br>tests/test_score_calculator.py:91 |
-| HLR-RPT-033 | Active | Reason for a held score | SYS-011 | LLR-RPT-068 | tests/test_explanation_engine.py:189<br>tests/test_score_calculator.py:97<br>tests/test_score_calculator.py:112<br>frontend/test/reportPage.test.tsx:28 |
+| HLR-RPT-033 | Active | Reason for a held score | SYS-011 | LLR-RPT-068 | tests/test_airframe_pdf_template.py:104<br>tests/test_sample_logs.py:287<br>tests/test_score_calculator.py:97<br>tests/test_score_calculator.py:112<br>frontend/test/reportPage.test.tsx:28 |
 | HLR-RPT-005 | Active | Nothing assessed gives no score and no grade | SYS-011, SYS-010 | LLR-RPT-017 | tests/test_score_calculator.py:18<br>tests/test_score_calculator.py:53<br>tests/test_score_calculator.py:122<br>tests/test_score_calculator.py:127 |
 | HLR-RPT-006 | Active | Label and grade come from one band table | SYS-011 | LLR-RPT-018 | tests/test_score_calculator.py:156 |
 | HLR-RPT-007 | Active | Share of the weight assessed | SYS-011 | LLR-RPT-019, LLR-RPT-027 | tests/test_report_builder.py:125<br>tests/test_score_calculator.py:173 |
@@ -417,9 +416,9 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | HLR-RPT-029 | Proposed | The report carries the engine version | SYS-021 | - | **none** |
 | HLR-RPT-016 | Active | GPX export of the flight path | SYS-022 | LLR-RPT-045, LLR-RPT-046, LLR-RPT-047 | tests/test_geo_export.py:45<br>tests/test_geo_export.py:52<br>tests/test_geo_export.py:66<br>tests/test_geo_export.py:102<br>tests/test_geo_export.py:127<br>tests/test_geo_export.py:134<br>tests/test_geo_export.py:141<br>tests/test_geo_export.py:149 |
 | HLR-RPT-017 | Active | KML export of the flight path | SYS-022 | LLR-RPT-045, LLR-RPT-046, LLR-RPT-048, LLR-RPT-049 | tests/test_geo_export.py:84<br>tests/test_geo_export.py:102<br>tests/test_geo_export.py:127<br>tests/test_geo_export.py:141<br>tests/test_geo_export.py:149<br>tests/test_geo_export.py:157<br>tests/test_geo_export.py:177 |
-| HLR-RPT-018 | Active | PDF report | SYS-022 | LLR-RPT-059, LLR-RPT-060, LLR-RPT-061, LLR-RPT-062, LLR-RPT-063, LLR-RPT-064, LLR-RPT-069 | tests/test_airframe_pdf_template.py:90<br>tests/test_airframe_pdf_template.py:102<br>tests/test_airframe_pdf_template.py:116<br>tests/test_airframe_pdf_template.py:130<br>tests/test_airframe_pdf_template.py:151 |
-| HLR-RPT-019 | Active | Airframe record PDF | SYS-030 | LLR-RPT-065 | tests/test_airframe_pdf_template.py:34<br>tests/test_airframe_pdf_template.py:55<br>tests/test_airframe_pdf_template.py:63<br>tests/test_airframe_pdf_template.py:69 |
-| HLR-RPT-020 | Active | PDF export without the optional packages | SYS-022 | LLR-RPT-061, LLR-RPT-062 | tests/test_airframe_pdf_template.py:90<br>tests/test_airframe_pdf_template.py:151 |
+| HLR-RPT-018 | Active | PDF report | SYS-022 | LLR-RPT-059, LLR-RPT-060, LLR-RPT-061, LLR-RPT-062, LLR-RPT-063, LLR-RPT-064, LLR-RPT-069 | tests/test_airframe_pdf_template.py:92<br>tests/test_airframe_pdf_template.py:104<br>tests/test_airframe_pdf_template.py:114<br>tests/test_airframe_pdf_template.py:128<br>tests/test_airframe_pdf_template.py:142<br>tests/test_airframe_pdf_template.py:163 |
+| HLR-RPT-019 | Active | Airframe record PDF | SYS-030 | LLR-RPT-065 | tests/test_airframe_pdf_template.py:36<br>tests/test_airframe_pdf_template.py:57<br>tests/test_airframe_pdf_template.py:65<br>tests/test_airframe_pdf_template.py:71 |
+| HLR-RPT-020 | Active | PDF export without the optional packages | SYS-022 | LLR-RPT-061, LLR-RPT-062 | tests/test_airframe_pdf_template.py:92<br>tests/test_airframe_pdf_template.py:163 |
 | HLR-RPT-030 | Proposed | Limits of use on the report and its exports | SYS-026 | - | inspection |
 | HLR-RPT-021 | Active | The AI may only reword the summary | SYS-023 | LLR-RPT-041, LLR-RPT-042, LLR-RPT-043 | tests/test_ai_enhancer.py:86<br>tests/test_ai_enhancer.py:116<br>tests/test_ai_enhancer.py:135<br>tests/test_ai_enhancer.py:144 |
 | HLR-RPT-022 | Active | Log-derived text goes to the AI as data | SYS-023 | LLR-RPT-040, LLR-RPT-042, LLR-RPT-044 | tests/test_ai_enhancer.py:106<br>tests/test_ai_enhancer.py:144 |
@@ -830,29 +829,29 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | LLR-INT-044 | Active | HLR-INT-011, HLR-INT-017, HLR-INT-009 | flightmd_core/orchestrator.py:231 | tests/test_sample_logs.py:264 |
 | LLR-INT-045 | Active | HLR-INT-012, HLR-INT-017 | flightmd_core/orchestrator.py:231 | tests/test_sample_logs.py:42<br>tests/test_sample_logs.py:151 |
 | LLR-INT-046 | Active | HLR-INT-013 | flightmd_core/orchestrator.py:231 | inspection |
-| LLR-INT-047 | Active | HLR-INT-015 | flightmd_core/orchestrator.py:418 | tests/test_sample_logs.py:117<br>tests/test_sample_logs.py:128 |
+| LLR-INT-047 | Active | HLR-INT-015 | flightmd_core/orchestrator.py:417 | tests/test_sample_logs.py:117<br>tests/test_sample_logs.py:128 |
 | LLR-INT-048 | Active | HLR-INT-015 | flightmd_core/orchestrator.py:232 | tests/test_sample_logs.py:128 |
-| LLR-INT-049 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:440 | tests/test_sample_logs.py:91 |
-| LLR-INT-050 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:440 | inspection |
-| LLR-INT-051 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:479 | tests/test_sample_logs.py:91<br>tests/test_sample_logs.py:205 |
-| LLR-INT-052 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:479 | tests/test_sample_logs.py:102 |
-| LLR-INT-053 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:479 | inspection |
+| LLR-INT-049 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:439 | tests/test_sample_logs.py:91 |
+| LLR-INT-050 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:439 | inspection |
+| LLR-INT-051 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:478 | tests/test_sample_logs.py:91<br>tests/test_sample_logs.py:205 |
+| LLR-INT-052 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:478 | tests/test_sample_logs.py:102 |
+| LLR-INT-053 | Active | HLR-INT-016 | flightmd_core/orchestrator.py:478 | inspection |
 | LLR-INT-054 | Active | HLR-INT-018 | flightmd_core/orchestrator.py:204<br>flightmd_core/orchestrator.py:232 | tests/test_sample_logs.py:137 |
 | LLR-INT-055 | Active | HLR-INT-019 | flightmd_core/orchestrator.py:232 | tests/test_sample_logs.py:42<br>tests/test_sample_logs.py:52 |
 | LLR-INT-056 | Active | HLR-INT-020 | flightmd_core/orchestrator.py:232 | tests/test_ai_enhancer.py:166<br>tests/test_sample_logs.py:52 |
-| LLR-INT-057 | Active | HLR-INT-020 | flightmd_core/orchestrator.py:232<br>flightmd_core/orchestrator.py:533 | inspection |
+| LLR-INT-057 | Active | HLR-INT-020 | flightmd_core/orchestrator.py:232<br>flightmd_core/orchestrator.py:532 | inspection |
 | LLR-INT-058 | Active | HLR-INT-020, HLR-INT-018 | flightmd_core/orchestrator.py:232 | inspection |
 | LLR-INT-059 | Active | HLR-INT-021 | flightmd_core/__main__.py:14 | tests/test_sample_logs.py:287 |
 | LLR-INT-060 | Active | HLR-INT-021, HLR-INT-014 | flightmd_core/__main__.py:22 | inspection |
 | LLR-INT-061 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:186 |
 | LLR-INT-062 | Active | HLR-INT-022 | flightmd_core/__main__.py:32 | inspection |
-| LLR-INT-063 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:299 |
-| LLR-INT-064 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | inspection |
-| LLR-INT-065 | Active | HLR-INT-023 | flightmd_core/__main__.py:84<br>flightmd_core/__main__.py:90 | tests/test_sample_logs.py:315 |
-| LLR-INT-066 | Active | HLR-INT-023 | flightmd_core/__main__.py:99 | tests/test_sample_logs.py:315 |
+| LLR-INT-063 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:305 |
+| LLR-INT-064 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:287 |
+| LLR-INT-065 | Active | HLR-INT-023 | flightmd_core/__main__.py:84<br>flightmd_core/__main__.py:90 | tests/test_sample_logs.py:321 |
+| LLR-INT-066 | Active | HLR-INT-023 | flightmd_core/__main__.py:99 | tests/test_sample_logs.py:321 |
 | LLR-INT-067 | Active | HLR-INT-023 | flightmd_core/__main__.py:99 | inspection |
-| LLR-INT-068 | Active | HLR-INT-023 | flightmd_core/__main__.py:127 | tests/test_sample_logs.py:315<br>tests/test_sample_logs.py:328 |
-| LLR-INT-069 | Active | HLR-INT-021, HLR-INT-023 | flightmd_core/__main__.py:155 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:315 |
+| LLR-INT-068 | Active | HLR-INT-023 | flightmd_core/__main__.py:127 | tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:334 |
+| LLR-INT-069 | Active | HLR-INT-021, HLR-INT-023 | flightmd_core/__main__.py:155 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321 |
 | LLR-INT-070 | Active | HLR-INT-025 | flightmd_core/__init__.py:16 | inspection |
 | LLR-INT-071 | Active | HLR-INT-026 | - | inspection |
 | LLR-INT-072 | Active | HLR-INT-026 | - | inspection |
@@ -990,9 +989,9 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | LLR-RPT-029 | Active | HLR-RPT-008 | flightmd_core/services/explanation_engine.py:299 | tests/test_explanation_engine.py:120<br>tests/test_explanation_engine.py:128<br>tests/test_explanation_engine.py:137 |
 | LLR-RPT-030 | Active | HLR-RPT-009 | flightmd_core/services/explanation_engine.py:299 | tests/test_explanation_engine.py:109 |
 | LLR-RPT-031 | Active | HLR-RPT-008 | flightmd_core/services/explanation_engine.py:288<br>flightmd_core/services/explanation_engine.py:293 | tests/test_explanation_engine.py:87 |
-| LLR-RPT-032 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:318 | tests/test_explanation_engine.py:156 |
-| LLR-RPT-033 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:318 | tests/test_explanation_engine.py:147<br>tests/test_explanation_engine.py:176<br>tests/test_explanation_engine.py:189 |
-| LLR-RPT-034 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:318 | tests/test_explanation_engine.py:164 |
+| LLR-RPT-032 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:317 | tests/test_explanation_engine.py:156 |
+| LLR-RPT-033 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:317 | tests/test_explanation_engine.py:147<br>tests/test_explanation_engine.py:176 |
+| LLR-RPT-034 | Active | HLR-RPT-010 | flightmd_core/services/explanation_engine.py:317 | tests/test_explanation_engine.py:164 |
 | LLR-RPT-035 | Active | HLR-RPT-023, HLR-RPT-026 | flightmd_core/services/ai_enhancer.py:15 | inspection |
 | LLR-RPT-036 | Active | HLR-RPT-023 | flightmd_core/services/ai_enhancer.py:84 | tests/test_ai_enhancer.py:34<br>tests/test_ai_enhancer.py:47<br>tests/test_ai_enhancer.py:54<br>tests/test_ai_enhancer.py:67<br>tests/test_ai_enhancer.py:73 |
 | LLR-RPT-037 | Active | HLR-RPT-023 | flightmd_core/services/ai_enhancer.py:108<br>flightmd_core/services/ai_enhancer.py:121 | tests/test_ai_enhancer.py:47<br>tests/test_ai_enhancer.py:54 |
@@ -1017,14 +1016,14 @@ Active LLR: 628; named by a test: 538; verified by review or analysis only: 92; 
 | LLR-RPT-056 | Active | HLR-RPT-027 | flightmd_core/services/airframes.py:39<br>flightmd_core/services/airframes.py:47 | tests/test_airframes.py:13<br>tests/test_airframes.py:23 |
 | LLR-RPT-057 | Active | HLR-RPT-027 | flightmd_core/services/airframes.py:61<br>flightmd_core/services/airframes.py:70 | tests/test_airframes.py:18 |
 | LLR-RPT-058 | Active | HLR-RPT-027 | flightmd_core/services/airframes.py:84 | tests/test_airframes.py:43<br>tests/test_airframes.py:48 |
-| LLR-RPT-059 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:198<br>flightmd_core/exporters/pdf.py:205 | inspection |
-| LLR-RPT-060 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:215 | inspection |
-| LLR-RPT-061 | Active | HLR-RPT-018, HLR-RPT-020 | flightmd_core/exporters/pdf.py:225 | tests/test_airframe_pdf_template.py:90<br>tests/test_airframe_pdf_template.py:151 |
-| LLR-RPT-062 | Active | HLR-RPT-018, HLR-RPT-020 | flightmd_core/exporters/pdf.py:246 | tests/test_airframe_pdf_template.py:145 |
-| LLR-RPT-063 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:241<br>flightmd_core/exporters/pdf.py:258<br>flightmd_core/exporters/pdf.py:263 | tests/test_airframe_pdf_template.py:90 |
-| LLR-RPT-064 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:258 | tests/test_airframe_pdf_template.py:102<br>tests/test_airframe_pdf_template.py:130 |
-| LLR-RPT-069 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:258 | tests/test_airframe_pdf_template.py:116 |
-| LLR-RPT-065 | Active | HLR-RPT-019 | flightmd_core/exporters/pdf.py:277<br>flightmd_core/exporters/pdf.py:292 | tests/test_airframe_pdf_template.py:34<br>tests/test_airframe_pdf_template.py:55<br>tests/test_airframe_pdf_template.py:63<br>tests/test_airframe_pdf_template.py:69 |
+| LLR-RPT-059 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:199<br>flightmd_core/exporters/pdf.py:206 | inspection |
+| LLR-RPT-060 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:216 | inspection |
+| LLR-RPT-061 | Active | HLR-RPT-018, HLR-RPT-020 | flightmd_core/exporters/pdf.py:226 | tests/test_airframe_pdf_template.py:92<br>tests/test_airframe_pdf_template.py:163 |
+| LLR-RPT-062 | Active | HLR-RPT-018, HLR-RPT-020 | flightmd_core/exporters/pdf.py:247 | tests/test_airframe_pdf_template.py:157 |
+| LLR-RPT-063 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:242<br>flightmd_core/exporters/pdf.py:259<br>flightmd_core/exporters/pdf.py:264 | tests/test_airframe_pdf_template.py:92 |
+| LLR-RPT-064 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:259 | tests/test_airframe_pdf_template.py:104<br>tests/test_airframe_pdf_template.py:114<br>tests/test_airframe_pdf_template.py:142 |
+| LLR-RPT-069 | Active | HLR-RPT-018 | flightmd_core/exporters/pdf.py:259 | tests/test_airframe_pdf_template.py:128 |
+| LLR-RPT-065 | Active | HLR-RPT-019 | flightmd_core/exporters/pdf.py:278<br>flightmd_core/exporters/pdf.py:293 | tests/test_airframe_pdf_template.py:36<br>tests/test_airframe_pdf_template.py:57<br>tests/test_airframe_pdf_template.py:65<br>tests/test_airframe_pdf_template.py:71 |
 | LLR-RPT-066 | Active | HLR-RPT-014 | scripts/export_schema.py:9 | inspection |
 | LLR-RPT-070 | Active | HLR-RPT-034 | scripts/export_sample_report.py:10 | tests/test_sample_logs.py:63<br>tests/test_schema.py:81 |
 | LLR-WEB-001 | Active | HLR-WEB-027 | frontend/lib/api.ts:1 | inspection |

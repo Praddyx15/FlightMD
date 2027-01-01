@@ -29,7 +29,7 @@ Times inside a log are log-relative.
 | `overall_score` | number | 0 to 100, 1 decimal | Weighted mean of assessed modules, held at 89 or below with a warning finding, 59 with a critical one, 49 when the log stops in flight; 0 when nothing was assessed |
 | `score_label` | string | - | Excellent, Good, Caution, Warning, Critical, or `Not assessed` |
 | `letter_grade` | string | - | A to F, or `-` when not assessed |
-| `executive_summary` | string | - | Rule-based text, or its AI rewording when an AI provider is configured. No field says which |
+| `executive_summary` | string | - | Rule-based text, or its AI rewording when an AI provider is configured. No field says which. It does not say why a score is held: show `score_hold.reason` next to it |
 | `metadata` | object | - | `FlightMetadata`, 2.5 |
 | `findings` | array | - | All findings, most severe first, then by confidence |
 | `param_change_sheet` | array | - | `ParamRecommendation`, at most one per parameter |
@@ -194,7 +194,7 @@ The altitude written is a GPS altitude, not a height above ground (problem repor
 | Page header and footer | "Report" and the first 8 characters of `report_id`; footer "FlightMD · Page n of m" |
 | Header | `report_id`, time of rendering (UTC, to the minute), `file_name`, size in KB, `overall_score` as an integer with `score_label` and the grade (a dash and "Not assessed" when the grade is "-"), and the assessed share of the scoring weight |
 | Flight Information | Duration `MM:SS`, `arm_count`, `flight_modes_used`; when present `max_altitude_m` (m), `max_speed_ms` (m/s), `firmware_version`, `hardware_id`; processing time (s); `schema_version` |
-| Executive Summary | `executive_summary` |
+| Executive Summary | `score_hold.reason` if the score is held, `executive_summary` |
 | Findings | Count; when there are none, a line that says whether nothing was assessed, part was assessed (with the share) or all was; per finding `severity`, `title`, `category`, `confidence` as a percentage, start time `MM:SS.t` when not 0, `plain_english`, `recommendation`, `technical_summary`, its `param_changes` |
 | Parse Warnings | When there are any: each entry of `metadata.parse_warnings` |
 | Parameter Change Sheet | When not empty: name, current, suggested, unit, direction, reason |

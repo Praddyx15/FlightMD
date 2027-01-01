@@ -123,8 +123,9 @@ UID: HLR-RPT-033
 STATUS: Active
 TITLE: Reason for a held score
 STATEMENT: >>>
-When a ceiling of HLR-RPT-032 lowers the score, the report shall say so in a structured field and in the
-executive summary: the ceiling, what the checks average on their own, and which finding holds the score.
+When a ceiling of HLR-RPT-032 lowers the score, the report shall say so in a structured field: the ceiling, what
+the checks average on their own, and which finding holds the score, with one or two plain sentences that say it.
+The PDF and the command line shall print those sentences once, and the executive summary shall not repeat them.
 <<<
 RATIONALE: >>>
 A reader who sees good module scores and a low overall score must be able to tell why.
@@ -428,11 +429,11 @@ STATUS: Active
 TITLE: PDF report
 STATEMENT: >>>
 `render_report_pdf` shall return an A4 PDF of a report holding: report id, time of rendering, file name and
-size, overall score and label, flight information, the executive summary, every finding (severity, title,
-category, confidence, start time, plain-English text, action, technical detail and its parameter changes), the
-parameter change sheet, a module summary, a review block and a closing statement that the report is an
-engineering analysis aid, not a regulatory or compliance document, and does not replace the judgement of a
-qualified engineer. Text from the report is HTML-escaped.
+size, overall score and label, why the score is held if it is, flight information, the executive summary, every
+finding (severity, title, category, confidence, start time, plain-English text, action, technical detail and its
+parameter changes), the parameter change sheet, a module summary, a review block and a closing statement that the
+report is an engineering analysis aid, not a regulatory or compliance document, and does not replace the
+judgement of a qualified engineer. Text from the report is HTML-escaped.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>

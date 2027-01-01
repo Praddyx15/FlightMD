@@ -113,6 +113,7 @@ p  { margin-bottom: 8px; }
     margin-bottom: 18px;
     font-size: 10.5pt;
 }
+.score-hold { margin: 0 0 6px; font-weight: 600; }
 .finding {
     margin-bottom: 14px;
     border: 1px solid #e0e4f0;

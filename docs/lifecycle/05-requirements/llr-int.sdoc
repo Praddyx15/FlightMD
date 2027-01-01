@@ -1029,8 +1029,8 @@ STATEMENT: >>>
 When either explanation call raises an `Exception`, `run_analysis` logs it, sets on every finding whose
 `plain_english` is empty or equal to its `technical_summary`: `plain_english` to the technical summary and
 `recommendation` to "Ask someone who knows this autopilot to look at this finding.", and uses
-`_fallback_summary(score, label, findings, hold)`: with no findings "Flight analysed. Health score: N/100 (label). No
-significant findings detected.", otherwise the score, the reason it is held (LLR-RPT-068) if it is, the severity and title of the first finding in list order
+`_fallback_summary(score, label, findings)`: with no findings "Flight analysed. Health score: N/100 (label). No
+significant findings detected.", otherwise the score, the severity and title of the first finding in list order
 and the number of findings.
 <<<
 VERIFICATION: Inspection
@@ -1165,11 +1165,7 @@ STATEMENT: >>>
 parse warning and one line `  [SEVERITY] <title>` per finding in report order, and returns 0. A report in
 which nothing was assessed is printed as `0/100 (-, Not assessed)` and also returns 0.
 <<<
-VERIFICATION: Inspection
-VERIFICATION_NOTE: >>>
-No test names this requirement; the behaviour is exercised only indirectly by other tests. A review reads the
-lines `analyse` prints.
-<<<
+VERIFICATION: Test
 ALLOCATION: intake
 RELATIONS:
 - TYPE: Parent

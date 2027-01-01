@@ -25,7 +25,8 @@ copter, so `vtol` is null in it.
   the finding behind it, and `reason` in plain words. Null when nothing held
   the score, and in older reports. `score_label` and `letter_grade` are for the
   held score, so a report with a warning is never "Excellent". The same log can
-  score lower than it did under 1.7.
+  score lower than it did under 1.7. `executive_summary` does not explain the
+  held score, so a reader that shows the summary should show `reason` with it.
 - `FlightMetadata.autopilot` ("px4", "ardupilot", "betaflight", "dji",
   "unknown"), `vehicle_frame` ("multirotor", "fixed_wing", "vtol", "rover",
   "unknown") and `vtol_kind` ("standard", "tiltrotor", "tailsitter" or null):

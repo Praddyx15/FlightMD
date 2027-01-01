@@ -98,6 +98,7 @@
 <!-- executive summary -->
 <h2>Executive Summary</h2>
 <div class="executive-summary">
+  {% if report.score_hold %}<p class="score-hold">{{ report.score_hold.reason }}</p>{% endif %}
   {{ report.executive_summary }}
 </div>
 

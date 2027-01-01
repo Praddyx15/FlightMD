@@ -8,6 +8,8 @@ leftover unescaped {{ }} / {% %} syntax.
 
 import os
 import sys
+from html import unescape
+from pathlib import Path
 
 import pytest
 
@@ -98,6 +100,16 @@ class TestReportTemplate:
         html = pdf.render_report_html(report)
         assert "{{" not in html
         assert "<b>escaped</b>" not in html
+
+    # covers: HLR-RPT-018, HLR-RPT-033, LLR-RPT-064
+    def test_held_score_is_explained_once(self):
+        sample = Path(__file__).parent.parent / "docs" / "schema" / "sample-report-1.8.json"
+        report = FlightMDReport.model_validate_json(sample.read_text(encoding="utf-8"))
+        html = unescape(pdf.render_report_html(report))
+        assert html.count(report.score_hold.reason) == 1
+        assert html.count("score is held") == 1
+        # a report from before 1.8 has nothing to say here
+        assert "score is held" not in pdf.render_report_html(make_report())
 
     # covers: HLR-RPT-018, LLR-RPT-064
     def test_nothing_assessed_is_not_printed_as_clean(self):

@@ -67,7 +67,7 @@ the plugin guide (`docs/plugins.md`), the walkthrough, and the July 2026
 | Configuration management records | Git history, pull requests | Exists |
 | Quality assurance records | `09-reviews/review-records.md` | Partial: the automated checks of issue 1 are recorded; no review by a second person |
 | Accomplishment summary | `11-summary/sas.md` | Partial: draft |
-| Trace data | `08-traceability/matrix.md` (by `tools/trace.py`); `@relation` tags in code; `covers:` lines in tests | Exists: 626 of 628 LLR tagged in code (the other 2 are procedures); 538 LLR and 180 HLR named by a test; the check passes |
+| Trace data | `08-traceability/matrix.md` (by `tools/trace.py`); `@relation` tags in code; `covers:` lines in tests | Exists: 626 of 628 LLR tagged in code (the other 2 are procedures); 539 LLR and 180 HLR named by a test; the check passes |
 | Tool qualification data | Stance per tool in `01-plans/psaa.md` section 6 | Planned: none claimed |
 
 ## System and safety data (ARP4754B, ARP4761A method)

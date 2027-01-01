@@ -4,7 +4,7 @@
  "overall_score": 89.0,
  "score_label": "Good",
  "letter_grade": "B",
- "executive_summary": "Flight health score is 89/100 (Good) based on 180s of log data. The score is held at 89 because of the warning finding \"GPS Satellite Count Drop (7 sats in 5s)\" and 1 more like it. The checks on their own average 91.3. Warning(s) detected: GPS Satellite Count Drop (7 sats in 5s), GPS Position Uncertainty (WARNING, HDOP=3.5). Review the recommendations to optimize performance and reliability. Not assessed (no usable data): Ascent & Recovery Analysis, End of the Log, EKF Health Analysis, Motor / ESC Analysis, Board Power.",
+ "executive_summary": "Flight health score is 89/100 (Good) based on 180s of log data. Warning(s) detected: GPS Satellite Count Drop (7 sats in 5s), GPS Position Uncertainty (WARNING, HDOP=3.5). Review the recommendations to optimize performance and reliability. Not assessed (no usable data): Ascent & Recovery Analysis, End of the Log, EKF Health Analysis, Motor / ESC Analysis, Board Power.",
  "metadata": {
   "duration_seconds": 180.0,
   "firmware_version": "ArduCopter V4.3.5 (sample)",

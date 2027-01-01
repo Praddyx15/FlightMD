@@ -284,7 +284,7 @@ async def test_second_run_uses_the_topic_cache(tmp_path, monkeypatch):
     assert second.metadata.parse_warnings == first.metadata.parse_warnings
 
 
-# covers: HLR-INT-021, LLR-INT-059, LLR-INT-063
+# covers: HLR-INT-021, HLR-RPT-033, LLR-INT-059, LLR-INT-063, LLR-INT-064
 def test_cli_analyse_writes_every_export(tmp_path, capsys):
     out = {ext: tmp_path / f"r.{ext}" for ext in ("json", "gpx", "kml")}
     rc = cli_main(["analyse", _sample_path("flawed", "bin"), "--json", str(out["json"]),
@@ -294,6 +294,12 @@ def test_cli_analyse_writes_every_export(tmp_path, capsys):
     assert b"<trkpt" in out["gpx"].read_bytes()
     assert b"<LineString>" in out["kml"].read_bytes()
     assert not list(tmp_path.glob("*.part"))
+    # the console says why the score is held, the summary in the report doesn't
+    report = json.loads(out["json"].read_text(encoding="utf-8"))
+    printed = capsys.readouterr().out
+    assert printed.count(report["score_hold"]["reason"]) == 1
+    assert "held" not in report["executive_summary"]
+    assert f"[WARNING] {report['findings'][0]['title']}" in printed
 
 
 # covers: HLR-INT-021, LLR-INT-063

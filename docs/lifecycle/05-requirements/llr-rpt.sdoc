@@ -389,8 +389,8 @@ When the ceiling is below the rounded mean, `calculate` sets `ScoreCalculator.ho
 `ceiling`, `score_before` (the rounded mean), `severity`, `finding_id` and `finding_kind` of the finding that
 sets the ceiling (the one with the highest confidence when several do) and `reason`, one or two sentences that
 name the ceiling, the severity, the finding's title, how many more findings set the same ceiling and the mean.
-Otherwise `hold` is None. `calculate` clears it on every call. `run_analysis` passes it to the summary and to
-`ReportBuilder.build`, which puts it in `FlightMDReport.score_hold`.
+Otherwise `hold` is None. `calculate` clears it on every call. `run_analysis` passes it to `ReportBuilder.build`,
+which puts it in `FlightMDReport.score_hold`. The summary text leaves it out.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -617,8 +617,7 @@ STATUS: Active
 TITLE: Summary sentences
 STATEMENT: >>>
 Otherwise `generate_summary` joins with spaces: "Flight health score is `<score, no decimals>`/100
-(`<label>`) based on `<duration_seconds, no decimals>`s of log data."; then, with a `score_hold` (LLR-RPT-068), its `reason`; then, if
-any finding is critical,
+(`<label>`) based on `<duration_seconds, no decimals>`s of log data."; then, if any finding is critical,
 "CRITICAL issue(s) detected: `<titles of the critical findings, comma separated>`. Action is required to ensure
 flight safety."; else if any is a warning, "Warning(s) detected: `<titles>`. Review the recommendations to
 optimize performance and reliability."; else if there are findings, "`<n>` minor note(s); no warnings or
@@ -1230,7 +1229,8 @@ name, size in KB to 1 decimal; when `letter_grade` is "-" a grey dash, the label
 this log", otherwise the overall score rounded to an integer, the label and "Grade <letter>" in the score
 colour; and when `assessed_fraction` is set, "Assessed: <n>% of the scoring weight"); "Flight Information"
 (duration `MM:SS`, arm events, flight modes, and when truthy max altitude in m, max speed in m/s, firmware,
-hardware; processing time in s; schema version); "Executive Summary"; "Findings" with the count and, when the
+hardware; processing time in s; schema version); "Executive Summary", with `score_hold.reason` above it when the
+report has one; "Findings" with the count and, when the
 list is empty, a grey line saying no module could assess the log and that this is not a clean result (letter
 grade "-"), a green line naming the assessed share when `assessed_fraction` is below 1, or the green line "No
 significant issues detected in this flight log." otherwise; "Parse Warnings" listing `metadata.parse_warnings`
