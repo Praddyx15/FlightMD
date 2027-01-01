@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 201 | 5 | 0 |
-| LLR | 626 | 0 | 0 |
+| LLR | 627 | 0 | 0 |
 
 Active HLR: 201; named by a test: 179; verified by review, analysis or demonstration only: 29; with no LLR child (HLR level only): 2.
 
-Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; tagged in code: 624. Problems found by the check: 0.
+Active LLR: 627; named by a test: 537; verified by review or analysis only: 92; tagged in code: 625. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | `05-requirements/hlr-prs.sdoc` | 30 | 0 | 0 |
 | `05-requirements/hlr-rpt.sdoc` | 32 | 2 | 0 |
 | `05-requirements/hlr-web.sdoc` | 27 | 1 | 0 |
-| `05-requirements/llr-anl.sdoc` | 127 | 0 | 0 |
+| `05-requirements/llr-anl.sdoc` | 128 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 122 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 71 | 0 | 0 |
 | `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
@@ -110,7 +110,6 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 - LLR-API-076: no test (inspection): Tests replace the process database with a temporary one. A review reads `db.get`.
 - LLR-API-098: no test (inspection): No test reads the posted body. A review reads the message building in `send_alert_webhook`.
 - LLR-API-116: no test (inspection): No test makes the provider fail or answer empty. A review reads the `try` in `answer`.
-- LLR-DYN-017: no test (inspection): No test puts a peak at 35 Hz or above. Inspection checks the `else` branch of the band selection in `_finding` and the `NOTCH` table.
 - LLR-DYN-019: no test (inspection): No test runs a check twice and compares the results. Inspection reads the import lists and every loop of the four modules.
 - LLR-DYN-035: no test (inspection): No test names this requirement; the behaviour is exercised only indirectly by other tests. A review reads the key metrics built in `VibrationAnalyser.analyse`.
 - LLR-DYN-040: no test (inspection): No test supplies a flags column with missing values. Inspection checks `_bits` and that each caller tests for None.
@@ -259,8 +258,8 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | HLR-ANL-005 | Active | Bad plugins are left out with a warning | SYS-018 | LLR-ANL-008, LLR-ANL-009, LLR-ANL-010 | tests/test_registry.py:84<br>tests/test_registry.py:113 |
 | HLR-ANL-006 | Active | Score weights | SYS-011, SYS-018 | LLR-ANL-011, LLR-ANL-113 | tests/test_log_end.py:284<br>tests/test_registry.py:79<br>tests/test_registry.py:95 |
 | HLR-ANL-007 | Active | Armed and in-air windows | SYS-007 | LLR-ANL-018, LLR-ANL-019, LLR-ANL-020, LLR-ANL-021, LLR-ANL-022, LLR-ANL-023, LLR-ANL-024 | tests/test_phases.py:20<br>tests/test_phases.py:26<br>tests/test_phases.py:31<br>tests/test_phases.py:36<br>tests/test_phases.py:43<br>tests/test_phases.py:48<br>tests/test_phases.py:53<br>tests/test_phases.py:63 |
-| HLR-ANL-008 | Active | One identity for the vehicle | SYS-013 | LLR-ANL-025, LLR-ANL-026, LLR-ANL-027, LLR-ANL-028, LLR-ANL-115, LLR-ANL-116, LLR-ANL-117, LLR-ANL-118, LLR-ANL-120 | tests/test_mavlink_telemetry_parser.py:232<br>tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88<br>tests/test_phases.py:95<br>tests/test_vehicle.py:24<br>tests/test_vehicle.py:45<br>tests/test_vehicle.py:66<br>tests/test_vehicle.py:126 |
-| HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:289<br>tests/test_oscillation.py:210<br>tests/test_report_builder.py:134 |
+| HLR-ANL-008 | Active | One identity for the vehicle | SYS-013 | LLR-ANL-025, LLR-ANL-026, LLR-ANL-027, LLR-ANL-028, LLR-ANL-115, LLR-ANL-116, LLR-ANL-117, LLR-ANL-118, LLR-ANL-120, LLR-ANL-128 | tests/test_mavlink_telemetry_parser.py:232<br>tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88<br>tests/test_phases.py:95<br>tests/test_vehicle.py:24<br>tests/test_vehicle.py:45<br>tests/test_vehicle.py:66<br>tests/test_vehicle.py:126 |
+| HLR-ANL-009 | Active | Confidence and time window of a finding | SYS-009 | LLR-ANL-012, LLR-ANL-013, LLR-ANL-015, LLR-ANL-016 | tests/test_ekf.py:289<br>tests/test_oscillation.py:259<br>tests/test_report_builder.py:134 |
 | HLR-ANL-010 | Active | Chart series on findings | SYS-009, SYS-019 | LLR-ANL-014, LLR-ANL-017, LLR-ANL-040, LLR-ANL-053, LLR-ANL-063 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:178<br>tests/test_gps.py:187<br>tests/test_motors.py:138 |
 | HLR-ANL-011 | Active | Module health score and fixed rules | SYS-011, SYS-012, SYS-009 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078, LLR-ANL-105, LLR-ANL-111 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:46<br>tests/test_parameters.py:64<br>tests/test_parameters.py:350<br>tests/test_power.py:23<br>tests/test_power.py:71 |
 | HLR-ANL-012 | Active | Headline numbers per check | SYS-030, SYS-008 | LLR-ANL-039, LLR-ANL-053, LLR-ANL-063, LLR-ANL-069, LLR-ANL-078, LLR-ANL-112 | tests/test_battery.py:199<br>tests/test_battery.py:203<br>tests/test_gps.py:41<br>tests/test_gps.py:206<br>tests/test_motors.py:138<br>tests/test_parameters.py:46<br>tests/test_parameters.py:64<br>tests/test_parameters.py:350<br>tests/test_power.py:23<br>tests/test_power.py:71 |
@@ -314,13 +313,13 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | HLR-API-030 | Active | Store for contributed logs | SYS-035, SYS-034 | LLR-API-077, LLR-API-078, LLR-API-079, LLR-API-080, LLR-API-105 | tests/test_training_data_store.py:80<br>tests/test_training_data_store.py:178<br>tests/test_training_data_store.py:185<br>tests/test_training_data_store.py:196<br>tests/test_training_data_store.py:224 |
 | HLR-API-031 | Active | Optional Redis queue | SYS-003 | LLR-API-054, LLR-API-055, LLR-API-056, LLR-API-057 | tests/test_job_queue.py:100<br>tests/test_job_queue.py:108<br>tests/test_job_queue.py:116 |
 | HLR-API-032 | Active | Configuration | SYS-033, SYS-035 | LLR-API-009, LLR-API-010 | inspection |
-| HLR-DYN-001 | Active | Oscillation inputs and not assessed | SYS-008, SYS-010 | LLR-DYN-001, LLR-DYN-002, LLR-DYN-003, LLR-DYN-004 | tests/test_oscillation.py:132<br>tests/test_oscillation.py:154<br>tests/test_oscillation.py:163<br>tests/test_oscillation.py:171<br>tests/test_oscillation.py:181<br>tests/test_oscillation.py:223 |
-| HLR-DYN-002 | Active | Oscillation found per window, in flight | SYS-007, SYS-008 | LLR-DYN-004, LLR-DYN-005, LLR-DYN-006, LLR-DYN-007, LLR-DYN-008 | tests/test_oscillation.py:69<br>tests/test_oscillation.py:132<br>tests/test_oscillation.py:145<br>tests/test_oscillation.py:154<br>tests/test_oscillation.py:215 |
-| HLR-DYN-003 | Active | Oscillation severity and module score | SYS-008 | LLR-DYN-007, LLR-DYN-009, LLR-DYN-010 | tests/test_oscillation.py:41<br>tests/test_oscillation.py:55<br>tests/test_oscillation.py:62<br>tests/test_oscillation.py:145<br>tests/test_oscillation.py:177 |
-| HLR-DYN-004 | Active | What an oscillation finding and result carry | SYS-009 | LLR-DYN-008, LLR-DYN-011, LLR-DYN-012, LLR-DYN-013, LLR-DYN-018 | tests/test_oscillation.py:48<br>tests/test_oscillation.py:55<br>tests/test_oscillation.py:86<br>tests/test_oscillation.py:132<br>tests/test_oscillation.py:185<br>tests/test_oscillation.py:195<br>tests/test_oscillation.py:210 |
-| HLR-DYN-005 | Active | Oscillation advice by band and vehicle | SYS-013 | LLR-DYN-013, LLR-DYN-014, LLR-DYN-015, LLR-DYN-016, LLR-DYN-017 | tests/test_oscillation.py:55<br>tests/test_oscillation.py:76<br>tests/test_oscillation.py:86<br>tests/test_oscillation.py:93<br>tests/test_oscillation.py:103<br>tests/test_oscillation.py:111<br>tests/test_oscillation.py:118<br>tests/test_oscillation.py:125 |
+| HLR-DYN-001 | Active | Oscillation inputs and not assessed | SYS-008, SYS-010 | LLR-DYN-001, LLR-DYN-002, LLR-DYN-003, LLR-DYN-004 | tests/test_oscillation.py:181<br>tests/test_oscillation.py:203<br>tests/test_oscillation.py:212<br>tests/test_oscillation.py:220<br>tests/test_oscillation.py:230<br>tests/test_oscillation.py:272 |
+| HLR-DYN-002 | Active | Oscillation found per window, in flight | SYS-007, SYS-008 | LLR-DYN-004, LLR-DYN-005, LLR-DYN-006, LLR-DYN-007, LLR-DYN-008 | tests/test_oscillation.py:76<br>tests/test_oscillation.py:181<br>tests/test_oscillation.py:194<br>tests/test_oscillation.py:203<br>tests/test_oscillation.py:264 |
+| HLR-DYN-003 | Active | Oscillation severity and module score | SYS-008 | LLR-DYN-007, LLR-DYN-009, LLR-DYN-010 | tests/test_oscillation.py:48<br>tests/test_oscillation.py:62<br>tests/test_oscillation.py:69<br>tests/test_oscillation.py:194<br>tests/test_oscillation.py:226 |
+| HLR-DYN-004 | Active | What an oscillation finding and result carry | SYS-009 | LLR-DYN-008, LLR-DYN-011, LLR-DYN-012, LLR-DYN-013, LLR-DYN-018 | tests/test_oscillation.py:55<br>tests/test_oscillation.py:62<br>tests/test_oscillation.py:93<br>tests/test_oscillation.py:181<br>tests/test_oscillation.py:234<br>tests/test_oscillation.py:244<br>tests/test_oscillation.py:259 |
+| HLR-DYN-005 | Active | Oscillation advice by band and vehicle | SYS-013 | LLR-DYN-013, LLR-DYN-014, LLR-DYN-015, LLR-DYN-016, LLR-DYN-017 | tests/test_oscillation.py:62<br>tests/test_oscillation.py:83<br>tests/test_oscillation.py:93<br>tests/test_oscillation.py:100<br>tests/test_oscillation.py:110<br>tests/test_oscillation.py:118<br>tests/test_oscillation.py:125<br>tests/test_oscillation.py:132<br>tests/test_oscillation.py:143<br>tests/test_oscillation.py:153<br>tests/test_oscillation.py:174 |
 | HLR-DYN-006 | Proposed | Recommended gain held inside the firmware range | SYS-016 | - | **none** |
-| HLR-DYN-025 | Active | Oscillation of a VTOL per flight phase | SYS-013, SYS-008 | LLR-ANL-120, LLR-DYN-069, LLR-DYN-070, LLR-DYN-071 | tests/test_vtol.py:224<br>tests/test_vtol.py:256<br>tests/test_vtol.py:267 |
+| HLR-DYN-025 | Active | Oscillation of a VTOL per flight phase | SYS-013, SYS-008 | LLR-ANL-120, LLR-DYN-069, LLR-DYN-070, LLR-DYN-071 | tests/test_vtol.py:224<br>tests/test_vtol.py:256<br>tests/test_vtol.py:268 |
 | HLR-DYN-007 | Active | Vibration sources and not assessed | SYS-008, SYS-010 | LLR-DYN-020, LLR-DYN-021, LLR-DYN-023, LLR-DYN-024 | tests/test_vibration.py:58<br>tests/test_vibration.py:123<br>tests/test_vibration.py:132<br>tests/test_vibration.py:179<br>tests/test_vibration.py:187<br>tests/test_vibration.py:258 |
 | HLR-DYN-008 | Active | Vibration limits per source | SYS-008 | LLR-DYN-024, LLR-DYN-025, LLR-DYN-026, LLR-DYN-027, LLR-DYN-028 | tests/test_vibration.py:36<br>tests/test_vibration.py:46<br>tests/test_vibration.py:53<br>tests/test_vibration.py:179<br>tests/test_vibration.py:192<br>tests/test_vibration.py:225<br>tests/test_vibration.py:258 |
 | HLR-DYN-009 | Active | Vibration counted in flight only | SYS-007 | LLR-DYN-022, LLR-DYN-036 | tests/test_vibration.py:115<br>tests/test_vibration.py:253 |
@@ -491,7 +490,7 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | LLR-ANL-025 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:111 | tests/test_phases.py:75<br>tests/test_phases.py:82<br>tests/test_phases.py:88 |
 | LLR-ANL-026 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:67 | tests/test_phases.py:75<br>tests/test_phases.py:82 |
 | LLR-ANL-027 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:95 | tests/test_phases.py:88 |
-| LLR-ANL-028 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:264 | tests/test_phases.py:95 |
+| LLR-ANL-028 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:251<br>flightmd_core/analysers/vehicle.py:268 | tests/test_oscillation.py:132<br>tests/test_phases.py:95<br>tests/test_phases.py:101 |
 | LLR-ANL-115 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:143<br>flightmd_core/analysers/vehicle.py:163 | tests/test_dataflash_reader.py:173<br>tests/test_vehicle.py:24<br>tests/test_vehicle.py:45<br>tests/test_vehicle.py:66 |
 | LLR-ANL-116 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:163 | tests/test_vehicle.py:45<br>tests/test_vehicle.py:58<br>tests/test_vehicle.py:126 |
 | LLR-ANL-117 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:121 | tests/test_vehicle.py:80 |
@@ -538,7 +537,8 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | LLR-ANL-096 | Active | HLR-ANL-017 | flightmd_core/analysers/phases.py:150<br>flightmd_core/analysers/phases.py:217 | tests/test_motors.py:191<br>tests/test_motors.py:200<br>tests/test_motors.py:211<br>tests/test_motors.py:228<br>tests/test_motors.py:235 |
 | LLR-ANL-097 | Active | HLR-ANL-017, HLR-ANL-018 | flightmd_core/analysers/motors.py:55 | tests/test_motors.py:191<br>tests/test_motors.py:211<br>tests/test_motors.py:228 |
 | LLR-ANL-119 | Active | HLR-ANL-028 | flightmd_core/analysers/phases.py:135<br>flightmd_core/analysers/phases.py:179 | tests/test_vtol.py:52<br>tests/test_vtol.py:63 |
-| LLR-ANL-120 | Active | HLR-DYN-025, HLR-ANL-008 | flightmd_core/analysers/vehicle.py:253 | tests/test_vtol.py:224<br>tests/test_vtol.py:256 |
+| LLR-ANL-128 | Active | HLR-ANL-008 | flightmd_core/analysers/vehicle.py:243 | tests/test_oscillation.py:153<br>tests/test_phases.py:101 |
+| LLR-ANL-120 | Active | HLR-DYN-025, HLR-ANL-008 | flightmd_core/analysers/vehicle.py:251<br>flightmd_core/analysers/vehicle.py:260 | tests/test_vtol.py:224<br>tests/test_vtol.py:256 |
 | LLR-ANL-121 | Active | HLR-ANL-004, HLR-ANL-029 | flightmd_core/analysers/registry.py:86 | tests/test_registry.py:60 |
 | LLR-ANL-122 | Active | HLR-ANL-029 | flightmd_core/analysers/vtol.py:11<br>flightmd_core/analysers/vtol.py:58 | tests/test_schema.py:93<br>tests/test_vtol.py:71<br>tests/test_vtol.py:78 |
 | LLR-ANL-123 | Active | HLR-ANL-029 | flightmd_core/analysers/vtol.py:11<br>flightmd_core/analysers/vtol.py:115<br>flightmd_core/analysers/vtol.py:236 | tests/test_vtol.py:99<br>tests/test_vtol.py:124<br>tests/test_vtol.py:132<br>tests/test_vtol.py:169 |
@@ -712,27 +712,27 @@ Active LLR: 626; named by a test: 535; verified by review or analysis only: 93; 
 | LLR-API-114 | Active | HLR-API-016 | api/services/report_qa.py:71 | tests/test_api.py:595 |
 | LLR-API-115 | Active | HLR-API-016 | api/services/report_qa.py:77 | tests/test_api.py:595 |
 | LLR-API-116 | Active | HLR-API-016 | api/services/report_qa.py:77 | inspection |
-| LLR-DYN-001 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:25 | tests/test_oscillation.py:181 |
-| LLR-DYN-002 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:84 | tests/test_oscillation.py:163<br>tests/test_oscillation.py:171 |
-| LLR-DYN-003 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:84 | tests/test_oscillation.py:223 |
-| LLR-DYN-004 | Active | HLR-DYN-002, HLR-DYN-001 | flightmd_core/analysers/oscillation.py:179 | tests/test_oscillation.py:132<br>tests/test_oscillation.py:154 |
-| LLR-DYN-005 | Active | HLR-DYN-002 | flightmd_core/analysers/oscillation.py:179 | tests/test_oscillation.py:215 |
-| LLR-DYN-006 | Active | HLR-DYN-002 | flightmd_core/analysers/oscillation.py:213 | tests/test_oscillation.py:69<br>tests/test_oscillation.py:215 |
-| LLR-DYN-007 | Active | HLR-DYN-002, HLR-DYN-003 | flightmd_core/analysers/oscillation.py:213 | tests/test_oscillation.py:145 |
-| LLR-DYN-008 | Active | HLR-DYN-002, HLR-DYN-004 | flightmd_core/analysers/oscillation.py:213 | tests/test_oscillation.py:132 |
-| LLR-DYN-009 | Active | HLR-DYN-003 | flightmd_core/analysers/oscillation.py:257 | tests/test_oscillation.py:41<br>tests/test_oscillation.py:55<br>tests/test_oscillation.py:62 |
-| LLR-DYN-010 | Active | HLR-DYN-003 | flightmd_core/analysers/oscillation.py:84 | tests/test_oscillation.py:177 |
-| LLR-DYN-011 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:84 | tests/test_oscillation.py:48 |
-| LLR-DYN-012 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:270 | tests/test_oscillation.py:185<br>tests/test_oscillation.py:195<br>tests/test_oscillation.py:204 |
-| LLR-DYN-013 | Active | HLR-DYN-004, HLR-DYN-005 | flightmd_core/analysers/oscillation.py:283 | tests/test_oscillation.py:55<br>tests/test_oscillation.py:86 |
-| LLR-DYN-014 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:283 | tests/test_oscillation.py:76<br>tests/test_oscillation.py:103 |
-| LLR-DYN-015 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:283 | tests/test_oscillation.py:93 |
-| LLR-DYN-016 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:283 | tests/test_oscillation.py:111<br>tests/test_oscillation.py:118<br>tests/test_oscillation.py:125 |
-| LLR-DYN-017 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:283 | inspection |
-| LLR-DYN-018 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:283 | tests/test_oscillation.py:210 |
-| LLR-DYN-069 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:420 | tests/test_vtol.py:256<br>tests/test_vtol.py:284<br>tests/test_vtol.py:307 |
-| LLR-DYN-070 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:374 | tests/test_vtol.py:267<br>tests/test_vtol.py:277 |
-| LLR-DYN-071 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:446 | tests/test_vtol.py:295 |
+| LLR-DYN-001 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:25 | tests/test_oscillation.py:230 |
+| LLR-DYN-002 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:90 | tests/test_oscillation.py:212<br>tests/test_oscillation.py:220 |
+| LLR-DYN-003 | Active | HLR-DYN-001 | flightmd_core/analysers/oscillation.py:90 | tests/test_oscillation.py:272 |
+| LLR-DYN-004 | Active | HLR-DYN-002, HLR-DYN-001 | flightmd_core/analysers/oscillation.py:185 | tests/test_oscillation.py:181<br>tests/test_oscillation.py:203 |
+| LLR-DYN-005 | Active | HLR-DYN-002 | flightmd_core/analysers/oscillation.py:185 | tests/test_oscillation.py:264 |
+| LLR-DYN-006 | Active | HLR-DYN-002 | flightmd_core/analysers/oscillation.py:219 | tests/test_oscillation.py:76<br>tests/test_oscillation.py:264 |
+| LLR-DYN-007 | Active | HLR-DYN-002, HLR-DYN-003 | flightmd_core/analysers/oscillation.py:219 | tests/test_oscillation.py:194 |
+| LLR-DYN-008 | Active | HLR-DYN-002, HLR-DYN-004 | flightmd_core/analysers/oscillation.py:219 | tests/test_oscillation.py:181 |
+| LLR-DYN-009 | Active | HLR-DYN-003 | flightmd_core/analysers/oscillation.py:263 | tests/test_oscillation.py:48<br>tests/test_oscillation.py:62<br>tests/test_oscillation.py:69 |
+| LLR-DYN-010 | Active | HLR-DYN-003 | flightmd_core/analysers/oscillation.py:90 | tests/test_oscillation.py:226 |
+| LLR-DYN-011 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:90 | tests/test_oscillation.py:55 |
+| LLR-DYN-012 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:276 | tests/test_oscillation.py:234<br>tests/test_oscillation.py:244<br>tests/test_oscillation.py:253 |
+| LLR-DYN-013 | Active | HLR-DYN-004, HLR-DYN-005 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:62<br>tests/test_oscillation.py:93 |
+| LLR-DYN-014 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:83<br>tests/test_oscillation.py:110 |
+| LLR-DYN-015 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:100 |
+| LLR-DYN-016 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:118<br>tests/test_oscillation.py:125<br>tests/test_oscillation.py:132<br>tests/test_oscillation.py:143<br>tests/test_oscillation.py:153<br>tests/test_oscillation.py:174 |
+| LLR-DYN-017 | Active | HLR-DYN-005 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:153 |
+| LLR-DYN-018 | Active | HLR-DYN-004 | flightmd_core/analysers/oscillation.py:289 | tests/test_oscillation.py:259 |
+| LLR-DYN-069 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:428 | tests/test_vtol.py:256<br>tests/test_vtol.py:285<br>tests/test_vtol.py:308 |
+| LLR-DYN-070 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:382 | tests/test_vtol.py:268<br>tests/test_vtol.py:278 |
+| LLR-DYN-071 | Active | HLR-DYN-025 | flightmd_core/analysers/oscillation.py:454 | tests/test_vtol.py:296 |
 | LLR-DYN-019 | Active | HLR-DYN-024 | flightmd_core/analysers/oscillation.py:25<br>flightmd_core/analysers/vibration.py:25 | inspection |
 | LLR-DYN-020 | Active | HLR-DYN-007 | flightmd_core/analysers/vibration.py:25 | tests/test_vibration.py:123<br>tests/test_vibration.py:132 |
 | LLR-DYN-021 | Active | HLR-DYN-007 | flightmd_core/analysers/vibration.py:76 | tests/test_vibration.py:58 |

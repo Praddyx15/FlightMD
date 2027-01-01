@@ -40,7 +40,11 @@ copter, so `vtol` is null in it.
   Hover", "in Forward Flight" or "in Transition"), and its key metrics come with
   `hover_`, `forward_`, `transition_` or `other_` in front next to the plain names.
 - The spectrum in the oscillation `chart_data` is rounded (frequencies to 0.001
-  Hz, amplitudes to 5 significant digits), which halves its size.
+  Hz, amplitudes to 5 significant digits), which halves its size. On a VTOL it says
+  which `phase` it is from ("hover", "forward", "transition", "other").
+- `Finding.params` and the advice name a gain or filter as the log's own firmware
+  does (`RLL2SRV_P` before ArduPlane 4.1, `RLL_RATE_P` after). A gain the log
+  doesn't have is not named any more.
 - New `Finding.kind` values: `oscillation.transition`,
   `vtol.transition_failed`, `vtol.transition_aborted`, `vtol.motor_saturation`.
 

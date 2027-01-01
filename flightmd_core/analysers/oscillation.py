@@ -32,7 +32,7 @@ from scipy import signal
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, find_col, sample_rate_hz, to_list, when
 from flightmd_core.analysers.phases import FORWARD, HOVER, TO_FORWARD, TO_HOVER, flight_phases, vtol_phases
-from flightmd_core.analysers.vehicle import rate_gain_names, vtol_rate_gain_names
+from flightmd_core.analysers.vehicle import RATE_GAINS, names_in_log, rate_gain_names, vtol_rate_gain_names
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category, ParamRecommendation
 )
@@ -62,13 +62,19 @@ MIN_RATE_HZ = 10.0      # tlog ATTITUDE at 2-4 Hz can't see a control-loop oscil
 CHART_FREQ_MIN = 0.5
 CHART_MAX_BINS = 512
 
-# what the D-band and mechanical advice point at, for Finding.params
-D_FILTER = {"px4": "IMU_DGYRO_CUTOFF", "ardupilot": "ATC_RAT_{ax}_FLTD"}
-NOTCH = {
-    "px4": ["IMU_GYRO_NF0_FRQ", "IMU_GYRO_NF0_BW"],
-    "ardupilot": ["INS_HNTCH_ENABLE", "INS_HNTCH_FREQ"],
+# what the D-band and mechanical advice point at, for Finding.params: every name it has
+# had, newest firmware first
+D_FILTER = {
+    "px4": [("IMU_DGYRO_CUTOFF",), ("MC_DTERM_CUTOFF",)],                   # until 1.9
+    "ardupilot": [("ATC_RAT_{ax}_FLTD",), ("ATC_RAT_{ax}_FILT",),           # until 3.6
+                  ("RATE_{ax}_FILT_HZ",)],                                  # until 3.3
 }
-D_FILTER_OLD = "ATC_RAT_{ax}_FILT"      # ArduPilot before 4.0
+NOTCH = {
+    "px4": [("IMU_GYRO_NF0_FRQ", "IMU_GYRO_NF0_BW"),
+            ("IMU_GYRO_NF_FREQ", "IMU_GYRO_NF_BW")],                        # 1.11 and 1.12
+    "ardupilot": [("INS_HNTCH_ENABLE", "INS_HNTCH_FREQ"),
+                  ("INS_NOTCH_ENABLE", "INS_NOTCH_FREQ")],                  # before 4.0
+}
 PHASE_WORDS = {"hover": "in hover", "forward": "in forward flight", "transition": "in transition",
                "other": "outside the known flight phases"}
 _AP_AXIS = {"roll": "RLL", "pitch": "PIT", "yaw": "YAW"}
@@ -136,7 +142,7 @@ class OscillationAnalyser(BaseAnalyser):
             if part is None or numbers[f"{axis}_osc_amp_dps"] >= key_metrics.get(f"{axis}_osc_amp_dps", 0.0):
                 key_metrics.update(numbers)
 
-            chart = {"axis": axis, **self._chart(spec), "peak_hz": res["peak_hz"],
+            chart = {"axis": axis, **({"phase": part} if part else {}), **self._chart(spec), "peak_hz": res["peak_hz"],
                      "norm_amp": res["prominence"], "amp_dps": res["amp_dps"]}
 
             level = self._level(res)
@@ -290,7 +296,7 @@ class OscillationAnalyser(BaseAnalyser):
         if part in ("hover", "forward"):
             p_name, d_name = vtol_rate_gain_names(vehicle, axis, part, params)
         else:
-            p_name, d_name = rate_gain_names(vehicle, axis)
+            p_name, d_name = rate_gain_names(vehicle, axis, params)
         on_lift_motors = vehicle.frame == "multirotor" or part == "hover"
 
         changes: list[ParamRecommendation] = []
@@ -313,12 +319,11 @@ class OscillationAnalyser(BaseAnalyser):
             rec = f"Lower the {axis} rate D gain by about 15%, or lower the D-term filter cutoff."
             if d_name:
                 touched = [d_name]
-                filt = D_FILTER.get(vehicle.autopilot)
-                if part == "hover" and vehicle.autopilot == "ardupilot":
-                    names = [n.replace("ATC_", "Q_A_").format(ax=_AP_AXIS[axis]) for n in (filt, D_FILTER_OLD)]
-                    filt = next((n for n in names if n in params), None)
-                if filt and on_lift_motors:
-                    touched.append(filt.format(ax=_AP_AXIS[axis]))
+                if on_lift_motors:
+                    prefix = "Q_A_" if part == "hover" else "ATC_"
+                    touched += names_in_log(
+                        [(name.format(ax=_AP_AXIS[axis]).replace("ATC_", prefix),)
+                         for name, in D_FILTER.get(vehicle.autopilot, [])], params)
             cur = params.get(d_name) if d_name else None
             if cur is not None and cur > 0:
                 new = round(cur * 0.85, 5)
@@ -333,7 +338,7 @@ class OscillationAnalyser(BaseAnalyser):
             kind = "oscillation.mechanical"
             rec = ("Check props, motor mounts and flight-controller mounting before touching gains; "
                    "if it persists, set up a notch filter at this frequency.")
-            touched = list(NOTCH.get(vehicle.autopilot, []))
+            touched = list(names_in_log(NOTCH.get(vehicle.autopilot, []), params))
 
         where = PHASE_WORDS[part] if part else phases.describe()
         if vehicle.frame == "vtol" and kind != "oscillation.mechanical":
@@ -345,8 +350,11 @@ class OscillationAnalyser(BaseAnalyser):
             else:
                 rec = ("No gain is suggested: the log does not say whether the hover or the forward flight "
                        "controller was flying the aircraft here.")
-        elif not changes and kind != "oscillation.mechanical" and p_name is None:
-            rec += f" (No {axis} gain is suggested for this vehicle type: {vehicle.frame}, {vehicle.autopilot}.)"
+        elif not changes and kind != "oscillation.mechanical":
+            if axis not in RATE_GAINS.get((vehicle.autopilot, vehicle.frame), {}):
+                rec += f" (No {axis} gain is suggested for this vehicle type: {vehicle.frame}, {vehicle.autopilot}.)"
+            elif params and not touched:
+                rec += f" (This log has no {axis} rate {kind[-1].upper()} gain, so no value is suggested.)"
 
         tech = (
             f"{axis.capitalize()} rate oscillation at {hz:.1f} Hz, amplitude {amp:.1f} deg/s "

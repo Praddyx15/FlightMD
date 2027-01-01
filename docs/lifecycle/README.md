@@ -55,7 +55,7 @@ the plugin guide (`docs/plugins.md`), the walkthrough, and the July 2026
 | Design standard | `02-standards/design-standard.md` | Exists |
 | Code standards | `02-standards/coding-standard-python.md`, `coding-standard-typescript.md` | Exists; ruff configuration and ESLint run clean; their CI steps wait for OI-019 |
 | High-level requirements | `05-requirements/hlr-{int,prs,anl,dyn,rpt,api,web}.sdoc` | Exists for all seven items: 206 HLR (5 proposed). Not reviewed |
-| Low-level requirements | `05-requirements/llr-{int,prs,anl,dyn,rpt,api,web}.sdoc` | Exists: 626 LLR (INT 72, PRS 101, ANL 127, DYN 71, RPT 70, API 122, WEB 63). Web pages and most components are at HLR level (D-10, OI-012). Not reviewed (OI-016) |
+| Low-level requirements | `05-requirements/llr-{int,prs,anl,dyn,rpt,api,web}.sdoc` | Exists: 627 LLR (INT 72, PRS 101, ANL 128, DYN 71, RPT 70, API 122, WEB 63). Web pages and most components are at HLR level (D-10, OI-012). Not reviewed (OI-016) |
 | Design description | `06-design/hld.md`, `lld-{int,prs,anl,dyn,rpt,api,web}.md` | Exists, as built |
 | Source code | `flightmd_core/`, `api/`, `frontend/`, `scripts/` | Exists |
 | Executable | Python package built by `publish.yml`; service image `api/Dockerfile`; web build | Exists |
@@ -63,11 +63,11 @@ the plugin guide (`docs/plugins.md`), the walkthrough, and the July 2026
 | Verification results | CI runs; `07-verification/README.md` | Partial: the local runs of issue 1 are listed there; results are not archived per release (OI-008) |
 | Environment configuration index | `01-plans/sdp.md` section 2; `pyproject.toml`, `api/requirements*.txt`, `frontend/package-lock.json` | Partial: no full lock for the engine |
 | Configuration index | Git commit and tag (`01-plans/scmp.md`) | Exists |
-| Problem reports | `10-configuration/problem-reports.md` | Exists: 64 reports; 25 fixed (2 in part) with regression tests, the rest open |
+| Problem reports | `10-configuration/problem-reports.md` | Exists: 65 reports; 26 fixed (2 in part) with regression tests, the rest open |
 | Configuration management records | Git history, pull requests | Exists |
 | Quality assurance records | `09-reviews/review-records.md` | Partial: the automated checks of issue 1 are recorded; no review by a second person |
 | Accomplishment summary | `11-summary/sas.md` | Partial: draft |
-| Trace data | `08-traceability/matrix.md` (by `tools/trace.py`); `@relation` tags in code; `covers:` lines in tests | Exists: 624 of 626 LLR tagged in code (the other 2 are procedures); 535 LLR and 179 HLR named by a test; the check passes |
+| Trace data | `08-traceability/matrix.md` (by `tools/trace.py`); `@relation` tags in code; `covers:` lines in tests | Exists: 625 of 627 LLR tagged in code (the other 2 are procedures); 537 LLR and 179 HLR named by a test; the check passes |
 | Tool qualification data | Stance per tool in `01-plans/psaa.md` section 6 | Planned: none claimed |
 
 ## System and safety data (ARP4754B, ARP4761A method)

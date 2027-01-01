@@ -101,16 +101,16 @@ TITLE: Oscillation advice by band and vehicle
 STATEMENT: >>>
 The oscillation check shall attribute a peak below 12 Hz to the rate P gain, a peak from 12 Hz to below 35 Hz to
 the rate D gain or D-term filtering, and a peak at 35 Hz or above to a mechanical cause with no gain change. It
-shall name the P or D gain of the autopilot and frame type found in the parameter set (PX4 or ArduPilot,
-multirotor or fixed wing) and shall give a numeric change only when that gain is in the log with a value above
+shall name the P or D gain of the autopilot and frame type (PX4 or ArduPilot, multirotor or fixed wing) by the
+name it has in the log, never by one the log does not have, and shall give a numeric change only when that gain is in the log with a value above
 zero: the P gain times 0.87, or the D gain times 0.85. It shall give no numeric change for a rover, an
-unknown vehicle, ArduPilot fixed-wing yaw or a PX4 fixed-wing D gain. HLR-DYN-025 says the same for a VTOL.
+unknown vehicle or ArduPilot fixed-wing yaw. HLR-DYN-025 says the same for a VTOL.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
-Tests cover the P band for PX4 multirotor, PX4 fixed wing, ArduPilot multirotor, rover and an unknown vehicle,
-and the D band for PX4 multirotor. The mechanical band, ArduPilot fixed wing and the D-band filter names
-are checked by inspection of `_finding` and of `RATE_GAINS` in `vehicle.py`.
+Tests cover the P band for PX4 and ArduPilot multirotors and planes, a rover and an unknown vehicle, the D band
+for PX4 multirotor and ArduPilot fixed wing, and the filter names. The text for the mechanical band is checked by
+inspection of `_finding`.
 <<<
 ALLOCATION: analysers
 RELATIONS:

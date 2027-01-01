@@ -4,6 +4,7 @@ Tests for OscillationAnalyser — spectrogram-based oscillation detection.
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from flightmd_core.analysers.oscillation import OscillationAnalyser
 from flightmd_core.models.findings import Severity
@@ -35,6 +36,12 @@ def rates(seconds: float, fs: float = 250.0, seed: int = 0, noise: float = 0.02)
 
 def run(df, params=None):
     return OscillationAnalyser().safe_analyse(make_topics(df), make_params() if params is None else params)
+
+
+def roll_finding(hz, params):
+    t, df = rates(20)
+    df["rollspeed"] += 0.5 * np.sin(2 * np.pi * hz * t)
+    return next(f for f in run(df, params=params).findings if "roll" in f.title.lower())
 
 
 class TestOscillationAnalyser:
@@ -121,6 +128,48 @@ class TestOscillationAnalyser:
         result = run(oscillating_angular_velocity, params=params)
         names = [pc.param_name for f in result.findings for pc in f.param_changes]
         assert names == ["ATC_RAT_RLL_P"]
+
+    # covers: HLR-DYN-005, LLR-DYN-016, LLR-ANL-028
+    @pytest.mark.parametrize("gains", [("RLL2SRV_P", "RLL2SRV_D"), ("RLL_RATE_P", "RLL_RATE_D")])
+    def test_ardupilot_plane_gets_the_names_its_log_has(self, gains):
+        """RLL2SRV_* until ArduPlane 4.0, RLL_RATE_* since 4.1."""
+        params = {"SERVO1_MIN": 1000, "TECS_CLMB_MAX": 5.0, **dict.fromkeys(gains, 0.1)}
+        for hz, gain in ((8.0, gains[0]), (20.0, gains[1])):
+            roll = roll_finding(hz, params)
+            assert [pc.param_name for pc in roll.param_changes] == [gain]
+            assert roll.params == [gain]
+            assert gain in roll.recommendation
+
+    # covers: HLR-DYN-005, LLR-DYN-016
+    @pytest.mark.parametrize("params", [
+        {"SERVO1_MIN": 1000, "TECS_CLMB_MAX": 5.0},                 # an ArduPlane log without its roll gains
+        {"MAV_TYPE": 1, "FW_RR_P": 0.05},                           # no FW_RR_D before PX4 1.14
+    ])
+    def test_a_gain_the_log_does_not_have_is_not_named(self, params):
+        roll = roll_finding(20.0, params)
+        assert (roll.param_changes, roll.params) == ([], [])
+        assert "This log has no roll rate D gain" in roll.recommendation
+
+    # covers: HLR-DYN-005, LLR-DYN-016, LLR-DYN-017, LLR-ANL-128
+    @pytest.mark.parametrize("base, hz, names", [
+        ({"ATC_RAT_RLL_D": 0.004, "ATC_RAT_RLL_FLTD": 20}, 20.0, ["ATC_RAT_RLL_D", "ATC_RAT_RLL_FLTD"]),
+        ({"ATC_RAT_RLL_D": 0.004, "ATC_RAT_RLL_FILT": 20}, 20.0, ["ATC_RAT_RLL_D", "ATC_RAT_RLL_FILT"]),
+        ({"RATE_RLL_P": 0.15, "RATE_RLL_D": 0.004, "RATE_RLL_FILT_HZ": 20}, 20.0, ["RATE_RLL_D", "RATE_RLL_FILT_HZ"]),
+        ({"MC_ROLLRATE_D": 0.003, "IMU_DGYRO_CUTOFF": 30}, 20.0, ["MC_ROLLRATE_D", "IMU_DGYRO_CUTOFF"]),
+        ({"MC_ROLLRATE_D": 0.003, "MC_DTERM_CUTOFF": 30}, 20.0, ["MC_ROLLRATE_D", "MC_DTERM_CUTOFF"]),
+        ({"IMU_GYRO_NF0_FRQ": 0}, 50.0, ["IMU_GYRO_NF0_FRQ", "IMU_GYRO_NF0_BW"]),
+        ({"IMU_GYRO_NF_FREQ": 0}, 50.0, ["IMU_GYRO_NF_FREQ", "IMU_GYRO_NF_BW"]),
+        # ArduPilot hides the rest of a group that is not enabled, so ENABLE alone is enough
+        ({"INS_HNTCH_ENABLE": 0, "INS_NOTCH_ENABLE": 0}, 50.0, ["INS_HNTCH_ENABLE", "INS_HNTCH_FREQ"]),
+        ({"INS_NOTCH_ENABLE": 0}, 50.0, ["INS_NOTCH_ENABLE", "INS_NOTCH_FREQ"]),
+        ({"INS_GYRO_FILTER": 20}, 50.0, []),                        # no notch before ArduPilot 3.6
+    ])
+    def test_filters_go_by_the_names_in_the_log(self, base, hz, names):
+        px4 = any(n.startswith(("MC_", "IMU_")) for n in base)
+        frame = {"MAV_TYPE": 2, "MC_ROLLRATE_P": 0.15} if px4 else {"FRAME_CLASS": 1}
+        if not px4 and "RATE_RLL_P" not in base:
+            frame["ATC_RAT_RLL_P"] = 0.135
+        assert roll_finding(hz, {**frame, **base}).params == names
 
     # covers: HLR-DYN-005, LLR-DYN-016
     def test_rover_gets_no_rate_gain_advice(self, oscillating_angular_velocity):

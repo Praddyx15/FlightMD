@@ -304,19 +304,20 @@ UID: LLR-DYN-016
 STATUS: Active
 TITLE: Gain names by vehicle and what is withheld
 STATEMENT: >>>
-`_finding` takes the gain names from `rate_gain_names(self.identity(params), axis)`: PX4 multirotor
-`MC_ROLLRATE_P/D`, `MC_PITCHRATE_P/D`, `MC_YAWRATE_P/D`; PX4 fixed wing `FW_RR_P`, `FW_PR_P`, `FW_YR_P` with no
-D gain; ArduPilot multirotor `ATC_RAT_RLL_P/D`, `ATC_RAT_PIT_P/D`, `ATC_RAT_YAW_P/D`; ArduPilot fixed wing
-`RLL_RATE_P/D`, `PTCH_RATE_P/D` and none for yaw; none for VTOL, rover and unknown. `Finding.params` is the P
-name in the P band; in the D band the D name plus, for a multirotor, `IMU_DGYRO_CUTOFF` (PX4) or
-`ATC_RAT_<RLL|PIT|YAW>_FLTD` (ArduPilot). When no `ParamRecommendation` was made, the band is P or D and the
-vehicle has no P gain name, the text " (No <axis> gain is suggested for this vehicle type: <frame>,
-<autopilot>.)" is appended to the generic recommendation.
+`_finding` takes the gain names from `rate_gain_names(self.identity(params), axis, params)` (LLR-ANL-028), so they
+are the ones this log's firmware uses; none for VTOL, rover and unknown. `Finding.params` is the P name in the P
+band; in the D band the D name plus, for a multirotor, the D filter by the name the log has (LLR-ANL-128):
+`IMU_DGYRO_CUTOFF` or, until 1.9, `MC_DTERM_CUTOFF` on PX4, and `ATC_RAT_<RLL|PIT|YAW>_FLTD` or, until 3.6, `_FILT`,
+or, until 3.3, `RATE_<RLL|PIT|YAW>_FILT_HZ` on ArduPilot. When no `ParamRecommendation` was made and the band is P or D, one note is appended to the generic
+recommendation: " (No <axis> gain is suggested for this vehicle type: <frame>, <autopilot>.)" when the table has
+none for the vehicle, or " (This log has no <axis> rate <P|D> gain, so no value is suggested.)" when the log has
+parameters but not that gain.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
-Tests check the names for PX4 multirotor, PX4 fixed wing and ArduPilot multirotor and that a rover and an
-unknown vehicle get no parameter change. The filter names and the appended note are checked by inspection.
+Tests check the names for PX4 and ArduPilot multirotors and planes, before and after each rename, the filter
+names, the note on a gain the log lacks, and that a rover and an unknown vehicle get no parameter change. The
+note for a vehicle type without gains is checked by inspection.
 <<<
 ALLOCATION: analysers
 RELATIONS:
@@ -330,13 +331,14 @@ TITLE: Mechanical band advice
 STATEMENT: >>>
 For a peak at `HIGH_BAND_HZ` = 35.0 Hz or above `_finding` makes no `ParamRecommendation` for any vehicle, sets
 the recommendation to check props, motor mounts and flight-controller mounting and then set up a notch filter,
-and sets `Finding.params` to `IMU_GYRO_NF0_FRQ`, `IMU_GYRO_NF0_BW` for PX4, `INS_HNTCH_ENABLE`,
-`INS_HNTCH_FREQ` for ArduPilot and an empty list for an unknown autopilot.
+and sets `Finding.params` to the notch filter's names as the log has them (LLR-ANL-128): `IMU_GYRO_NF0_FRQ` and
+`IMU_GYRO_NF0_BW`, or `IMU_GYRO_NF_FREQ` and `IMU_GYRO_NF_BW` (1.11 and 1.12), for PX4; `INS_HNTCH_ENABLE` and
+`INS_HNTCH_FREQ`, or `INS_NOTCH_ENABLE` and `INS_NOTCH_FREQ` (before 4.0), for ArduPilot; else an empty list.
 <<<
-VERIFICATION: Inspection
+VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
-No test puts a peak at 35 Hz or above. Inspection checks the `else` branch of the band selection in `_finding`
-and the `NOTCH` table.
+The test checks the names. The text of the advice is checked by inspection of the `else` branch of the band
+selection in `_finding`.
 <<<
 ALLOCATION: analysers
 RELATIONS:
@@ -372,7 +374,7 @@ forward flight, transition (both directions and the 2 s of hover before it has s
 unknown). A finding names its part in the title and text, and its time window is cut to the stretch of that part
 that holds the worst window. Hover and forward flight take their gains from `vtol_rate_gain_names`
 (LLR-ANL-120); on ArduPilot the D filter named for hover is `Q_A_RAT_<ax>_FLTD`, else `Q_A_RAT_<ax>_FILT`,
-whichever the log has. Without a gain in the log, or without a known phase, the recommendation says so and names
+whichever the log has. Its `chart_data` has the part as `phase` (left out on any other vehicle). Without a gain in the log, or without a known phase, the recommendation says so and names
 none. Any other vehicle is one part, as before.
 <<<
 VERIFICATION: Test

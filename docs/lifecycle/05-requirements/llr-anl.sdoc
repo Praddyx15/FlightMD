@@ -538,12 +538,18 @@ UID: LLR-ANL-028
 STATUS: Active
 TITLE: Rate gain names
 STATEMENT: >>>
-`rate_gain_names(vehicle, axis)` returns the `(P name, D name)` pair from `RATE_GAINS` for the vehicle's
-`(autopilot, frame)` and the axis `roll`, `pitch` or `yaw`, and `(None, None)` for any other vehicle or axis.
-The table holds PX4 multirotor (`MC_ROLLRATE_P`/`_D`, `MC_PITCHRATE_P`/`_D`, `MC_YAWRATE_P`/`_D`), PX4
-fixed_wing (`FW_RR_P`, `FW_PR_P`, `FW_YR_P`, no D), ArduPilot multirotor (`ATC_RAT_RLL_P`/`_D`,
-`ATC_RAT_PIT_P`/`_D`, `ATC_RAT_YAW_P`/`_D`) and ArduPilot fixed_wing (`RLL_RATE_P`/`_D`, `PTCH_RATE_P`/`_D`, no
-yaw gain).
+`rate_gain_names(vehicle, axis, params)` picks a `(P name, D name)` pair (LLR-ANL-128) from those `RATE_GAINS` has
+for the vehicle's `(autopilot, frame)` and the axis `roll`, `pitch` or `yaw`, with `None` for a D name that
+`params`, when it has any, does not hold, and returns `(None, None)` when no pair fits or for any other vehicle or
+axis. The table holds PX4 multirotor (`MC_ROLLRATE_P`/`_D`, `MC_PITCHRATE_P`/`_D`, `MC_YAWRATE_P`/`_D`), PX4
+fixed_wing (`FW_RR_P`/`_D`, `FW_PR_P`/`_D`, `FW_YR_P`/`_D`), ArduPilot multirotor (`ATC_RAT_RLL_P`/`_D`,
+`ATC_RAT_PIT_P`/`_D`, `ATC_RAT_YAW_P`/`_D`, or `RATE_RLL_P`/`_D` and so on) and ArduPilot fixed_wing (`RLL_RATE_P`/`_D` or `RLL2SRV_P`/`_D`,
+`PTCH_RATE_P`/`_D` or `PTCH2SRV_P`/`_D`, no yaw gain).
+<<<
+RATIONALE: >>>
+Names checked in the firmware sources: ArduPlane 4.0.9 has `RLL2SRV_*`, 4.1.6 and later `RLL_RATE_*`; ArduCopter
+has `ATC_RAT_*` since 3.4 and `RATE_*` before; PX4 has the `FW_*_D` gains from 1.14. Going by what the log holds needs no version
+string.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1410,6 +1416,25 @@ RELATIONS:
   VALUE: HLR-ANL-028
 
 [REQUIREMENT]
+UID: LLR-ANL-128
+STATUS: Active
+TITLE: The names this log uses
+STATEMENT: >>>
+`names_in_log(options, params)` takes the names one thing has had, as tuples with the newest firmware's first, and
+returns the first tuple whose first name is in `params`. When `params` is empty it returns the only tuple there
+is, and nothing when there are several; otherwise it returns nothing.
+<<<
+RATIONALE: >>>
+A log without parameters cannot tell which side of a rename its firmware is on, so no name is better than a name
+the vehicle may not have (PR-066).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
 UID: LLR-ANL-120
 STATUS: Active
 TITLE: Rate gains of a VTOL by phase
@@ -1419,10 +1444,6 @@ STATEMENT: >>>
 None)` when no pair fits. Hover: `MC_<AXIS>RATE_P/D` on PX4 and `Q_A_RAT_RLL/PIT/YAW_P/D` on ArduPilot. Forward:
 `FW_RR_P/D`, `FW_PR_P/D` and `FW_YR_P/D` on PX4; `RLL_RATE_P/D` and `PTCH_RATE_P/D`, else `RLL2SRV_P/D` and
 `PTCH2SRV_P/D`, on ArduPilot, and none for yaw.
-<<<
-RATIONALE: >>>
-Names checked in the firmware sources: ArduPlane 4.0.9 has `RLL2SRV_*`, 4.1.6 and later `RLL_RATE_*`; PX4 has
-the `FW_*_D` gains from 1.14. Going by what the log holds needs no version string.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers

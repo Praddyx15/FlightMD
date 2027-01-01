@@ -261,6 +261,7 @@ def test_advice_is_for_the_gain_that_was_flying(window, title, gain):
     [f] = result.findings
     assert f.title.endswith(title)
     assert [p.param_name for p in f.param_changes] == [gain]
+    assert f.chart_data["phase"] == title.split()[1].lower()
     assert window[0] - 4 <= f.t_start_s <= f.t_end_s <= window[1] + 4
 
 
