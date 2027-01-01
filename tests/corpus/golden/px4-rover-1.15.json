@@ -1,12 +1,13 @@
 {
   "id": "px4-rover-1.15",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    79.2,
-    89.2
+    54.0,
+    64.0
   ],
-  "score": 84.2,
+  "score": 59.0,
+  "score_before_hold": 84.2,
   "findings": [
     "ekf.gps_glitch|warning",
     "ekf.innovation_ratio|warning",

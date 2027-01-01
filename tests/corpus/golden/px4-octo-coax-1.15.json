@@ -1,12 +1,13 @@
 {
   "id": "px4-octo-coax-1.15",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    76.3,
-    86.3
+    54.0,
+    64.0
   ],
-  "score": 81.3,
+  "score": 59.0,
+  "score_before_hold": 81.3,
   "findings": [
     "battery.sag|warning",
     "ekf.innovation_ratio|warning",

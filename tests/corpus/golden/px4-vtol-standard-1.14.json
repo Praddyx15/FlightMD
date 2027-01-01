@@ -1,12 +1,13 @@
 {
   "id": "px4-vtol-standard-1.14",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
     45.8,
     55.8
   ],
   "score": 50.8,
+  "score_before_hold": 50.8,
   "findings": [
     "ekf.accel_error|critical",
     "ekf.gps_glitch|warning",

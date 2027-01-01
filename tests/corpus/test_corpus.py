@@ -81,6 +81,8 @@ def summarise(report) -> dict:
     md = report.metadata
     return {
         "score": report.overall_score,
+        # most of these logs have a critical finding, so the score itself sits at a ceiling
+        "score_before_hold": report.score_hold.score_before if report.score_hold else report.overall_score,
         "findings": sorted({f"{f.kind or f.title}|{getattr(f.severity, 'value', f.severity)}" for f in report.findings}),
         "assessed_modules": assessed,
         "metrics": dict(sorted(metrics.items())),
@@ -126,6 +128,7 @@ async def test_corpus_log_matches_golden(entry, request):
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
     lo, hi = golden["score_band"]
     assert lo <= got["score"] <= hi, f"score {got['score']} outside {lo}-{hi}"
+    assert got["score_before_hold"] == pytest.approx(golden["score_before_hold"], abs=SCORE_BAND)
     assert got["findings"] == golden["findings"]
     assert got["assessed_modules"] == golden["assessed_modules"]
 

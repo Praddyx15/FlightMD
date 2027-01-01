@@ -1,12 +1,13 @@
 {
   "id": "px4-plane-1.13",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    59.2,
-    69.2
+    54.0,
+    64.0
   ],
-  "score": 64.2,
+  "score": 59.0,
+  "score_before_hold": 64.2,
   "findings": [
     "ekf.innovation_ratio|warning",
     "ekf.innovation_rejected|info",

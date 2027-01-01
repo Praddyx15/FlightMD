@@ -1,12 +1,13 @@
 {
   "id": "px4-vtol-standard-1.15",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    70.0,
-    80.0
+    54.0,
+    64.0
   ],
-  "score": 75.0,
+  "score": 59.0,
+  "score_before_hold": 75.0,
   "findings": [
     "ekf.innovation_ratio|warning",
     "oscillation.rate_d|info",

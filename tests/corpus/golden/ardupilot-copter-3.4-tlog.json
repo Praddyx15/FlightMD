@@ -1,12 +1,13 @@
 {
   "id": "ardupilot-copter-3.4-tlog",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    64.0,
-    74.0
+    54.0,
+    64.0
   ],
-  "score": 69.0,
+  "score": 59.0,
+  "score_before_hold": 69.0,
   "findings": [
     "ekf.solution_invalid|warning",
     "gps.hdop|warning",

@@ -1,12 +1,13 @@
 {
   "id": "px4-vtol-tailsitter-1.14",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
     77.9,
     87.9
   ],
   "score": 82.9,
+  "score_before_hold": 82.9,
   "findings": [
     "ekf.innovation_ratio|warning",
     "gps.jamming|warning",

@@ -1,12 +1,13 @@
 {
   "id": "ardupilot-copter-4.5-tarot-x4",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    87.9,
-    97.9
+    84.0,
+    94.0
   ],
-  "score": 92.9,
+  "score": 89.0,
+  "score_before_hold": 92.9,
   "findings": [
     "oscillation.rate_p|warning",
     "params.below_range|warning"

@@ -1,12 +1,13 @@
 {
   "id": "ardupilot-quadplane-3.10-tlog",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    76.7,
-    86.7
+    54.0,
+    64.0
   ],
-  "score": 81.7,
+  "score": 59.0,
+  "score_before_hold": 81.7,
   "findings": [
     "ekf.solution_invalid|warning",
     "params.above_range|warning",

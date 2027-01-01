@@ -1,12 +1,13 @@
 {
   "id": "ardupilot-plane-3.8-short",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    91.7,
-    101.7
+    84.0,
+    94.0
   ],
-  "score": 96.7,
+  "score": 89.0,
+  "score_before_hold": 96.7,
   "findings": [
     "params.above_range|warning",
     "params.below_range|warning"

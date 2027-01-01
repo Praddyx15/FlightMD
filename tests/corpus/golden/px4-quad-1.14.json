@@ -1,12 +1,13 @@
 {
   "id": "px4-quad-1.14",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
     80.6,
     90.6
   ],
   "score": 85.6,
+  "score_before_hold": 85.6,
   "findings": [
     "gps.jamming|warning",
     "gps.spoofing|warning",

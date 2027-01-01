@@ -1,12 +1,13 @@
 {
   "id": "px4-quad-1.15",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    87.6,
-    97.6
+    84.0,
+    94.0
   ],
-  "score": 92.6,
+  "score": 89.0,
+  "score_before_hold": 92.6,
   "findings": [
     "ekf.innovation_ratio|warning",
     "oscillation.rate_p|info",
