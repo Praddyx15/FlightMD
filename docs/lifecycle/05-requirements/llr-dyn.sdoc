@@ -188,9 +188,10 @@ UID: LLR-DYN-010
 STATUS: Active
 TITLE: Oscillation module score
 STATEMENT: >>>
-`OscillationAnalyser.analyse` starts `health_score` at 100.0 and for each axis whose level is not `"NONE"`
-subtracts `PENALTIES`: 30 for `SEVERE`, 15 for `MODERATE`, 5 for `MILD`, not going below 0.0, and adds one
-finding for that axis. An assessed log with no such axis returns 100.0 and no findings.
+`OscillationAnalyser.analyse` adds one finding for each axis, and on a VTOL each axis and phase (LLR-DYN-069),
+whose level is not `"NONE"`. `health_score` is 100.0 less, for each axis, the `PENALTIES` of its worst level: 30
+for `SEVERE`, 15 for `MODERATE`, 5 for `MILD`, not going below 0.0. An assessed log with no such axis returns
+100.0 and no findings.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -204,8 +205,10 @@ STATUS: Active
 TITLE: Oscillation key metrics
 STATEMENT: >>>
 For every assessed axis `OscillationAnalyser.analyse` writes three key metrics whether or not a finding fires:
-`<axis>_peak_hz` (Hz, 3 places), `<axis>_norm_amp` (the prominence, 3 places) and `<axis>_osc_amp_dps` (deg/s,
-2 places), with `<axis>` one of `roll`, `pitch`, `yaw`.
+`<axis>_peak_hz` (Hz, 3 places), `<axis>_norm_amp` (the prominence, 3 places) and `<axis>_osc_amp_dps` (deg/s, 2
+places), with `<axis>` one of `roll`, `pitch`, `yaw`. On a VTOL split by phase it writes them with `hover_`,
+`forward_`, `transition_` or `other_` in front as well, and the plain names carry the phase with the largest
+amplitude.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -218,10 +221,10 @@ UID: LLR-DYN-012
 STATUS: Active
 TITLE: Spectrum chart
 STATEMENT: >>>
-`_chart` returns `frequencies` (Hz, from `CHART_FREQ_MIN` = 0.5 Hz up) and `amplitudes` (square root of the PSD
-averaged over all windows, rad/s per root Hz) of equal length, taking every n-th bin so that at most
-`CHART_MAX_BINS` = 512 remain, with non-finite values as None. The finding's `chart_data` adds `axis`,
-`peak_hz`, `norm_amp` and `amp_dps`.
+`_chart` returns `frequencies` (Hz, from `CHART_FREQ_MIN` = 0.5 Hz up, 3 places) and `amplitudes` (square root
+of the PSD averaged over all windows, rad/s per root Hz, 5 significant digits) of equal length, taking every
+n-th bin so that at most `CHART_MAX_BINS` = 512 remain, with non-finite values as None. The finding's
+`chart_data` adds `axis`, `peak_hz`, `norm_amp` and `amp_dps`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -301,19 +304,20 @@ UID: LLR-DYN-016
 STATUS: Active
 TITLE: Gain names by vehicle and what is withheld
 STATEMENT: >>>
-`_finding` takes the gain names from `rate_gain_names(vehicle_from_params(params), axis)`: PX4 multirotor
-`MC_ROLLRATE_P/D`, `MC_PITCHRATE_P/D`, `MC_YAWRATE_P/D`; PX4 fixed wing `FW_RR_P`, `FW_PR_P`, `FW_YR_P` with no
-D gain; ArduPilot multirotor `ATC_RAT_RLL_P/D`, `ATC_RAT_PIT_P/D`, `ATC_RAT_YAW_P/D`; ArduPilot fixed wing
-`RLL_RATE_P/D`, `PTCH_RATE_P/D` and none for yaw; none for VTOL, rover and unknown. `Finding.params` is the P
-name in the P band; in the D band the D name plus, for a multirotor, `IMU_DGYRO_CUTOFF` (PX4) or
-`ATC_RAT_<RLL|PIT|YAW>_FLTD` (ArduPilot). When no `ParamRecommendation` was made, the band is P or D and the
-vehicle has no P gain name, the text " (No <axis> gain is suggested for this vehicle type: <frame>,
-<autopilot>.)" is appended to the generic recommendation.
+`_finding` takes the gain names from `rate_gain_names(self.identity(params), axis, params)` (LLR-ANL-028), so they
+are the ones this log's firmware uses; none for VTOL, rover and unknown. `Finding.params` is the P name in the P
+band; in the D band the D name plus, for a multirotor, the D filter by the name the log has (LLR-ANL-128):
+`IMU_DGYRO_CUTOFF` or, until 1.9, `MC_DTERM_CUTOFF` on PX4, and `ATC_RAT_<RLL|PIT|YAW>_FLTD` or, until 3.6, `_FILT`,
+or, until 3.3, `RATE_<RLL|PIT|YAW>_FILT_HZ` on ArduPilot. When no `ParamRecommendation` was made and the band is P or D, one note is appended to the generic
+recommendation: " (No <axis> gain is suggested for this vehicle type: <frame>, <autopilot>.)" when the table has
+none for the vehicle, or " (This log has no <axis> rate <P|D> gain, so no value is suggested.)" when the log has
+parameters but not that gain.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
-Tests check the names for PX4 multirotor, PX4 fixed wing and ArduPilot multirotor and that a rover and an
-unknown vehicle get no parameter change. The filter names and the appended note are checked by inspection.
+Tests check the names for PX4 and ArduPilot multirotors and planes, before and after each rename, the filter
+names, the note on a gain the log lacks, and that a rover and an unknown vehicle get no parameter change. The
+note for a vehicle type without gains is checked by inspection.
 <<<
 ALLOCATION: analysers
 RELATIONS:
@@ -327,13 +331,14 @@ TITLE: Mechanical band advice
 STATEMENT: >>>
 For a peak at `HIGH_BAND_HZ` = 35.0 Hz or above `_finding` makes no `ParamRecommendation` for any vehicle, sets
 the recommendation to check props, motor mounts and flight-controller mounting and then set up a notch filter,
-and sets `Finding.params` to `IMU_GYRO_NF0_FRQ`, `IMU_GYRO_NF0_BW` for PX4, `INS_HNTCH_ENABLE`,
-`INS_HNTCH_FREQ` for ArduPilot and an empty list for an unknown autopilot.
+and sets `Finding.params` to the notch filter's names as the log has them (LLR-ANL-128): `IMU_GYRO_NF0_FRQ` and
+`IMU_GYRO_NF0_BW`, or `IMU_GYRO_NF_FREQ` and `IMU_GYRO_NF_BW` (1.11 and 1.12), for PX4; `INS_HNTCH_ENABLE` and
+`INS_HNTCH_FREQ`, or `INS_NOTCH_ENABLE` and `INS_NOTCH_FREQ` (before 4.0), for ArduPilot; else an empty list.
 <<<
-VERIFICATION: Inspection
+VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
-No test puts a peak at 35 Hz or above. Inspection checks the `else` branch of the band selection in `_finding`
-and the `NOTCH` table.
+The test checks the names. The text of the advice is checked by inspection of the `else` branch of the band
+selection in `_finding`.
 <<<
 ALLOCATION: analysers
 RELATIONS:
@@ -358,6 +363,64 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-DYN-004
+
+[REQUIREMENT]
+UID: LLR-DYN-069
+STATUS: Active
+TITLE: Parts of a VTOL flight
+STATEMENT: >>>
+When `vtol_phases` gives phases, the in-air samples are analysed in four parts: settled hover (LLR-ANL-096),
+forward flight, transition (both directions and the 2 s of hover before it has settled) and other (phase
+unknown). A finding names its part in the title and text, and its time window is cut to the stretch of that part
+that holds the worst window. Hover and forward flight take their gains from `vtol_rate_gain_names`
+(LLR-ANL-120); on ArduPilot the D filter named for hover is `Q_A_RAT_<ax>_FLTD`, else `Q_A_RAT_<ax>_FILT`,
+whichever the log has. Its `chart_data` has the part as `phase` (left out on any other vehicle). Without a gain in the log, or without a known phase, the recommendation says so and names
+none. Any other vehicle is one part, as before.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+
+[REQUIREMENT]
+UID: LLR-DYN-070
+STATUS: Active
+TITLE: Oscillation in a transition
+STATEMENT: >>>
+The transition part is cut into windows with `TRANSITION_OVERLAP` = 0.875 overlap instead of 0.5. In it a level
+counts one step lower: `SEVERE` as `MODERATE`, `MODERATE` as `MILD`, and `MILD` gives no finding. The finding
+has the kind `oscillation.transition`, no `param_changes` and no `params`, and recommends settling hover and
+forward flight first.
+<<<
+RATIONALE: >>>
+Attitude and airspeed both change on purpose in those few seconds, so part of the rate signal is the manoeuvre,
+and there is nothing to adjust from it alone. The limits are the ones of steady flight, one step milder. At half
+overlap a 7 s transition has one window and its last 2 s are never looked at.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+
+[REQUIREMENT]
+UID: LLR-DYN-071
+STATUS: Active
+TITLE: Axes of a tailsitter
+STATEMENT: >>>
+For a tailsitter `_axis_column` swaps the roll and yaw rate columns in forward flight on PX4 and in hover on
+ArduPilot.
+<<<
+RATIONALE: >>>
+The body turns 90 degrees between the two ways of flying. PX4 logs rates in the hover frame (`fw_rate_control`
+swaps them for its own use) and ArduPilot in the plane's (`tailsitter.cpp`).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
 
 [REQUIREMENT]
 UID: LLR-DYN-019
@@ -439,7 +502,7 @@ TITLE: Vibration source priority and skip
 STATEMENT: >>>
 `VibrationAnalyser.analyse` uses the IMU list of `_imu_status` if it is not empty, else that of `_vibe`, else
 that of `_raw`; sources are not mixed. When all three are empty it returns `_skip("Not enough vibration or
-accelerometer data <phase>.")`. `_vibe` is told the vehicle is PX4 only when `vehicle_from_params(params)`
+accelerometer data <phase>.")`. `_vibe` is told the vehicle is PX4 only when `identity(params)` (LLR-ANL-118)
 gives autopilot `"px4"`; ArduPilot and unknown are treated alike.
 <<<
 VERIFICATION: Test, Inspection
@@ -1211,9 +1274,9 @@ UID: LLR-DYN-066
 STATUS: Active
 TITLE: Vehicle class for the ascent rules
 STATEMENT: >>>
-`_vehicle_class(params, metadata)` returns `ballistic` when the parameter `MAV_TYPE` is 8 (free balloon) or 9
+`_vehicle_class(params, metadata, vehicle)` returns `ballistic` when the parameter `MAV_TYPE` is 8 (free balloon) or 9
 (rocket) or `SYS_AUTOSTART` is from 18000 to 18999 (the PX4 balloon airframes). Otherwise, with the frame of
-`vehicle_from_params` (LLR-ANL-025) and the lower-cased `metadata.vehicle_type`, it returns `ordinary` when the
+`vehicle` (LLR-ANL-115) and the lower-cased `metadata.vehicle_type`, it returns `ordinary` when the
 frame is `multirotor`, `vtol` or `rover`, or when the frame is `unknown` and the vehicle type is one of copter,
 helicopter, vtol, rover, sub, blimp, airship; `fixed_wing` when the frame is `fixed_wing` or the vehicle type is
 plane; and `unknown` in every other case. The second value names the vehicle for the skip reason.

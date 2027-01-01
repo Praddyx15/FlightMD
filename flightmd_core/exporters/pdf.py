@@ -113,6 +113,7 @@ p  { margin-bottom: 8px; }
     margin-bottom: 18px;
     font-size: 10.5pt;
 }
+.score-hold { margin: 0 0 6px; font-weight: 600; }
 .finding {
     margin-bottom: 14px;
     border: 1px solid #e0e4f0;
@@ -255,7 +256,7 @@ def _write_pdf(html: str) -> bytes:
 
 
 def render_report_html(report) -> str:
-    """@relation(LLR-RPT-063, LLR-RPT-064, scope=function)"""
+    """@relation(LLR-RPT-063, LLR-RPT-064, LLR-RPT-069, scope=function)"""
     return template_env().get_template("report.html").render(report=report, generated_at=_now())
 
 

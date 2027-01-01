@@ -68,6 +68,8 @@ flightmd compare BEFORE AFTER
 ```
 <before file_name> -> <after file_name>
   score <B> -> <A> (<+D>)
+  note: ...                        (two lines, when only one report is of schema 1.8 or later: a finding can hold
+                                    the overall score down since then)
   <module>: <b> -> <a> (<+d>)      (changed modules; "-" for a side that is missing, skipped or not assessed)
   resolved: <title>                (finding only in BEFORE)
   new:      <title>                (finding only in AFTER)
@@ -85,7 +87,7 @@ As built: `overall_score` missing or `null` in either file ends with an uncaught
 assessed" report has `overall_score` 0.0 and is shown as score 0.
 
 `compare_reports(a: dict, b: dict) -> dict` gives the same comparison as data: `before`, `after`,
-`score_before`, `score_after`, `score_delta`, `modules` (`{name: {before, after, delta}}`),
+`score_before`, `score_after`, `score_delta`, `one_under_new_scoring`, `modules` (`{name: {before, after, delta}}`),
 `findings_resolved`, `findings_new`.
 
 ## 2 Python entry point

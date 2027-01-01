@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from api import db
+from api.summaries import FlightSummary
 
 logger = logging.getLogger(__name__)
 
@@ -204,18 +205,16 @@ class AirframeConfigStore:
             return config
 
 
-def compute_maintenance_status(config: AirframeConfig, flights_with_ts: list[tuple[float, object]]) -> dict:
+def compute_maintenance_status(config: AirframeConfig, flights: list[FlightSummary]) -> dict:
     """@relation(LLR-API-090, scope=function)"""
-    total_hours = sum(r.metadata.duration_seconds for _, r in flights_with_ts) / 3600.0
+    total_hours = sum(f.duration_s for f in flights) / 3600.0
 
     last_maintenance_date = config.maintenance_log[-1].date if config.maintenance_log else None
     hours_since = total_hours
     if last_maintenance_date:
         try:
             cutoff = datetime.fromisoformat(last_maintenance_date).replace(tzinfo=timezone.utc).timestamp()
-            hours_since = sum(
-                r.metadata.duration_seconds for created_at, r in flights_with_ts if created_at >= cutoff
-            ) / 3600.0
+            hours_since = sum(f.duration_s for f in flights if f.created_at >= cutoff) / 3600.0
         except ValueError:
             pass
 

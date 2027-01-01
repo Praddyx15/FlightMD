@@ -8,6 +8,8 @@ leftover unescaped {{ }} / {% %} syntax.
 
 import os
 import sys
+from html import unescape
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from api.airframe_store import AirframeConfig, MaintenanceEntry
 from flightmd_core.exporters import pdf
-from flightmd_core.models.findings import AnalyserResult, FlightMDReport
+from flightmd_core.models.findings import AnalyserResult, FlightMDReport, VtolFlight, VtolMotor, VtolTransition
 from flightmd_core.models.metadata import FlightMetadata
 
 
@@ -99,6 +101,16 @@ class TestReportTemplate:
         assert "{{" not in html
         assert "<b>escaped</b>" not in html
 
+    # covers: HLR-RPT-018, HLR-RPT-033, LLR-RPT-064
+    def test_held_score_is_explained_once(self):
+        sample = Path(__file__).parent.parent / "docs" / "schema" / "sample-report-1.8.json"
+        report = FlightMDReport.model_validate_json(sample.read_text(encoding="utf-8"))
+        html = unescape(pdf.render_report_html(report))
+        assert html.count(report.score_hold.reason) == 1
+        assert html.count("score is held") == 1
+        # a report from before 1.8 has nothing to say here
+        assert "score is held" not in pdf.render_report_html(make_report())
+
     # covers: HLR-RPT-018, LLR-RPT-064
     def test_nothing_assessed_is_not_printed_as_clean(self):
         """PR-004: a log no module could assess printed the green all-clear line and 100/100."""
@@ -112,6 +124,20 @@ class TestReportTemplate:
         assert "100/100" not in html
         assert "Not assessed" in html
         assert "✓ Ran" not in html
+
+    # covers: HLR-RPT-018, LLR-RPT-069
+    def test_vtol_section(self):
+        vtol = VtolFlight(
+            kind="tiltrotor", hover_s=68.0, forward_s=800.0, transition_s=9.0, hover_current_a=21.8,
+            transitions=[VtolTransition(direction="to_forward", outcome="completed", t_start_s=20.0, duration_s=8.8)],
+            motors=[VtolMotor(motor=1, output_median_pct=52.0, output_peak_pct=69.0, headroom_pct=31.0, at_limit_s=0.0)],
+            not_available=["Airspeed in transitions: no airspeed sensor data in this log."])
+        html = pdf.render_report_html(make_report(analyser_results=[
+            AnalyserResult(analyser="vtol", display_name="VTOL Flight Phases", findings=[], vtol=vtol)]))
+        assert "To forward flight" in html and "8.8 s" in html and "31.0%" in html
+        assert "None" not in html
+        assert "no airspeed sensor data" in html
+        assert "VTOL Flight Phases</h2>" not in pdf.render_report_html(make_report())
 
     # covers: HLR-RPT-018, LLR-RPT-064
     def test_partly_assessed_report_says_how_much_was_checked(self):

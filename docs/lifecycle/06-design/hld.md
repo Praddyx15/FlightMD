@@ -28,11 +28,11 @@ Inside the engine the dependency direction is: `orchestrator` to
 | Data | Form | Made by | Used by |
 |---|---|---|---|
 | Topics | `dict[str, pandas.DataFrame]`; every table has `timestamp` in microseconds, log-relative; topic and column names follow PX4 (`vehicle_gps_position`, `vehicle_status`, `estimator_status`, ...) | Parsers | Orchestrator, checks |
-| Parameters | `dict[str, float]` with the autopilot's own names | Parsers | Checks, `vehicle_from_params` |
+| Parameters | `dict[str, float]` with the autopilot's own names | Parsers | Checks, `identify_vehicle` |
 | `FlightMetadata` | pydantic model: duration, firmware, vehicle, start time, path, armed windows, parse warnings, log hash, source format | Parsers, then the orchestrator adds path, windows, context | Checks (firmware, format), report |
 | `AnalyserResult` | pydantic model: findings, module score, skipped and assessed flags, key metrics | Each check | Score, report, trends |
 | `Finding` | pydantic model: category, severity, kind, evidence text, time window, confidence, parameter changes | Checks | Explanations, report, web |
-| `FlightMDReport` | pydantic model, schema version 1.7 | `ReportBuilder` | API store, exports, web, other software |
+| `FlightMDReport` | pydantic model, schema version 1.8 | `ReportBuilder` | API store, exports, web, other software |
 
 The arming state uses PX4's numbering in every format (`arming_state == 2`
 is armed); the parsers map their own flags onto it. The report schema is

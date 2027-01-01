@@ -16,6 +16,12 @@ describe("guessAutopilot", () => {
   });
 
   // covers: HLR-WEB-009, LLR-WEB-043
+  it("takes the report's word for it when it has one", () => {
+    expect(guessAutopilot(report({ file_name: "log_12.ulg" }, { autopilot: "ardupilot" }))).toBe("ardupilot");
+    expect(guessAutopilot(report({ file_name: "log_12.ulg" }, { autopilot: "unknown" }))).toBe("px4");
+  });
+
+  // covers: HLR-WEB-009, LLR-WEB-043
   it("falls back to the parameter names for a tlog", () => {
     expect(guessAutopilot(report({ param_change_sheet: [param({ param_name: "ATC_RAT_RLL_P" })] }))).toBe("ardupilot");
     expect(guessAutopilot(report({ param_change_sheet: [param({ param_name: "MC_ROLLRATE_P" })] }))).toBe("px4");

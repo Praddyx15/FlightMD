@@ -57,6 +57,18 @@ def plugins(monkeypatch):
     return eps
 
 
+# covers: HLR-ANL-029, LLR-ANL-121
+def test_module_for_other_frames_is_left_out(plugins):
+    from flightmd_core.analysers.vehicle import Vehicle
+
+    def names(vehicle):
+        return {a.name for a in registry.load_analysers(vehicle=vehicle)}
+    assert "vtol" in names(Vehicle("px4", "vtol"))
+    assert "vtol" not in names(Vehicle("px4", "multirotor"))
+    assert "vtol" not in names(Vehicle(None, "unknown"))
+    assert names(Vehicle("px4", "vtol")) - names(Vehicle("px4", "fixed_wing")) == {"vtol"}
+
+
 # covers: HLR-ANL-004, LLR-ANL-007
 def test_builtins_without_plugins(plugins):
     names = [a.name for a in registry.load_analysers()]

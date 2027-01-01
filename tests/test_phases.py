@@ -94,6 +94,13 @@ class TestVehicleProfile:
 
     # covers: HLR-ANL-008, LLR-ANL-028
     def test_vtol_and_rover_get_no_rate_gain(self):
-        assert rate_gain_names(Vehicle("px4", "vtol"), "roll") == (None, None)
-        assert rate_gain_names(Vehicle("px4", "rover"), "roll") == (None, None)
-        assert rate_gain_names(Vehicle("px4", "multirotor"), "roll") == ("MC_ROLLRATE_P", "MC_ROLLRATE_D")
+        assert rate_gain_names(Vehicle("px4", "vtol"), "roll", {}) == (None, None)
+        assert rate_gain_names(Vehicle("px4", "rover"), "roll", {}) == (None, None)
+        assert rate_gain_names(Vehicle("px4", "multirotor"), "roll", {}) == ("MC_ROLLRATE_P", "MC_ROLLRATE_D")
+
+    # covers: LLR-ANL-028, LLR-ANL-128
+    def test_gain_names_without_parameters(self):
+        """A log that holds no parameters can be from before or after a rename."""
+        assert rate_gain_names(Vehicle("ardupilot", "fixed_wing"), "roll", {}) == (None, None)
+        assert rate_gain_names(Vehicle("ardupilot", "multirotor"), "roll", {}) == (None, None)
+        assert rate_gain_names(Vehicle("ardupilot", "multirotor"), "roll", {"ATC_RAT_RLL_P": 0.1}) == ("ATC_RAT_RLL_P", None)

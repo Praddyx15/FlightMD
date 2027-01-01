@@ -14,9 +14,9 @@ class ArduPilotTextParser(ArduPilotBinParser):
     @relation(LLR-PRS-049, scope=class)"""
 
     def _open_reader(self, path):
-        from pymavlink import DFReader
+        from flightmd_core.services import dataflash_reader
 
         report = self._progress
         if report is None:
-            return DFReader.DFReader_text(path)
-        return DFReader.DFReader_text(path, progress_callback=lambda pct: report(INDEX_SHARE * pct / 100))
+            return dataflash_reader.TextReader(path)
+        return dataflash_reader.TextReader(path, progress_callback=lambda pct: report(INDEX_SHARE * pct / 100))

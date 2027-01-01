@@ -31,7 +31,7 @@ from scipy.signal import find_peaks
 
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import find_col, find_runs, when
-from flightmd_core.analysers.vehicle import vehicle_from_params
+from flightmd_core.analysers.vehicle import Vehicle
 from flightmd_core.models.findings import AnalyserResult, Finding, Severity, Category
 
 G = 9.80665  # m/s², standard gravity
@@ -93,7 +93,7 @@ ORDINARY_FRAMES = ("multirotor", "vtol", "rover")
 ORDINARY_VEHICLE_TYPES = ("copter", "helicopter", "vtol", "rover", "sub", "blimp", "airship")
 
 
-def _vehicle_class(params: dict, metadata) -> tuple[str, str]:
+def _vehicle_class(params: dict, metadata, vehicle: Vehicle) -> tuple[str, str]:
     """("ballistic" | "ordinary" | "fixed_wing" | "unknown", vehicle in words).
 
     ballistic   declared a balloon or rocket (MAV_TYPE 8 or 9, PX4 balloon airframe)
@@ -110,7 +110,7 @@ def _vehicle_class(params: dict, metadata) -> tuple[str, str]:
     if mav_type in BALLISTIC_MAV_TYPES or PX4_BALLOON_AUTOSTART[0] <= autostart < PX4_BALLOON_AUTOSTART[1]:
         return "ballistic", "balloon or rocket"
 
-    frame = vehicle_from_params(params).frame
+    frame = vehicle.frame
     declared = (getattr(metadata, "vehicle_type", None) or "").lower()
     if frame in ORDINARY_FRAMES:
         return "ordinary", frame.replace("_", " ")
@@ -134,7 +134,7 @@ class AscentProfileAnalyser(BaseAnalyser):
         params: dict[str, float],
     ) -> AnalyserResult:
         """@relation(LLR-DYN-056, LLR-DYN-058, LLR-DYN-059, LLR-DYN-067, scope=function)"""
-        vehicle_class, vehicle_words = _vehicle_class(params, self.metadata)
+        vehicle_class, vehicle_words = _vehicle_class(params, self.metadata, self.identity(params))
         if vehicle_class == "ordinary":
             return self._skip(
                 f"This log is from a {vehicle_words}; the ascent and recovery rules apply to "

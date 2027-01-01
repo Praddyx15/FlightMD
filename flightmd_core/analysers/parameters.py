@@ -47,7 +47,7 @@ from typing import Optional
 import numpy as np
 
 from flightmd_core.analysers.base import BaseAnalyser
-from flightmd_core.analysers.vehicle import vehicle_from_params
+from flightmd_core.analysers.vehicle import AUTOPILOT_NAMES
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, ParamRecommendation, Severity, Category
 )
@@ -141,6 +141,12 @@ TABLE_DIR = os.path.join(DATA_DIR, "param_tables")
 
 # accelerometer scale factors, and the id of the sensor they belong to: 0 = not fitted
 _AP_ACCEL_SCALE = re.compile(r"^(INS\d*_ACC\d*)SCAL_[XYZ]$")
+
+# PX4 parameters the firmware writes for its own bookkeeping (marked volatile,
+# category system, in its source): the two halves of the total flight time in
+# us, an unsigned count kept in signed 32-bit parameters, and the number of the
+# next flight. Nobody sets them, so a range says nothing about them.
+PX4_FIRMWARE_COUNTERS = frozenset({"LND_FLIGHT_T_HI", "LND_FLIGHT_T_LO", "COM_FLIGHT_UUID"})
 
 _VERSION = re.compile(r"(\d+)\.(\d+)")
 _AP_VEHICLE = {"multirotor": "copter", "fixed_wing": "plane", "vtol": "plane", "rover": "rover"}
@@ -309,14 +315,19 @@ class ParameterAnalyser(BaseAnalyser):
         return True     # works off params, which every format has
 
     def analyse(self, topics, params):
-        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, LLR-ANL-103, scope=function)"""
+        """@relation(LLR-ANL-078, LLR-ANL-085, LLR-ANL-087, LLR-ANL-099, LLR-ANL-103, LLR-ANL-114, scope=function)"""
         if not params:
             return self._skip("No parameters found in log.")
 
-        vehicle = vehicle_from_params(params)
-        # a trimmed set with no tell-tale names; every check is by exact
-        # name, so PX4's tables only ever match PX4 parameters anyway
-        autopilot = "px4" if vehicle.autopilot == "unknown" else vehicle.autopilot
+        vehicle = self.identity(params)
+        autopilot = vehicle.autopilot
+        if autopilot not in ("px4", "ardupilot"):
+            # a wrong guess here would name the other autopilot's parameters
+            return self._skip(
+                f"The log does not say which autopilot its {len(params)} parameters belong to, so there is "
+                f"nothing to check them against." if autopilot == "unknown" else
+                f"There are no parameter tables for {AUTOPILOT_NAMES[autopilot]}."
+            )
 
         values = {k: f32(float(v)) for k, v in params.items()
                   if isinstance(v, numbers.Real) and math.isfinite(v)}
@@ -332,8 +343,8 @@ class ParameterAnalyser(BaseAnalyser):
         # an unrecognised set checked against tables it shares no name with is not a clean 100 (PR-030)
         combo_names = {p for c in DANGEROUS_COMBOS if c["autopilot"] == autopilot for p, _, _ in c["when"]}
         if not any(p in table or p in safe or p in combo_names for p in values):
-            return self._skip(f"None of the {len(values)} parameters is in the {autopilot.upper()} tables "
-                              f"({vehicle.autopilot} autopilot).")
+            return self._skip(f"None of the {len(values)} parameters is in the "
+                              f"{AUTOPILOT_NAMES[autopilot]} tables.")
 
         findings: list[Finding] = []
         health_score = 100.0
@@ -342,7 +353,7 @@ class ParameterAnalyser(BaseAnalyser):
             if skip_mc and pname.startswith(_MC_PREFIXES):
                 continue
             fw = table.get(pname, {})
-            if fw.get("read_only"):
+            if fw.get("read_only") or (autopilot == "px4" and pname in PX4_FIRMWARE_COUNTERS):
                 continue
             if autopilot == "ardupilot":
                 if "default" not in fw and pname in defaults:

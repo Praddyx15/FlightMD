@@ -1,5 +1,5 @@
 // @relation(LLR-WEB-063, scope=file)
-// Mirrors flightmd_core/models (schema 1.7). Fields added after 1.5 are optional so
+// Mirrors flightmd_core/models (schema 1.8). Fields added after 1.5 are optional so
 // older stored reports still render.
 
 export type Severity = "critical" | "warning" | "info" | "good";
@@ -44,6 +44,48 @@ export interface Finding {
   params?: string[]; // 1.7: parameter names the recommendation touches
 }
 
+// 1.8; only on the `vtol` module of a VTOL's report. null = not in this log.
+export interface VtolTransition {
+  direction: "to_forward" | "to_hover";
+  outcome: "completed" | "aborted" | "failed" | "unfinished"; // unfinished: the log ends first
+  t_start_s: number;
+  duration_s: number | null;
+  height_lost_m: number | null;
+  airspeed_start_ms: number | null;
+  airspeed_reached_ms: number | null;
+}
+
+export interface VtolMotor {
+  motor: number;
+  output_median_pct: number;
+  output_peak_pct: number;
+  headroom_pct: number;
+  at_limit_s: number;
+}
+
+export interface VtolFlight {
+  kind: "standard" | "tiltrotor" | "tailsitter" | null;
+  phases: { phase: "hover" | "to_forward" | "forward" | "to_hover"; t_start_s: number; t_end_s: number }[];
+  hover_s: number;
+  forward_s: number;
+  transition_s: number;
+  transitions: VtolTransition[];
+  motors: VtolMotor[];
+  hover_current_a: number | null;
+  hover_sag_per_cell_v: number | null;
+  not_available: string[];
+}
+
+// 1.8: why the overall score is below the average of the checks
+export interface ScoreHold {
+  ceiling: number;
+  score_before: number;
+  finding_id: string;
+  finding_kind: string | null;
+  severity: Severity;
+  reason: string;
+}
+
 export interface AnalyserResult {
   analyser: string;
   display_name: string;
@@ -54,6 +96,7 @@ export interface AnalyserResult {
   assessed?: boolean;
   processing_ms: number;
   key_metrics: Record<string, number>;
+  vtol?: VtolFlight | null;
 }
 
 export interface FlightMetadata {
@@ -89,6 +132,10 @@ export interface FlightMetadata {
   source_format?: string | null; // detector id, e.g. "px4_ulog"
   log_sha256?: string | null;
   planning_brief_sha256?: string | null; // AirBrief brief the flight was planned with
+  // 1.8
+  autopilot?: string | null; // "px4", "ardupilot", "betaflight", "dji", "unknown"
+  vehicle_frame?: string | null;
+  vtol_kind?: string | null;
 }
 
 export interface FlightMDReport {
@@ -107,6 +154,7 @@ export interface FlightMDReport {
   file_name: string;
   file_size_bytes: number;
   generated_at?: string | null; // 1.7, ISO
+  score_hold?: ScoreHold | null; // 1.8
 }
 
 export type JobStatus = "processing" | "complete" | "failed";
@@ -132,6 +180,7 @@ export interface TrendFlight {
   report_id: string;
   file_name: string;
   created_at: number;
+  schema_version?: string | null; // of the report; missing from older servers
   overall_score: number;
   letter_grade: string;
   // null (or missing) = module skipped / not assessed on that flight
@@ -141,8 +190,10 @@ export interface TrendFlight {
 
 export interface TrendsResponse {
   airframe_label: string;
+  // all flights of the airframe, not only the ones on this page
   flight_count: number;
   flights: TrendFlight[];
+  has_more?: boolean; // missing from servers that don't page; those send every flight
 }
 
 export interface DiffFlightSummary {
@@ -236,6 +287,11 @@ export interface ChangeRecord {
   note?: string | null;
   created_at: string | number;
   verify: ChangeVerify;
+}
+
+export interface ChangesPage {
+  changes: ChangeRecord[];
+  has_more: boolean;
 }
 
 export interface NewChangeRecord {

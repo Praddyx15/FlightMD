@@ -130,7 +130,8 @@ UID: HLR-API-007
 STATUS: Active
 TITLE: Report by identifier only
 STATEMENT: >>>
-`GET /report/{report_id}` shall return the stored report as JSON with the header `X-FlightMD-Schema-Version`;
+`GET /report/{report_id}` shall return the stored report as JSON with the header `X-FlightMD-Schema-Version` and
+an `ETag`, for the caller's own cache only and to be checked again on each use; 304 to a caller that has it;
 202 while the analysis is in progress; 422 with the failure text when it failed; 404 when the identifier is
 unknown, expired, malformed or its stored report cannot be read. No route shall list reports or uploads. A
 report tagged with an airframe is returned to any caller that presents its identifier; no token is asked.
@@ -168,9 +169,9 @@ STATUS: Active
 TITLE: A stored report is not changed
 STATEMENT: >>>
 The API shall write a report's JSON once, when its analysis completes, and shall serve, export, compare and
-summarise from that stored text. Tagging, the planning-brief hash and the log hash are applied before the report
-is stored; contribution works on a copy. No route and no background task shall alter a stored report; the only
-later operation on it is deletion.
+summarise from that stored text. A summary kept beside it (HLR-API-033) is a copy. Tagging, the planning-brief
+hash and the log hash are applied before the report is stored; contribution works on a copy. No route and no
+background task shall alter a stored report; the only later operation on it is deletion.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
@@ -377,7 +378,8 @@ STATEMENT: >>>
 `GET /trends/{airframe_label}` shall return, to a holder of the token, every finished report tagged with the
 label, oldest upload first and each distinct log once, with report identifier, file name, upload time, overall
 score, grade, per-module scores (null for a module skipped or not assessed) and every key metric as
-`<analyser>.<name>`.
+`<analyser>.<name>`. A caller that asks for a limited number shall get the newest ones, the total, and a way to
+ask for those before them.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -412,7 +414,8 @@ parameter changes (name, optional old value, new value), who applied them (`user
 note. `GET /airframe/{label}/changes` shall list them newest first, each with a verification: `pending` until a
 different log is uploaded for the airframe after the change was recorded, then `improved`, `worse`, `mixed` or
 `unchanged`, from the findings that name a changed parameter and from score changes of 2.0 points or more, with
-the resolved and new finding titles and the score changes. Both routes need the token.
+the resolved and new finding titles and the score changes. It shall list all of them, or a page of them when asked
+for one. Both routes need the token.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
@@ -587,6 +590,25 @@ ALLOCATION: api, deployment
 RELATIONS:
 - TYPE: Parent
   VALUE: SYS-035
+
+[REQUIREMENT]
+UID: HLR-API-033
+STATUS: Active
+TITLE: History without opening reports
+STATEMENT: >>>
+Trends, maintenance hours, the airframe record and the verification of applied changes shall be answered from a
+summary of each flight kept in the database, without reading or parsing a stored report. A summary shall be
+written with its report and deleted with it, shall be shown only where its report would be, and shall be rebuilt
+from the report when it is missing or of an earlier version. Bringing an existing database up to date shall not
+read the reports before the API answers.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-035
+- TYPE: Parent
+  VALUE: SYS-028
 
 [REQUIREMENT]
 UID: HLR-API-029

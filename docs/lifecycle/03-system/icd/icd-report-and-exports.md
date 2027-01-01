@@ -25,11 +25,11 @@ Times inside a log are log-relative.
 | Field | Type | Unit | Meaning |
 |---|---|---|---|
 | `report_id` | string | - | UUID4 set at assembly; the API replaces it with the job's identifier |
-| `schema_version` | string | - | `"1.7"` |
-| `overall_score` | number | 0 to 100, 1 decimal | Weighted mean of assessed modules; 0 when nothing was assessed |
+| `schema_version` | string | - | `"1.8"` |
+| `overall_score` | number | 0 to 100, 1 decimal | Weighted mean of assessed modules, held at 89 or below with a warning finding, 59 with a critical one, 49 when the log stops in flight; 0 when nothing was assessed |
 | `score_label` | string | - | Excellent, Good, Caution, Warning, Critical, or `Not assessed` |
 | `letter_grade` | string | - | A to F, or `-` when not assessed |
-| `executive_summary` | string | - | Rule-based text, or its AI rewording when an AI provider is configured. No field says which |
+| `executive_summary` | string | - | Rule-based text, or its AI rewording when an AI provider is configured. No field says which. It does not say why a score is held: show `score_hold.reason` next to it |
 | `metadata` | object | - | `FlightMetadata`, 2.5 |
 | `findings` | array | - | All findings, most severe first, then by confidence |
 | `param_change_sheet` | array | - | `ParamRecommendation`, at most one per parameter |
@@ -39,6 +39,7 @@ Times inside a log are log-relative.
 | `file_size_bytes` | integer | bytes | As given by the caller |
 | `assessed_fraction` | number or null | 0 to 1, 3 decimals | Share of the scoring weight that was assessed |
 | `generated_at` | string or null | UTC | `YYYY-MM-DDTHH:MM:SSZ`; null in reports older than 1.7 |
+| `score_hold` | object or null | - | Set when a finding holds the score below the average: `ceiling`, `score_before`, `severity`, `finding_id`, `finding_kind`, `reason` (plain words). Since 1.8 |
 
 ### 2.2 `Finding`
 
@@ -84,6 +85,17 @@ Times inside a log are log-relative.
 | `processing_ms` | integer | ms | Time the module took |
 | `key_metrics` | map of string to number | per metric | Headline numbers; non-finite ones are dropped |
 | `assessed` | boolean | - | False when the module could check nothing; always false when skipped |
+| `vtol` | object or null | - | Only on the `vtol` module's result, which only a VTOL log has. Since 1.8 |
+
+`vtol` holds `kind`, `hover_s`, `forward_s`, `transition_s` (s), `hover_current_a` (A),
+`hover_sag_per_cell_v` (V), `not_available` (array of string: what this log cannot tell) and three arrays.
+Times are s, log-relative. A null number is not available in this log; it never stands for zero.
+
+| Array | Fields |
+|---|---|
+| `phases` | `phase` (`hover`, `to_forward`, `forward`, `to_hover`), `t_start_s`, `t_end_s` |
+| `transitions` | `direction` (`to_forward`, `to_hover`), `outcome` (`completed`, `aborted`, `failed`, `unfinished`), `t_start_s`, `duration_s`, `height_lost_m`, `airspeed_start_ms`, `airspeed_reached_ms` |
+| `motors` | `motor` (from 1), `output_median_pct`, `output_peak_pct`, `headroom_pct` (% of the output range), `at_limit_s` |
 
 ### 2.5 `FlightMetadata`
 
@@ -109,6 +121,9 @@ Times inside a log are log-relative.
 | `log_sha256` | string or null | hex | SHA-256 of the file as uploaded |
 | `source_format` | string or null | - | Detector identifier, for example `px4_ulog` |
 | `planning_brief_sha256` | string or null | hex | Set by the API when given at upload |
+| `autopilot` | string or null | - | `px4`, `ardupilot`, `betaflight`, `dji` or `unknown`: what the checks went by. Since 1.8 |
+| `vehicle_frame` | string or null | - | `multirotor`, `fixed_wing`, `vtol`, `rover` or `unknown`. Since 1.8 |
+| `vtol_kind` | string or null | - | `standard`, `tiltrotor` or `tailsitter` on a VTOL whose parameters say. Since 1.8 |
 
 ### 2.6 Versioning
 
@@ -117,11 +132,14 @@ Times inside a log are log-relative.
 - The published schema is `docs/schema/flightmd-report-<version>.json`. 1.7 is the first one published.
   `tests/test_schema.py` fails while the published file differs from the model or the changelog lacks the
   version.
+- `docs/schema/sample-report-<version>.json` is a whole report of that version, made by
+  `scripts/export_sample_report.py`, for the programs that read reports to test against. 1.8 is the first one.
 - Every change so far is additive: a reader for an older version reads a newer report by ignoring unknown
   fields, and the current model loads older reports (new fields are optional or defaulted).
 
 | Version | Change |
 |---|---|
+| 1.8 | `score_hold` and the ceilings behind it; `autopilot`, `vehicle_frame`, `vtol_kind`; the `vtol` module and `AnalyserResult.vtol` |
 | 1.7 | `Finding.params`; `generated_at`; `log_sha256`, `source_format`, `planning_brief_sha256`, `gps_path_t_s`; `airframe_name` filled; new kinds and the `power` module |
 | 1.6 | `assessed`, `assessed_fraction`; `t_start_s`, `t_end_s`, `kind`, `confidence_level`; `armed_windows`, `parse_warnings`; the not-assessed score |
 | 1.5 | `location_name` |
@@ -176,7 +194,7 @@ The altitude written is a GPS altitude, not a height above ground (problem repor
 | Page header and footer | "Report" and the first 8 characters of `report_id`; footer "FlightMD · Page n of m" |
 | Header | `report_id`, time of rendering (UTC, to the minute), `file_name`, size in KB, `overall_score` as an integer with `score_label` and the grade (a dash and "Not assessed" when the grade is "-"), and the assessed share of the scoring weight |
 | Flight Information | Duration `MM:SS`, `arm_count`, `flight_modes_used`; when present `max_altitude_m` (m), `max_speed_ms` (m/s), `firmware_version`, `hardware_id`; processing time (s); `schema_version` |
-| Executive Summary | `executive_summary` |
+| Executive Summary | `score_hold.reason` if the score is held, `executive_summary` |
 | Findings | Count; when there are none, a line that says whether nothing was assessed, part was assessed (with the share) or all was; per finding `severity`, `title`, `category`, `confidence` as a percentage, start time `MM:SS.t` when not 0, `plain_english`, `recommendation`, `technical_summary`, its `param_changes` |
 | Parse Warnings | When there are any: each entry of `metadata.parse_warnings` |
 | Parameter Change Sheet | When not empty: name, current, suggested, unit, direction, reason |

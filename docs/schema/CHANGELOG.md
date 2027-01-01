@@ -7,8 +7,47 @@ doesn't know. The JSON Schema for each published version is
 published; earlier versions are only described here).
 
 To change the schema: edit `flightmd_core/models/`, bump `schema_version`,
-run `python scripts/export_schema.py`, add a section here.
-`tests/test_schema.py` fails until the published file matches the model.
+run `python scripts/export_schema.py`, add a section here, then run
+`python scripts/export_sample_report.py`. `tests/test_schema.py` fails until
+the published files match the model.
+
+`sample-report-<version>.json` is a whole report of that version to test a
+reader against: the analysis of `tests/sample_logs/sample_flawed.bin` with the
+chart arrays thinned to 12 points. 1.8 is the first one. The log is from a
+copter, so `vtol` is null in it.
+
+## 1.8
+
+- `FlightMDReport.score_hold`: set when a finding holds `overall_score` below
+  the weighted average of the checks. `ceiling` (89 for a warning, 59 for a
+  critical finding, 49 when the log stops in flight; the lowest wins),
+  `score_before` (the average), `severity`, `finding_id` and `finding_kind` of
+  the finding behind it, and `reason` in plain words. Null when nothing held
+  the score, and in older reports. `score_label` and `letter_grade` are for the
+  held score, so a report with a warning is never "Excellent". The same log can
+  score lower than it did under 1.7. `executive_summary` does not explain the
+  held score, so a reader that shows the summary should show `reason` with it.
+- `FlightMetadata.autopilot` ("px4", "ardupilot", "betaflight", "dji",
+  "unknown"), `vehicle_frame` ("multirotor", "fixed_wing", "vtol", "rover",
+  "unknown") and `vtol_kind` ("standard", "tiltrotor", "tailsitter" or null):
+  the one vehicle identity every check went by. `vehicle_type` is unchanged.
+- New analyser `vtol` (weight 0), only in the report of a VTOL, and
+  `AnalyserResult.vtol` on its result: `phases` (hover, to_forward, forward,
+  to_hover), `transitions` with outcome, duration, height lost and airspeed,
+  `motors` with output and headroom in hover, `hover_current_a`,
+  `hover_sag_per_cell_v`, and `not_available`, which says what the log can't
+  tell. Null on every other module.
+- On a VTOL the oscillation findings are per flight phase (the title ends in "in
+  Hover", "in Forward Flight" or "in Transition"), and its key metrics come with
+  `hover_`, `forward_`, `transition_` or `other_` in front next to the plain names.
+- The spectrum in the oscillation `chart_data` is rounded (frequencies to 0.001
+  Hz, amplitudes to 5 significant digits), which halves its size. On a VTOL it says
+  which `phase` it is from ("hover", "forward", "transition", "other").
+- `Finding.params` and the advice name a gain or filter as the log's own firmware
+  does (`RLL2SRV_P` before ArduPlane 4.1, `RLL_RATE_P` after). A gain the log
+  doesn't have is not named any more.
+- New `Finding.kind` values: `oscillation.transition`,
+  `vtol.transition_failed`, `vtol.transition_aborted`, `vtol.motor_saturation`.
 
 ## 1.7
 

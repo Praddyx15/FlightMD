@@ -86,15 +86,9 @@ class BatteryAnalyser(BaseAnalyser):
 
     def analyse(self, topics, params):
         """@relation(LLR-ANL-053, LLR-ANL-054, scope=function)"""
-        raw = topics["battery_status"]
-        v_col = find_col(raw, ["voltage_v", "voltage_filtered_v", "voltage"])
-        i_col = find_col(raw, ["current_a", "current_filtered_a", "current"])
-        if v_col is None or i_col is None or "timestamp" not in raw.columns:
+        df, v_col, i_col = self._rows(topics["battery_status"])
+        if df is None:
             return self._skip("battery_status missing voltage, current or timestamp columns.")
-
-        # V, I and t must come from the same rows
-        df = raw.dropna(subset=["timestamp", v_col, i_col]).sort_values("timestamp").reset_index(drop=True)
-        df = df[df[v_col] > 0].reset_index(drop=True)
         if len(df) < 10:
             return self._skip("Fewer than 10 battery samples with both voltage and current.")
 
@@ -167,6 +161,16 @@ class BatteryAnalyser(BaseAnalyser):
             health_score=max(0.0, health_score),
             key_metrics=key_metrics,
         )
+
+    def _rows(self, raw):
+        """(rows with voltage, current and time, voltage column, current column)."""
+        v_col = find_col(raw, ["voltage_v", "voltage_filtered_v", "voltage"])
+        i_col = find_col(raw, ["current_a", "current_filtered_a", "current"])
+        if v_col is None or i_col is None or "timestamp" not in raw.columns:
+            return None, v_col, i_col
+        # V, I and t must come from the same rows
+        df = raw.dropna(subset=["timestamp", v_col, i_col]).sort_values("timestamp").reset_index(drop=True)
+        return df[df[v_col] > 0].reset_index(drop=True), v_col, i_col
 
     def _cells(self, df, params, voltage) -> tuple[int, str]:
         # todo: battery_status_1 / BAT2_N_CELLS once a second pack is analysed
@@ -483,3 +487,23 @@ class BatteryAnalyser(BaseAnalyser):
             confidence=confidence((peak - TEMP_WARNING_C) / 20.0),
             **when(ts[hot[0]], ts[hot[-1]]),
         )], 15.0
+
+
+def pack_resistance(topics, params):
+    """(us, A, pack resistance in ohm, cells) for the first battery, measured
+    the way the sag check does; the resistance is None when the current never
+    changed enough. None without 10 samples of voltage and current.
+
+    @relation(LLR-ANL-127, scope=function)"""
+    raw = topics.get("battery_status")
+    if raw is None:
+        return None
+    b = BatteryAnalyser()
+    df, v_col, i_col = b._rows(raw)
+    if df is None or len(df) < 10:
+        return None
+    ts = df["timestamp"].to_numpy(float)
+    voltage, current = df[v_col].to_numpy(float), df[i_col].to_numpy(float)
+    n_cells, _ = b._cells(df, params, voltage)
+    r_pack, _ = b._sag(voltage, current, ts / 1e6, n_cells)
+    return ts, current, r_pack, n_cells

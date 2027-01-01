@@ -82,6 +82,17 @@ async def _cleanup_loop():
             logger.exception("cleanup sweep failed")
 
 
+async def _fill_summaries():
+    """@relation(LLR-API-120, scope=function)"""
+    # after an upgrade, in small batches behind the running API
+    last = ""
+    try:
+        while last is not None:
+            last = await asyncio.to_thread(job_store.fill_summaries, last)
+    except Exception:
+        logger.exception("filling flight summaries stopped; the rest are built when they are read")
+
+
 def _startup() -> None:
     """@relation(LLR-API-006, scope=function)"""
     database = db.get()
@@ -107,9 +118,10 @@ async def lifespan(app: FastAPI):
     logger.info(f"Max file size: {settings.max_file_size_mb}MB, AI configured: {settings.ai_configured}")
     await asyncio.to_thread(_startup)
     logger.info(f"data dir: {db.get().data_dir}, queue: {'redis' if uses_redis() else 'in-process'}")
-    cleanup_task = asyncio.create_task(_cleanup_loop())
+    tasks = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_fill_summaries())]
     yield
-    cleanup_task.cancel()
+    for task in tasks:
+        task.cancel()
     await get_queue().stop()
     logger.info("FlightMD API shutting down")
 

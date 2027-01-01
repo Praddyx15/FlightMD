@@ -229,6 +229,13 @@ def test_battery_status_unmeasured_sentinels_treated_as_missing(monkeypatch, tmp
     assert "battery_status" not in topics
 
 
+# covers: HLR-ANL-008, LLR-PRS-062
+@pytest.mark.parametrize("sent, name", [(3, "ardupilot"), (12, "px4"), (0, None)])
+def test_heartbeat_says_which_autopilot(monkeypatch, tmp_tlog_path, sent, name):
+    _, _, metadata = parse(monkeypatch, tmp_tlog_path, [heartbeat(T0, autopilot=sent), heartbeat(T0 + 1, autopilot=sent)])
+    assert metadata.autopilot == name
+
+
 # covers: HLR-PRS-018, LLR-PRS-060
 def test_arming_from_heartbeat(monkeypatch, tmp_tlog_path):
     messages = [
@@ -291,6 +298,37 @@ def test_landed_state(monkeypatch, tmp_tlog_path):
     ]
     topics, _, _ = parse(monkeypatch, tmp_tlog_path, messages)
     assert topics["vehicle_land_detected"]["landed"].tolist() == [True, False]
+
+
+# covers: HLR-ANL-028, LLR-PRS-101
+def test_vtol_state_goes_into_the_vehicle_status(monkeypatch, tmp_tlog_path):
+    """MAV_VTOL_STATE 3 hover, 1 to forward, 4 forward, between heartbeats 1 s apart."""
+    messages = [heartbeat(T0 + k, autopilot=12, mav_type=22) for k in range(10)]
+    messages += [FakeMavMessage("EXTENDED_SYS_STATE", T0 + t, vtol_state=s, landed_state=2)
+                 for t, s in ((0, 3), (3.4, 1), (7.2, 4))]
+    messages.sort(key=lambda m: m._timestamp)
+    topics, _, metadata = parse(monkeypatch, tmp_tlog_path, messages)
+    status = topics["vehicle_status"]
+    assert metadata.vehicle_type == "VTOL"
+    assert (status["arming_state"] == 2).all()
+    to_fw = status[status["in_transition_to_fw"]]["timestamp"]
+    assert (to_fw.iloc[0], to_fw.iloc[-1]) == (3_400_000, 7_000_000)
+    forward = status[status["vehicle_type"] == 2]["timestamp"]
+    assert forward.iloc[0] == 7_200_000
+
+
+# covers: LLR-PRS-101
+def test_quadplane_without_vtol_state_goes_by_mode(monkeypatch, tmp_tlog_path):
+    modes = [19, 5, 10]     # QLOITER, FBWA, AUTO
+    messages = [heartbeat(T0 + k, mav_type=1, custom_mode=m) for k, m in enumerate(modes)]
+    messages.append(FakeMavMessage("PARAM_VALUE", T0, param_id="Q_ENABLE", param_value=1.0,
+                                   param_type=9, param_count=1, param_index=0))
+    topics, _, _ = parse(monkeypatch, tmp_tlog_path, messages)
+    hover, forward, auto = topics["vehicle_status"]["vehicle_type"]
+    assert (hover, forward) == (1.0, 2.0) and np.isnan(auto)
+
+    topics, _, _ = parse(monkeypatch, tmp_tlog_path, messages[:-1])
+    assert "vehicle_type" not in topics["vehicle_status"].columns
 
 
 # covers: HLR-PRS-018, LLR-PRS-061

@@ -8,6 +8,7 @@ export type ParamFormat = "missionplanner" | "qgc";
 // either, so fall back to the parameter names themselves.
 export function guessAutopilot(report: FlightMDReport): "ardupilot" | "px4" | null {
   const m = report.metadata;
+  if (m.autopilot === "px4" || m.autopilot === "ardupilot") return m.autopilot; // 1.8 says it outright
   const fw = `${m.firmware_version ?? ""} ${m.vehicle_type ?? ""}`.toLowerCase();
   const name = report.file_name.toLowerCase();
   if (m.px4_version || /px4/.test(fw) || /\.ulo?g$/.test(name)) return "px4";

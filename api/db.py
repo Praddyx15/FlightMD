@@ -1,6 +1,6 @@
 """
-One SQLite database for everything the API keeps: reports and their job
-state, airframes, dataset contributions and applied parameter changes.
+One SQLite database for everything the API keeps: reports with their job
+state and summaries, airframes, dataset contributions and applied parameter changes.
 
 stdlib sqlite3 in WAL mode, one connection per thread. The SQL sticks to what
 Postgres accepts too (ON CONFLICT upserts, plain column types, no INSERT OR
@@ -70,6 +70,26 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         )""",
         "CREATE INDEX param_changes_airframe ON param_changes (airframe_label, created_at)",
     ]),
+    # Filled by api/storage.py, not here: reading every report would hold up the start.
+    (2, [
+        """CREATE TABLE report_summaries (
+            report_id     TEXT PRIMARY KEY REFERENCES reports (report_id) ON DELETE CASCADE,
+            version       INTEGER NOT NULL,
+            body_schema   TEXT,
+            file_name     TEXT,
+            duration_s    REAL,
+            overall_score REAL,
+            letter_grade  TEXT,
+            modules_json  TEXT,
+            findings_json TEXT
+        )""",
+        # one airframe's finished flights in order; the old index lost to reports_status, which is everybody's
+        "DROP INDEX reports_airframe",
+        "CREATE INDEX reports_airframe_flights ON reports (airframe_label, status, created_at, report_id)",
+        # "was this log uploaded before", asked once per flight
+        "CREATE INDEX reports_airframe_log ON reports (airframe_label, log_sha256, created_at)",
+    ]),
+    (3, ["ALTER TABLE report_summaries ADD COLUMN report_schema TEXT"]),
 ]
 
 
@@ -94,6 +114,7 @@ class Database:
             c.row_factory = sqlite3.Row
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("PRAGMA synchronous=NORMAL")
+            c.execute("PRAGMA foreign_keys=ON")   # off by default in sqlite, and per connection
             self._local.conn = c
             with self._all_lock:
                 self._all.append(c)

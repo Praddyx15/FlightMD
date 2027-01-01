@@ -4,6 +4,7 @@ import type {
   AlertRule,
   AnalyseResponse,
   ChangeRecord,
+  ChangesPage,
   DiffResponse,
   FlightMDReport,
   NewChangeRecord,
@@ -273,8 +274,13 @@ export async function downloadAirframeRecord(label: string) {
   saveBlob(await res.blob(), `flightmd_${label}_record.pdf`);
 }
 
-export async function getTrends(airframeLabel: string): Promise<TrendsResponse> {
-  return airframeRequest(airframeLabel, `/trends/${af(airframeLabel)}`, {}, "trends");
+export const TRENDS_PAGE = 100;
+
+// the newest flights, or with `before` (the oldest report_id already loaded) the page before those
+export async function getTrends(airframeLabel: string, before?: string): Promise<TrendsResponse> {
+  const query = new URLSearchParams({ limit: String(TRENDS_PAGE) });
+  if (before) query.set("before", before);
+  return airframeRequest(airframeLabel, `/trends/${af(airframeLabel)}?${query}`, {}, "trends");
 }
 
 export async function getDiff(a: string, b: string): Promise<DiffResponse> {
@@ -350,6 +356,14 @@ export async function recordAppliedChanges(airframeLabel: string, body: NewChang
   );
 }
 
-export async function getAppliedChanges(airframeLabel: string): Promise<ChangeRecord[]> {
-  return airframeRequest(airframeLabel, `/airframe/${af(airframeLabel)}/changes`, {}, "changes");
+export const CHANGES_PAGE = 20;
+
+// the newest changes, or with `before` (the last id already loaded) the page after those
+export async function getAppliedChanges(airframeLabel: string, before?: string): Promise<ChangesPage> {
+  const query = new URLSearchParams({ limit: String(CHANGES_PAGE) });
+  if (before) query.set("before", before);
+  const path = `/airframe/${af(airframeLabel)}/changes?${query}`;
+  const page = await airframeRequest<ChangesPage | ChangeRecord[]>(airframeLabel, path, {}, "changes");
+  // an API without paging sends the whole list
+  return Array.isArray(page) ? { changes: page, has_more: false } : page;
 }

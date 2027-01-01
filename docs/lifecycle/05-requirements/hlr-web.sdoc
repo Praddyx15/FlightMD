@@ -124,13 +124,16 @@ with "/ 100" and the report's score label; the letter grade; the count of critic
 linking to the findings; "No critical or warning findings" when the report is assessed and has neither; the
 executive summary text as the report holds it; "Assessed <n> of <total> checks."; when `assessed_fraction` is
 below 1 the share of the weighted score that was assessed, as a percentage; and, when `parse_warnings` is not
-empty, the number of parser warnings as a link to the flight details. It shall offer "Print" and "Copy link"
+empty, the number of parser warnings as a link to the flight details. When `score_hold` says a finding holds the
+score, one line below the badges shall give the held score, the finding's title as a link that opens it, and the
+average of the checks; when that finding is not in the report, the `reason` text. It shall offer "Print" and "Copy link"
 (copies the page address). The executive summary carries no mark of whether the optional AI rewrote it.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
 Verified at HLR level in this issue; `ReportHeader.tsx` and `ScoreCircle.tsx` have no LLR yet. The smoke test
-checks that the header shows the uploaded file's name. The other items are checked by reading the two components.
+checks that the header shows the uploaded file's name, `test/reportPage.test.tsx` the line on a held score, with
+and without one. The other items are checked by reading the two components.
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -337,6 +340,30 @@ RELATIONS:
   VALUE: SYS-036
 
 [REQUIREMENT]
+UID: HLR-WEB-029
+STATUS: Active
+TITLE: VTOL results
+STATEMENT: >>>
+When a module result has `vtol` (schema 1.8), the report page shall show, before the charts: the kind of VTOL; the
+seconds in hover, forward flight and transition; the hover current and the sag per cell in hover, each only when
+the report has it; a table of the transitions with direction, time in the log, result, duration, height lost and
+airspeed reached, in the chosen units, a missing value as a long dash; a table of the lift motors with typical
+output, peak, headroom and seconds at the limit in hover; and the lines of `not_available` under "What this log
+can't tell". A table or list with nothing in it shall be left out, and the whole section on any other report. The
+spectrum of a VTOL's oscillation finding shall name the flight phase it is from.
+<<<
+VERIFICATION: Test
+VERIFICATION_NOTE: >>>
+Verified at HLR level; `VtolSection.tsx` has no LLR yet (D-10).
+<<<
+ALLOCATION: web
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-036
+- TYPE: Parent
+  VALUE: SYS-013
+
+[REQUIREMENT]
 UID: HLR-WEB-012
 STATUS: Active
 TITLE: Report search and optional AI answers
@@ -433,14 +460,16 @@ a table of module scores for both with the change, a table of key metrics for bo
 units and without colour, the findings resolved, the findings new, and the categories still present with their
 severity in each flight. A score change smaller than 0.5 shall read "no change"; a rise "+n better" in green with
 an up arrow; a fall "-n worse" in amber with a down arrow. When the two reports differ in autopilot or vehicle
-type the page shall warn that the scores are not directly comparable. Without both ids it shall say that two are
+type the page shall warn that the scores are not directly comparable, and when only one of them is of schema 1.8 or
+later it shall say that the change in the overall score can come from the scoring rule. Without both ids it shall say that two are
 needed; a 404 from the diff shall read "One or both reports were not found or have expired."; another failure the
 API's text or "Cannot compare these two flights (<status>).".
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-The score-change badge is tested at LLR level (LLR-WEB-061). No test renders `app/compare/page.tsx` or
-`FindingDiff.tsx`, which have no LLR yet; they are checked by reading, with `getDiff` (LLR-WEB-010).
+The score-change badge is tested at LLR level (LLR-WEB-061) and `test/comparePage.test.tsx` covers the note on the
+scoring rule. The rest of `app/compare/page.tsx` and `FindingDiff.tsx`, which have no LLR yet, is checked by
+reading, with `getDiff` (LLR-WEB-010).
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -456,17 +485,20 @@ STATEMENT: >>>
 /airframe/<label>/changes`, each with the stored token. It shall show the number of tagged flights; the overall
 score per flight as a line from 0 to 100; one line chart per module score; one line chart per key metric in the
 chosen units; each chart with a table of its values; and the flight history, newest first, with file name linking
-to the report, upload time, grade and score, and a tick box. Ticking two flights shall offer their comparison with
-the older one as `a`. With no flights it shall say so and link to the upload page. When trends or config fail for
+to the report, upload time, grade and score, and a tick box. It shall load the newest 100 flights and, while there
+are older ones, say how many of how many are shown and offer to load the 100 before them. When the flights shown
+are from both sides of schema 1.8, the overall score chart shall mark the first one scored under it and say that a
+step there can come from the scoring rule (LLR-WEB-064). Ticking two flights shall offer their comparison with the
+older one as `a`. With no flights it shall say so and link to the upload page. When trends or config fail for
 a reason other than access the page shall show the API's text or "Could not load the trend history (<status>)." /
 "Could not load the airframe settings (<status>)." with a retry button; when only the changes call fails the
 applied-changes section is left out. A label that cannot be decoded shall read "This airframe link is malformed.".
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test renders `app/airframe/[label]/page.tsx` or `TrendLineChart.tsx`, which have no LLR yet. A review reads
-them with `getTrends`, `getAirframeConfig`, `getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054
-to LLR-WEB-057).
+Tests render `app/airframe/[label]/page.tsx` for the loading of older flights and the scoring mark only; none renders
+`TrendLineChart.tsx`. Neither has an LLR yet. A review reads them with `getTrends`, `getAirframeConfig`,
+`getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054 to LLR-WEB-057).
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -555,12 +587,13 @@ The airframe page shall list each record of applied parameter changes: its verif
 improved, unchanged, worse, mixed) as an icon and a word; who marked it and when; each parameter with its old and
 new value; the note; and, once a later flight exists, the findings resolved, the findings new and the change in
 overall score, module scores and key metrics, with links to the report the change came from, the next flight and
-the comparison of the two. A pending record shall say to fly again with the same label.
+the comparison of the two. A pending record shall say to fly again with the same label. The newest 20 records are
+loaded first; while there are older ones the page shall offer to load the 20 before them.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test exercises `ChangesPanel.tsx`, which has no LLR yet. A review reads it with `getAppliedChanges`
-(LLR-WEB-005).
+Tests exercise the loading of older records in `ChangesPanel.tsx` only; it has no LLR yet. A review reads the rest
+with `getAppliedChanges` (LLR-WEB-005).
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -727,6 +760,28 @@ VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
 No test checks the environment fallbacks or the headers. A review reads `lib/api.ts` (LLR-WEB-001),
 `lib/serverApi.ts` (LLR-WEB-014), `i18n/request.ts` (LLR-WEB-062), `next.config.js` and `app/layout.tsx`.
+<<<
+ALLOCATION: web
+DERIVED: Yes
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-036
+
+[REQUIREMENT]
+UID: HLR-WEB-030
+STATUS: Active
+TITLE: Pages fit a phone
+STATEMENT: >>>
+No page shall scroll sideways in a window 360 CSS pixels wide or wider. A table that does not fit shall scroll inside
+its own panel. On a window narrower than 640 pixels the link to the source is in the footer, not in the top bar.
+<<<
+RATIONALE: >>>
+Reports are read at the field on a phone, where a page that moves sideways hides the right-hand column of numbers.
+<<<
+VERIFICATION: Test
+VERIFICATION_NOTE: >>>
+Verified at HLR level, it is a property of whole pages. The smoke test measures the upload and report pages at 375
+and 360 pixels; the airframe and comparison pages are checked by hand.
 <<<
 ALLOCATION: web
 DERIVED: Yes

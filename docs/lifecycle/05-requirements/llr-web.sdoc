@@ -112,17 +112,19 @@ UID: LLR-WEB-005
 STATUS: Active
 TITLE: Airframe calls
 STATEMENT: >>>
-Through `airframeRequest` (20 s limit), with `<label>` URL-encoded: `getTrends` is `GET /trends/<label>` (fallback
-code `trends`); `getAirframeConfig` is `GET /airframe/<label>/config` (`airframeConfig`); `updateAirframeConfig` is
+Through `airframeRequest` (20 s limit), with `<label>` URL-encoded: `getTrends` is `GET /trends/<label>?limit=100`,
+with `&before=<report id>` when it is given one (fallback code `trends`); `getAirframeConfig` is `GET /airframe/<label>/config` (`airframeConfig`); `updateAirframeConfig` is
 `PUT /airframe/<label>/config` with a JSON body of any of `checklist_items`, `maintenance_interval_hours`,
 `alert_rules`, `webhook_url` (`airframeUpdate`); `addMaintenanceEntry` is `POST /airframe/<label>/maintenance`
 with `date`, `maintenance_type` and optional `notes` (`maintenance`); `recordAppliedChanges` is `POST
 /airframe/<label>/changes` with the change record as given (`changesSave`); `getAppliedChanges` is `GET
-/airframe/<label>/changes` (`changes`). The bodies are sent as `Content-Type: application/json`.
+/airframe/<label>/changes?limit=20`, with `&before=<change id>` when it is given one (`changes`); a plain list, from
+an API without paging, is taken as the only page. The bodies are sent as `Content-Type: application/json`.
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test calls these functions. A review reads them against the API's interface.
+Tests check the two addresses of `getTrends` and of `getAppliedChanges`; none calls the other functions. A review reads them against the
+API's interface.
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -801,6 +803,25 @@ RELATIONS:
   VALUE: HLR-WEB-005
 
 [REQUIREMENT]
+UID: LLR-WEB-064
+STATUS: Active
+TITLE: Scores before and after findings could hold them
+STATEMENT: >>>
+`findingsHoldScore(version)` is true for a schema version of 1.8 or later, compared as numbers (1.10 is later than
+1.8), and false for an older one, null or none. The airframe page marks the first flight for which it is true when
+there is an earlier flight loaded for which it is not, with that flight's number.
+<<<
+RATIONALE: >>>
+Since 1.8 a warning or critical finding holds the overall score down (HLR-RPT-032). Without the mark a trend shows
+a fall that is not in the aircraft. Stored reports are not scored again: they stay what the user was given.
+<<<
+VERIFICATION: Test
+ALLOCATION: web
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-WEB-016
+
+[REQUIREMENT]
 UID: LLR-WEB-039
 STATUS: Active
 TITLE: Finding time window
@@ -888,7 +909,7 @@ UID: LLR-WEB-043
 STATUS: Active
 TITLE: Autopilot guess and first format
 STATEMENT: >>>
-`guessAutopilot(report)` is `px4` when the metadata has `px4_version`, or the firmware version and vehicle type
+`guessAutopilot(report)` is `metadata.autopilot` when that is `px4` or `ardupilot` (schema 1.8). Otherwise it is `px4` when the metadata has `px4_version`, or the firmware version and vehicle type
 contain `px4` (case ignored), or the file name ends in `.ulg` or `.ulog` (case ignored). Otherwise it is
 `ardupilot` when those contain `ardu`, `copter`, `plane`, `rover` or `sub` (at a word end) or the file name ends
 in `.bin`. Otherwise it is `ardupilot` when a change-sheet name starts with `ATC_`, `INS_`, `PSC_`, `MOT_`,
@@ -975,7 +996,8 @@ TITLE: Oscillation spectrum
 STATEMENT: >>>
 For an oscillation finding the spectrum pairs `frequencies` and `amplitudes` up to the shorter length and keeps the
 pairs whose frequency is a number (amplitudes may be gaps); with fewer than 2 pairs there is no chart. The chart
-key is `oscillation:<axis>`, the title names the axis when `axis` is a string, and the peak is `peak_hz` when that
+key is `oscillation:<axis>`, or `oscillation:<axis>:<phase>` when `phase` is a string (a VTOL), the title names the
+axis, and the phase, when `axis` is a string, and the peak is `peak_hz` when that
 is a finite number, else none.
 <<<
 VERIFICATION: Test
@@ -1098,7 +1120,9 @@ TITLE: Module and metric names
 STATEMENT: >>>
 `makeLabels(messages).module(key)` is the message `modules.<key>`, else the key itself. `metric(key).label` splits
 the key at its first `.` into module and name and is the message `metrics.<module>.<name>`, else the name with
-`_` replaced by spaces and the first letter in upper case.
+`_` replaced by spaces and the first letter in upper case. An oscillation name that starts with `hover_`,
+`forward_`, `transition_` or `other_` takes the message, unit and decimals of the name after it, followed by the
+phase.
 <<<
 VERIFICATION: Test
 ALLOCATION: web
@@ -1113,13 +1137,15 @@ UID: LLR-WEB-055
 STATUS: Active
 TITLE: Metric units and decimals
 STATEMENT: >>>
-Key metrics have fixed units and decimals: oscillation peaks in `Hz` with 1, normalised amplitudes with 2; vibration
+Key metrics have fixed units and decimals: oscillation peaks in `Hz` with 1, normalised amplitudes with 2,
+`<axis>_osc_amp_dps` in `deg/s` with 1; vibration
 `max_imu_rms` in `m/s²` with 1, `total_clip_count` with 0, `vibration_vs_limit` with 2,
 `max_accel_vibration_metric` in `m/s²` with 2, `max_gyro_vibration_metric` in `rad/s` with 3; power `min_vcc_v` and
 `vcc_range_v` and battery `sag_per_cell_v` in `V` with 2; `ekf.max_innovation_ratio` with 2; `gps.max_hdop` with 1
 and `gps.min_satellites` with 0; `motors.motor_balance_index` with 2; `parameters.anomaly_count` with 0; ascent
 `time_to_apogee_s`, `boost_duration_s` and `time_from_apogee_to_deployment_s` in `s` with 1 and `peak_boost_g` in
-`g` with 1. Another key has no unit and 0 decimals when its name contains `count`, `satellites` or `num_` or ends
+`g` with 1; VTOL `hover_s` and `forward_s` in `s`, `hover_motor_peak_pct` in `%` and the two counts of transitions
+with 0, `hover_current_a` in `A` with 1 and `hover_sag_per_cell_v` in `V` with 2. Another key has no unit and 0 decimals when its name contains `count`, `satellites` or `num_` or ends
 in `_n`, else 2. `format(key, value)` is `fmtNum` with those decimals and unit.
 <<<
 VERIFICATION: Test, Inspection
@@ -1271,7 +1297,7 @@ UID: LLR-WEB-063
 STATUS: Active
 TITLE: Report types
 STATEMENT: >>>
-`types.ts` declares the shapes of the report (schema 1.7) and of the API answers the web application reads
+`types.ts` declares the shapes of the report (schema 1.8) and of the API answers the web application reads
 (status, upload, trends, comparison, airframe settings, change records). Fields added to the report after schema
 1.5 are optional. The declarations are compile-time only: no answer is checked at run time, except `chart_data`
 (LLR-WEB-046).

@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from flightmd_core.models.metadata import FlightMetadata
 from flightmd_core.services.ulog_parser import ULogParser
 
 SAMPLE_LOGS_DIR = os.path.join(os.path.dirname(__file__), "sample_logs")
@@ -292,6 +293,26 @@ def test_required_topics_include_imu_status_and_power():
 
     assert "vehicle_imu_status" in REQUIRED_ULOG_TOPICS
     assert "system_power" in REQUIRED_ULOG_TOPICS
+
+
+# covers: LLR-PRS-100
+def test_only_a_vtol_keeps_the_vtol_topics(tmp_path, monkeypatch):
+    from flightmd_core.services import ulog_parser
+
+    def parsed(is_vtol):
+        log = FakeULog([
+            FakeData("vehicle_status", 0, {"timestamp": [START, START + 10], "arming_state": [2, 2], "is_vtol": [is_vtol] * 2}),
+            FakeData("actuator_motors", 0, {"timestamp": [START], "control[0]": [0.5]}),
+            FakeData("airspeed_validated", 0, {"timestamp": [START], "calibrated_airspeed_m_s": [0.5]}),
+        ])
+        log.initial_parameters = {}
+        monkeypatch.setattr(ulog_parser, "ULog", lambda *a, **k: log)
+        monkeypatch.setattr(ulog_parser.ULogParser, "_extract_metadata", lambda self, u, t: FlightMetadata(duration_seconds=10.0))
+        path = tmp_path / "x.ulg"
+        path.write_bytes(b"ULog")
+        return set(ulog_parser.ULogParser().parse(str(path))[0])
+    assert parsed(True) == {"vehicle_status", "actuator_motors", "airspeed_validated"}
+    assert parsed(False) == {"vehicle_status"}
 
 
 # covers: HLR-PRS-005, LLR-PRS-003

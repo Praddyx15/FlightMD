@@ -11,13 +11,14 @@ It is computed when read, and stored again whenever a tagged report lands.
 
 import json
 import logging
+import math
 import time
 import uuid
 from typing import Optional
 
 from api import db
 from api.storage import job_store
-from flightmd_core.models.findings import FlightMDReport
+from api.summaries import FlightSummary
 
 logger = logging.getLogger(__name__)
 
@@ -39,26 +40,20 @@ def pending() -> dict:
 def _finding_params(f) -> set[str]:
     """@relation(LLR-API-094, scope=function)"""
     # the model fills `params` from param_changes too, so pre-1.7 reports match as well
-    return {n.upper() for n in f.params}
+    return {n.upper() for n in f["params"]}
 
 
 def _finding_key(f) -> str:
     """@relation(LLR-API-094, scope=function)"""
     # titles carry values ("... at 1.1 Hz"), kind doesn't
-    return f.kind or f.title
-
-
-def _module_score(ar) -> Optional[float]:
-    if ar.skipped or not ar.assessed:
-        return None
-    return ar.health_score
+    return f["kind"] or f["title"]
 
 
 def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
 
 
-def verify(before: FlightMDReport, after: Optional[FlightMDReport], changed: set[str]) -> dict:
+def verify(before: FlightSummary, after: Optional[FlightSummary], changed: set[str]) -> dict:
     """@relation(LLR-API-094, scope=function)"""
     if after is None:
         return pending()
@@ -69,21 +64,20 @@ def verify(before: FlightMDReport, after: Optional[FlightMDReport], changed: set
     keys_before = {_finding_key(f) for f in before.findings}
     keys_after = {_finding_key(f) for f in after.findings}
 
-    resolved = _unique([f.title for f in rel_before if _finding_key(f) not in keys_after])
-    new = _unique([f.title for f in rel_after if _finding_key(f) not in keys_before])
+    resolved = _unique([f["title"] for f in rel_before if _finding_key(f) not in keys_after])
+    new = _unique([f["title"] for f in rel_after if _finding_key(f) not in keys_before])
 
     # modules that raised a relevant finding in either flight
-    rel_ids = {f.id for f in rel_before + rel_after}
-    rel_categories = {f.category.value for f in rel_before + rel_after}
+    rel_ids = {f["id"] for f in rel_before + rel_after}
+    rel_categories = {f["category"] for f in rel_before + rel_after}
     modules = set()
-    for report in (before, after):
-        for ar in report.analyser_results:
-            if ar.analyser in rel_categories or any(f.id in rel_ids for f in ar.findings):
-                modules.add(ar.analyser)
+    for m in before.modules + after.modules:
+        if m["name"] in rel_categories or rel_ids.intersection(m["finding_ids"]):
+            modules.add(m["name"])
 
     deltas = {"overall_score": round(after.overall_score - before.overall_score, 2)}
-    scores_before = {ar.analyser: _module_score(ar) for ar in before.analyser_results}
-    scores_after = {ar.analyser: _module_score(ar) for ar in after.analyser_results}
+    scores_before = {m["name"]: m["score"] for m in before.modules}
+    scores_after = {m["name"]: m["score"] for m in after.modules}
     module_deltas = {}
     for name in sorted(modules):
         a, b = scores_before.get(name), scores_after.get(name)
@@ -114,6 +108,18 @@ def verify(before: FlightMDReport, after: Optional[FlightMDReport], changed: set
     }
 
 
+def _row(r) -> dict:
+    return {
+        "id": r["id"],
+        "airframe_label": r["airframe_label"],
+        "report_id": r["report_id"],
+        "changes": json.loads(r["changes_json"]),
+        "applied_by": r["applied_by"],
+        "note": r["note"],
+        "created_at": r["created_at"],
+    }
+
+
 class ParamChangeStore:
     def add(self, airframe_label: str, report_id: str, changes: list[dict], applied_by: str,
             note: Optional[str] = None) -> dict:
@@ -134,26 +140,25 @@ class ParamChangeStore:
         )
         return row
 
-    def for_airframe(self, airframe_label: str) -> list[dict]:
-        """Newest first.
+    def for_airframe(self, airframe_label: str, limit: int = -1, before: Optional[dict] = None) -> list[dict]:
+        """Newest first; with `limit` at most that many, with `before` only the ones after that
+        change in the list. -1 is SQLite's own "no limit".
 
-        @relation(LLR-API-093, scope=function)"""
+        @relation(LLR-API-093, LLR-API-123, scope=function)"""
+        at, last_id = (before["created_at"], before["id"]) if before else (math.inf, "")
+        # created_at <= ? lets the index skip the newer rows; the rest is for changes of the same moment
         rows = db.get().query(
-            "SELECT * FROM param_changes WHERE airframe_label = ? ORDER BY created_at DESC, id",
-            (airframe_label,),
+            "SELECT * FROM param_changes WHERE airframe_label = ? AND created_at <= ? AND (created_at < ? OR id > ?)"
+            " ORDER BY created_at DESC, id LIMIT ?",
+            (airframe_label, at, at, last_id, limit),
         )
-        return [
-            {
-                "id": r["id"],
-                "airframe_label": r["airframe_label"],
-                "report_id": r["report_id"],
-                "changes": json.loads(r["changes_json"]),
-                "applied_by": r["applied_by"],
-                "note": r["note"],
-                "created_at": r["created_at"],
-            }
-            for r in rows
-        ]
+        return [_row(r) for r in rows]
+
+    def get(self, airframe_label: str, change_id: str) -> Optional[dict]:
+        """@relation(LLR-API-123, scope=function)"""
+        r = db.get().query_one(
+            "SELECT * FROM param_changes WHERE id = ? AND airframe_label = ?", (change_id, airframe_label))
+        return _row(r) if r else None
 
     def save_verify(self, change_id: str, result: dict) -> None:
         """@relation(LLR-API-096, scope=function)"""
@@ -164,22 +169,17 @@ param_change_store = ParamChangeStore()
 
 
 def with_verification(airframe_label: str, changes: list[dict]) -> list[dict]:
-    """The changes with a fresh `verify` block each. Loads the airframe's flights once.
+    """The changes with a fresh `verify` block each.
 
     @relation(LLR-API-095, scope=function)"""
-    if not changes:
-        return []
-    flights = job_store.list_by_airframe_with_created_at(airframe_label)
-    by_id = {r.report_id: r for _, r in flights}
     out = []
     for ch in changes:
-        before = by_id.get(ch["report_id"])
+        before = job_store.flight(airframe_label, ch["report_id"])
         if before is None:
             # the source flight is gone (or was a duplicate upload): nothing to compare with
             out.append({**ch, "verify": pending()})
             continue
-        after = next((r for created_at, r in flights
-                      if created_at > ch["created_at"] and r.report_id != before.report_id), None)
+        after = job_store.next_flight(airframe_label, ch["created_at"], other_than=before.report_id)
         names = {c["name"] for c in ch["changes"]}
         out.append({**ch, "verify": verify(before, after, names)})
     return out

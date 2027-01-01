@@ -32,6 +32,11 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "normally oscillates. That is typically mechanical: props, motors or a resonant frame part.",
         "Check props, motor mounts and the flight controller mounting before changing gains.",
     ),
+    "oscillation.transition": (
+        "The aircraft wobbled on this axis while it changed between hover and forward flight. Two "
+        "controllers share the aircraft at that moment, so this does not point at any one gain.",
+        "No gain change is suggested. Settle hover and forward flight first, then look at the transition again.",
+    ),
     "vibration.critical": (
         "Vibration levels on the flight controller are extremely high, exceeding critical safety limits. "
         "Severe vibration can saturate internal sensors and cause EKF estimation failures or flyaways.",
@@ -232,6 +237,33 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "A device on the flight controller's peripheral ports drew more current than the port allows.",
         "Find the device drawing too much (radio, GPS, camera, LEDs) and power it separately.",
     ),
+    "vtol.transition_failed": (
+        "The autopilot gave up on changing from hover to forward flight. It did not get going on the "
+        "wing in the time or with the height it is allowed, and went back to its lift motors.",
+        "Find out why before flying forward again: forward thrust, airspeed sensor, and the "
+        "transition airspeed and time limit settings.",
+    ),
+    "vtol.transition_aborted": (
+        "The aircraft started to change between hover and forward flight and went back to how it was "
+        "flying. A pilot or a mission can ask for that, and the log has no message of a failure.",
+        "Nothing to do if the pilot or the mission called it off.",
+    ),
+    "vtol.motor_saturation": (
+        "One of the lift motors was at full output in steady hover. It had nothing left to hold the "
+        "aircraft level with, so a gust or a heavier load could tip it over.",
+        "Check this motor, its prop and its ESC against the others, then the take-off weight and the "
+        "centre of gravity.",
+    ),
+    "log_end.in_flight": (
+        "The recording stops while the aircraft was still flying, with no landing and no disarm in it. "
+        "A log normally runs on until after the landing, so this usually means the flight controller "
+        "lost power in the air or the logger stopped writing (a full or faulty card, a file size limit). "
+        "The last second or so before a loss of power is often not written at all, so the log cannot "
+        "show what happened next, or why.",
+        "Inspect the power path to the flight controller: battery connector, power module and its cable, "
+        "BEC, and any plug or solder joint that can open under vibration. If the aircraft landed "
+        "normally, the file is not whole: check the SD card and copy the log again.",
+    ),
     "params.pos_loop_risk": (
         "The position loop P gain is high relative to the velocity loop, which may cause position "
         "overshoot and oscillation.",
@@ -279,7 +311,8 @@ class ExplanationEngine:
         results: Optional[list[AnalyserResult]] = None,
     ) -> str:
         """2-3 sentence summary. Pass results to have it name the modules
-        that couldn't be assessed.
+        that couldn't be assessed. Why a score is held is not in here: that is
+        FlightMDReport.score_hold, which each output prints for itself.
 
         @relation(LLR-RPT-032, LLR-RPT-033, LLR-RPT-034, scope=function)"""
         unassessed = [r.display_name for r in results or [] if not r.assessed]

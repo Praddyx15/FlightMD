@@ -299,14 +299,14 @@ class TestParameterAnalyser:
 
     # covers: HLR-ANL-022, LLR-ANL-083
     def test_inverted_battery_thresholds_critical(self):
-        result = run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
+        result = run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
         critical = [f for f in result.findings if f.severity == Severity.CRITICAL]
         assert any("battery" in f.title.lower() for f in critical)
 
     # covers: HLR-ANL-022, HLR-ANL-023, LLR-ANL-085, LLR-ANL-086
     def test_combo_findings_carry_a_param_change(self):
         """Copy-All used to miss every dangerous-combination fix."""
-        result = run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
+        result = run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10})
         combo = next(f for f in result.findings if f.kind == "params.bat_thr_inverted")
         assert len(combo.param_changes) == 1
         rec = combo.param_changes[0]
@@ -349,7 +349,7 @@ class TestParameterAnalyser:
 
     # covers: HLR-ANL-011, HLR-ANL-012, HLR-ANL-021, LLR-ANL-078
     def test_health_score_penalised(self):
-        assert run({"BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10}).health_score < 100.0
+        assert run({"MAV_TYPE": 2, "BAT_LOW_THR": 0.05, "BAT_CRIT_THR": 0.10}).health_score < 100.0
 
     # covers: HLR-ANL-021, HLR-ANL-023, LLR-ANL-082
     def test_below_safe_range_emits_structured_param_change(self):
@@ -374,10 +374,41 @@ class TestParameterAnalyser:
         assert rec[0].suggested_value < rec[0].current_value
 
 
+# covers: HLR-ANL-021, LLR-ANL-114
+@pytest.mark.parametrize("name, value", [
+    ("LND_FLIGHT_T_LO", -1300640000.0),   # low half of an unsigned 64-bit count, read as signed
+    ("LND_FLIGHT_T_HI", -3.0),
+    ("COM_FLIGHT_UUID", -7.0),
+])
+def test_px4_counters_the_firmware_writes_are_not_range_checked(name, value):
+    """PR-060: LND_FLIGHT_T_LO = -1.3e9 was a critical finding with a change sheet entry."""
+    assert params_tables_min(name) == 0
+    result = run({"MC_ROLLRATE_P": 0.15, name: value})
+    assert not result.skipped
+    assert result.findings == []
+    assert result.health_score == 100.0
+
+
+# covers: HLR-ANL-021, LLR-ANL-114
+def test_a_px4_setting_below_its_minimum_is_still_flagged():
+    # settings with a counter-like name
+    for name in ("COM_POWER_COUNT", "COM_FLT_TIME_MAX"):
+        [f] = run({"MC_ROLLRATE_P": 0.15, name: -5.0}).findings
+        assert f.kind == "params.below_range"
+        assert name in f.title
+
+
+def params_tables_min(name):
+    """The minimum the newest PX4 table gives a parameter."""
+    px4 = [t for t in load_tables() if t["autopilot"] == "px4"]
+    return max(px4, key=lambda t: t["series"])["params"][name]["min"]
+
+
 # covers: HLR-ANL-020, LLR-ANL-087
 def test_unrecognised_parameter_set_is_not_a_clean_100():
     """PR-030: a set no table knows was checked against PX4, matched nothing and scored 100."""
-    result = run({"FOO_GAIN": 1.5, "BAR_RATE": 400.0, "BAZ_MODE": 2.0})
+    px4 = FlightMetadata(duration_seconds=60.0, source_format="px4_ulog")
+    result = run({"FOO_GAIN": 1.5, "BAR_RATE": 400.0, "BAZ_MODE": 2.0}, metadata=px4)
     assert result.skipped and not result.assessed
     assert "None of the 3 parameters" in result.skip_reason
 

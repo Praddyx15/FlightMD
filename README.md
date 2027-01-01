@@ -28,7 +28,7 @@ but not supported: recent aircraft encrypt them and there's no openly licensed d
 
 ## What you get
 
-- A health score (0–100, A–F) weighted across the modules that could actually be assessed. A log
+- A health score (0–100, A–F), held at 89 by any warning and at 59 by any critical finding, weighted across the modules that could actually be assessed. A log
   with no usable telemetry says "Not assessed" instead of pretending to be a perfect flight.
 - Findings for oscillation, vibration, EKF, battery, GPS, parameters and motors, each with a
   plain-English explanation, a time window you can jump to on the charts and the map, and a
@@ -38,6 +38,10 @@ but not supported: recent aircraft encrypt them and there's no openly licensed d
   data fall back to the whole log, and the report says so.
 - The autopilot's own health numbers come first: PX4's vibration metrics and clip counters,
   ArduPilot's VIBE, EKF test ratios and board power.
+- A PX4 or ArduPilot log that stops while the aircraft is still armed and in the air is called out
+  as a critical finding. The log can't say why it stopped (power lost, logger stopped, file cut
+  short), so the finding says what the record shows and what to inspect. A report with this
+  finding never scores above 49 (Critical), however clean the rest of the flight was.
 - Parameter checks against the firmware's own metadata (PX4 1.13–1.16, ArduPilot Copter, Plane and
   Rover 4.6–4.7), picked to match the log's firmware.
 - A parameter change sheet you can paste into Mission Planner (`NAME,VALUE`) or load into
@@ -201,21 +205,24 @@ with a volume, if you need history to stick.
 | GPS | Fix loss, HDOP, satellites, jamming and spoofing state, sustained for 2 s | 15 % |
 | Parameters | Firmware metadata ranges, tighter safe ranges where they matter, risky combinations | 5 % |
 | Motors | Per-motor balance at hover, real ESC dropouts | 5 % |
+| VTOL phases | Hover, transition and forward flight; transition time, height lost and airspeed; lift motor headroom and battery sag in hover | not scored |
 | Power supply | Board 5 V rail and power flags | not scored |
 | Ascent & Recovery | Apogee, boost and parachute deployment for rockets and balloons | not scored |
 
-Advice is vehicle-aware: multicopter rate-gain advice isn't given to fixed-wing, VTOL or rover
-logs. A module that can't run is left out of the score and shown as "Not assessed".
+Advice is vehicle-aware: multicopter rate-gain advice isn't given to fixed-wing or rover logs, and a
+VTOL gets its hover gains for hover and its forward gains for forward flight. A module that can't run is left out of the score and shown as "Not assessed".
 
 New analysers can be added as plugins without touching the core: see
 [`docs/plugins.md`](docs/plugins.md).
 
 ## Report schema
 
-The report format is versioned (currently 1.7) and published as JSON Schema in
+The report format is versioned (currently 1.8) and published as JSON Schema in
 [`docs/schema/`](docs/schema/), with a changelog. To change it, bump `schema_version`, run
-`python scripts/export_schema.py` and add a changelog entry. `tests/test_schema.py` fails if the
-published file and the model drift apart.
+`python scripts/export_schema.py`, add a changelog entry and run
+`python scripts/export_sample_report.py`, which writes a small sample report next to the schema for
+other programs to test against. `tests/test_schema.py` fails if the
+published files and the model drift apart.
 
 Parameter tables are generated from the official metadata with
 `python scripts/gen_param_tables.py`.

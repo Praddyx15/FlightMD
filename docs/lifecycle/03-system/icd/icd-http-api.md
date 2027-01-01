@@ -3,7 +3,7 @@
 FMD-ICD-HTTP, issue 1, 2026-11-22.
 
 The HTTP interface of the API item, as built in `api/main.py` and `api/routers/`. Governing requirements:
-HLR-API-001 to 027 and LLR-API-001 to 047, 097 to 102. Report JSON content is in
+HLR-API-001 to 027, 033 and LLR-API-001 to 047, 097 to 102, 119, 122. Report JSON content is in
 `icd-report-and-exports.md`; stored data in `icd-storage.md`. The live schema is served at `/openapi.json`,
 `/docs` and `/redoc` (`/metrics` is left out of it).
 
@@ -76,7 +76,9 @@ idle for 3600 s is `failed` with an error starting "interrupted:". 404 "Report n
 
 ### 2.3 `GET /report/{report_id}`
 
-200 the report JSON, header `X-FlightMD-Schema-Version`. 202 "Analysis still in progress."; 422 the job's
+200 the report JSON, headers `X-FlightMD-Schema-Version`, `ETag` and `Cache-Control: private, no-cache`. 304 with
+no body when `If-None-Match` names the current tag; a browser does this by itself. The tag changes with the
+application version, not only with the report. 202 "Analysis still in progress."; 422 the job's
 error text (or "Analysis failed."); 404 "Report not found or expired." (unknown, expired, malformed id or
 unreadable row). No token, also for tagged reports. No route lists reports.
 
@@ -121,8 +123,16 @@ No token. 400 "Cannot diff a report against itself."; status rules of 2.3 for ea
 ### 4.2 `GET /trends/{airframe_label}`
 
 Token (1.1); 400 bad label. 200 `{"airframe_label", "flight_count", "flights": [{"report_id", "file_name",
-"created_at" (upload time, Unix seconds), "overall_score", "letter_grade", "module_scores": {...},
+"created_at" (upload time, Unix seconds), "schema_version", "overall_score", "letter_grade", "module_scores": {...},
 "key_metrics": {"<analyser>.<name>": value}}]}`, oldest upload first, each distinct log once.
+`schema_version` is the one the report was written with (null when it has none): from 1.8 on a finding can hold the
+score down, so scores before and after that are not on the same rule.
+
+| Query | Rule |
+|---|---|
+| none | The whole history, in the three fields above |
+| `limit` | 1 to 500 (422 otherwise). The newest `limit` flights, still oldest first. `flight_count` is the total and the answer also has `has_more` |
+| `before` | With `limit`: the flights uploaded before this `report_id`; pass the first one of the page you have. 400 when it is not a flight of this airframe or `limit` is missing |
 
 ## 5 Airframe
 
@@ -155,7 +165,10 @@ A-Z a-z 0-9 _>", "from_value": number | null, "to_value": number}] (1 to 50), "a
 "note": "<at most 500>"}`. 400 "report_id must be a finished flight tagged with this airframe.". 201 the stored
 row `{"id", "airframe_label", "report_id", "changes", "applied_by", "note", "created_at", "verify"}`.
 
-`GET` answers the rows newest first. `verify` is `{"status": "pending" | "improved" | "worse" | "mixed" |
+`GET` answers the rows newest first, all of them as a list. With `?limit=` (1 to 500) the answer is
+`{"airframe_label", "changes", "has_more"}` with the newest `limit` rows; `before=<id>`, the last `id` of the page
+before, gives the next older ones. 400 "before needs a limit." or "before must be the id of a change of this
+airframe.". `verify` is `{"status": "pending" | "improved" | "worse" | "mixed" |
 "unchanged", "next_report_id", "findings_resolved", "findings_new", "metric_deltas": {"overall_score",
 "module.<analyser>"}}`.
 

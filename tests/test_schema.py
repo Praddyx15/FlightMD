@@ -6,7 +6,7 @@ every schema version must be in the changelog.
 import json
 from pathlib import Path
 
-from flightmd_core.models.findings import FlightMDReport
+from flightmd_core.models.findings import FlightMDReport, VtolFlight
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "docs" / "schema"
 VERSION = FlightMDReport.model_fields["schema_version"].default
@@ -60,3 +60,39 @@ def test_a_1_6_report_still_loads():
     assert report.schema_version == "1.6"
     assert report.generated_at is None
     assert report.findings[0].params == ["MC_ROLLRATE_P"]
+
+
+# covers: HLR-RPT-001, HLR-RPT-015
+def test_a_1_7_report_still_loads_without_the_new_fields():
+    """Same report, less everything 1.8 added."""
+    old = json.loads((SCHEMA_DIR / "sample-report-1.8.json").read_text(encoding="utf-8"))
+    old["schema_version"] = "1.7"
+    del old["score_hold"]
+    for field in ("autopilot", "vehicle_frame", "vtol_kind"):
+        del old["metadata"][field]
+    for result in old["analyser_results"]:
+        del result["vtol"]
+    report = FlightMDReport.model_validate(old)
+    assert report.schema_version == "1.7"
+    assert report.score_hold is None and report.metadata.vehicle_frame is None
+    assert all(r.vtol is None for r in report.analyser_results)
+
+
+# covers: HLR-RPT-034, LLR-RPT-070
+def test_sample_report_has_exactly_the_fields_of_the_schema():
+    path = SCHEMA_DIR / f"sample-report-{VERSION}.json"
+    assert path.exists(), f"run scripts/export_sample_report.py to publish a sample of {VERSION}"
+    sample = json.loads(path.read_text(encoding="utf-8"))
+    report = FlightMDReport.model_validate(sample)
+    assert report.schema_version == VERSION
+    assert report.model_dump(mode="json") == sample
+    assert report.findings and report.score_hold and report.param_change_sheet
+    assert path.stat().st_size < 50_000
+
+
+# covers: HLR-ANL-029, LLR-ANL-122
+def test_vtol_numbers_may_be_missing_in_the_schema():
+    defs = json.loads((SCHEMA_DIR / f"flightmd-report-{VERSION}.json").read_text(encoding="utf-8"))["$defs"]
+    assert set(defs["VtolFlight"]["properties"]) == set(VtolFlight.model_fields)
+    for field in ("duration_s", "height_lost_m", "airspeed_reached_ms"):
+        assert {"type": "null"} in defs["VtolTransition"]["properties"][field]["anyOf"]

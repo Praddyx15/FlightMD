@@ -18,15 +18,16 @@ per-airframe history.
 | `api/config.py` | Settings from the environment and `.env` | LLR-API-009, 010 |
 | `api/security.py` | Client address, rate limiter, airframe token errors and claim | LLR-API-011..014 |
 | `api/routers/analyse.py` | `POST /analyse`, `/dataset/*` | LLR-API-015..025 |
-| `api/routers/report.py` | `/status`, `/report`, `/ask` | LLR-API-026..029 |
+| `api/routers/report.py` | `/status`, `/report`, `/ask` | LLR-API-026..029, 122 |
 | `api/routers/export.py` | `/export/*` | LLR-API-030..033 |
 | `api/routers/health.py` | `/health` | LLR-API-034 |
-| `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039 |
+| `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039, 119 |
 | `api/routers/airframe.py` | `/airframe/{label}/config`, `/maintenance` | LLR-API-040..044 |
-| `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047 |
+| `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047, 123 |
 | `api/analysis.py` | One job: run the engine, store, alerts, change verification, contribution | LLR-API-048..052 |
 | `api/job_queue.py`, `api/worker.py` | In-process queue or arq over Redis | LLR-API-053..057 |
-| `api/storage.py` | Job store (`reports` table) | LLR-API-058..072 |
+| `api/storage.py` | Job store (`reports` table), flights of an airframe | LLR-API-058..072, 118, 120, 121 |
+| `api/summaries.py` | What is kept of a report for the lists (`report_summaries` table) | LLR-API-117 |
 | `api/db.py` | SQLite database, migrations | LLR-API-073..076 |
 | `api/blobs.py` | Local or S3 store for contributed logs | LLR-API-077..080 |
 | `api/export_cache.py`, `api/fs.py` | Export cache, atomic writes | LLR-API-081..083, 112 |
@@ -53,12 +54,18 @@ Upload to report:
    process, `MAX_CONCURRENT_ANALYSES` at once) or `RedisQueue` (arq; `api/worker.py` runs `run_job`). The
    answer is 200 `processing` with the report id.
 6. `run_job` runs the engine with a progress callback that updates the row, sets the report id and hashes,
-   and writes the report JSON once (`complete`). For a tagged job it then checks alert rules (webhook) and
+   and writes the report JSON and its summary once, together (`complete`). For a tagged job it then checks alert rules (webhook) and
    refreshes pending change verifications; for a contributing job it stores the log and a stripped report
    copy. Errors there are logged only. Any earlier error marks the row `failed` with a cleaned text. The
    upload file is always deleted.
 7. The client polls `GET /status/{id}` and fetches `GET /report/{id}` or an export. Exports are built once
-   per report, schema version and application version, under `<data dir>/exports/<id>/`.
+   per report, schema version and application version, under `<data dir>/exports/<id>/`. A report goes out as
+   stored when the current model would write the same text, and as 304 when the browser has it.
+
+Trends, maintenance hours, the airframe record and change verification read `report_summaries`, never a
+report. The join always starts at `reports`, so label, status and existence are judged there. A missing or
+outdated summary is built from its report when a list needs it; after an upgrade a background task builds
+them all, 50 at a time.
 
 Background: at start-up the legacy stores are imported, and with the in-process queue running jobs are
 marked interrupted and all upload files deleted. A sweep at start-up and every 600 s deletes expired rows
@@ -70,10 +77,14 @@ unclaimed label checks its body first and claims last, so a refused request does
 ## 3 Data
 
 All state is in `<data dir>` (`FLIGHTMD_DATA_DIR`, default `./data`): `flightmd.db` (SQLite, WAL; tables
-`reports`, `airframes`, `contributions`, `param_changes`, `schema_migrations`), `uploads/`, `exports/` and
+`reports`, `report_summaries`, `airframes`, `contributions`, `param_changes`, `schema_migrations`), `uploads/`, `exports/` and
 `blobs/` (unless S3 is set). Details in `icd-storage.md`. A stored report is never updated: progress updates
 apply only to `processing` rows and `complete` is the only writer of `report_json`. Parsed reports are kept
-in a 32-entry in-memory cache.
+in a 32-entry in-memory cache, for exports, comparison and questions.
+
+To change what a summary holds: change `summaries.build`, add the column in a new migration and raise
+`SUMMARY_VERSION`; old rows are then rebuilt. Raise it too when the report model starts to read stored reports
+differently without a new schema version.
 
 ## 4 Error handling
 
@@ -86,6 +97,7 @@ in a 32-entry in-memory cache.
   the job.
 - An export cache that cannot be written still answers; a corrupt airframe row raises rather than being
   overwritten; an unreadable report row reads as not found.
+- A summary that cannot be stored is logged and built again at the next read.
 
 ## 5 Resource use and limits
 
@@ -99,6 +111,7 @@ in a 32-entry in-memory cache.
 | Stalled job | 3600 s without a row update | `main.py` |
 | Worker job timeout | 900 s, no retry | `worker.py` |
 | Question / context | 500 / 24000 characters; 400 tokens answer | `services/report_qa.py` |
+| Flights per trends page, changes per changes page | 1 to 500 with `limit`; all without it | `routers/trends.py`, `routers/changes.py` |
 | Webhook | URL 2048 characters, 5 s timeout, no redirect, no retry | `webhook_notifier.py` |
 | Airframe body | 50 checklist items of 200, 20 alert rules, interval 0 to 100000 h, label 40 | `routers/airframe.py`, `storage.py` |
 | Change body | 1 to 50 changes, names of 32, note 500 | `routers/changes.py` |

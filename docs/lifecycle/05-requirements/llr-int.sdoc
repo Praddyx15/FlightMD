@@ -466,7 +466,7 @@ TITLE: Entry path and key check
 STATEMENT: >>>
 `cache_dir()` is `<FLIGHTMD_DATA_DIR>/cache`, or `data/cache` under the working directory when the variable is
 unset or empty. `_path(sha256)` raises `ValueError` unless the key matches `^[0-9a-f]{64}$` and returns
-`<cache_dir>/<sha256>.v3.pkl.gz`, where 3 is `CACHE_VERSION`. `get` and `put` return before this check when the
+`<cache_dir>/<sha256>.v5.pkl.gz`, where 5 is `CACHE_VERSION`. `get` and `put` return before this check when the
 cache is off.
 <<<
 VERIFICATION: Test
@@ -541,7 +541,7 @@ TITLE: Pruning
 STATEMENT: >>>
 `prune()` does nothing when the cache directory does not exist. It deletes every `.tmp-` file older than 3600 s
 and every other `*.pkl.gz` file that is older than `FLIGHTMD_CACHE_TTL_S` (default 3600 s) or does not end in
-`.v3.pkl.gz`. It then deletes the remaining entries oldest first, by modification time, until their total size
+`.v4.pkl.gz`. It then deletes the remaining entries oldest first, by modification time, until their total size
 is at most `FLIGHTMD_CACHE_MAX_MB` (default 1024) times 1 000 000 bytes. Files that vanish meanwhile are
 skipped.
 <<<
@@ -1028,7 +1028,7 @@ TITLE: Explanation engine failure
 STATEMENT: >>>
 When either explanation call raises an `Exception`, `run_analysis` logs it, sets on every finding whose
 `plain_english` is empty or equal to its `technical_summary`: `plain_english` to the technical summary and
-`recommendation` to "Consult a PX4 expert for this finding." (as built, for every autopilot), and uses
+`recommendation` to "Ask someone who knows this autopilot to look at this finding.", and uses
 `_fallback_summary(score, label, findings)`: with no findings "Flight analysed. Health score: N/100 (label). No
 significant findings detected.", otherwise the score, the severity and title of the first finding in list order
 and the number of findings.
@@ -1160,15 +1160,12 @@ UID: LLR-INT-064
 STATUS: Active
 TITLE: analyse: summary on standard output
 STATEMENT: >>>
-`analyse` prints `<file name>: <score, no decimals>/100 (<grade>, <label>)`, then one line `  note: <text>` per
+`analyse` prints `<file name>: <score, no decimals>/100 (<grade>, <label>)`, the reason of a held score
+(LLR-RPT-068) on a line of its own, then one line `  note: <text>` per
 parse warning and one line `  [SEVERITY] <title>` per finding in report order, and returns 0. A report in
 which nothing was assessed is printed as `0/100 (-, Not assessed)` and also returns 0.
 <<<
-VERIFICATION: Inspection
-VERIFICATION_NOTE: >>>
-No test names this requirement; the behaviour is exercised only indirectly by other tests. A review reads the
-lines `analyse` prints.
-<<<
+VERIFICATION: Test
 ALLOCATION: intake
 RELATIONS:
 - TYPE: Parent
@@ -1195,7 +1192,7 @@ STATUS: Active
 TITLE: compare_reports
 STATEMENT: >>>
 `compare_reports(a, b)` returns a dict with `before` and `after` (the two `file_name` values), `score_before`,
-`score_after`, `score_delta` (after less before, 1 decimal), `modules` (for each analyser name in either
+`score_after`, `score_delta` (after less before, 1 decimal), `one_under_new_scoring` (LLR-INT-073), `modules` (for each analyser name in either
 report, sorted: `before`, `after`, and `delta` to 1 decimal or `None` when either side is `None`),
 `findings_resolved` (titles of findings whose key is only in `a`) and `findings_new` (only in `b`). Findings with
 the same key in one report count once.
@@ -1259,6 +1256,22 @@ ALLOCATION: intake
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-INT-021
+- TYPE: Parent
+  VALUE: HLR-INT-023
+
+[REQUIREMENT]
+UID: LLR-INT-073
+STATUS: Active
+TITLE: compare: reports from either side of the new scoring
+STATEMENT: >>>
+`compare_reports` sets `one_under_new_scoring` when exactly one report has a `schema_version` of 1.8 or later,
+read as numbers; a missing or unreadable version counts as older. `compare` then prints two lines under the
+score line: that one of the reports is from before findings could hold the overall score down, and that part of
+the change can come from that rule.
+<<<
+VERIFICATION: Test
+ALLOCATION: intake
+RELATIONS:
 - TYPE: Parent
   VALUE: HLR-INT-023
 

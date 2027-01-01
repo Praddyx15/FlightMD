@@ -59,7 +59,9 @@ evidence, then the details.
 1. **Score and grade.** The ring shows a health score from 0 to 100 and a band (Excellent,
    Good, Caution, Warning, Critical); the letter grade is the same score on an A–F scale. The
    score is weighted across the checks that could actually run: oscillation, vibration and EKF
-   20 % each, battery and GPS 15 % each, parameters and motors 5 % each.
+   20 % each, battery and GPS 15 % each, parameters and motors 5 % each. A warning holds it at 89
+   or less, a critical finding at 59, a log that stops in flight at 49; the line under the badges
+   then names the finding, and its link opens it.
 2. **What was assessed.** The line under the summary says how many checks ran ("Assessed 6 of
    9 checks") and, when some couldn't, what share of the weighted score they carry. A check the
    log has no data for is listed as **Not assessed**. It is left out of the score, never counted
@@ -88,7 +90,8 @@ evidence, then the details.
 8. **Show on chart** scrolls to the chart behind the finding. The finding's time window is shaded
    in its severity colour and the chart gets a blue ring. The same window is highlighted on the
    flight path map ("Blue band: the selected finding").
-9. Further down: **Evidence** (all charts), **Flight details** (module scores, firmware, modes,
+9. Further down: for a VTOL, **VTOL flight** (each transition, how much the lift motors had left in
+   hover, hover current and sag, and what the log can't tell); **Evidence** (all charts), **Flight details** (module scores, firmware, modes,
    log format, the log's SHA-256), and the **Flight path** as a map or in 3D, coloured by wind or
    GPS HDOP if you like.
 
@@ -157,7 +160,9 @@ On the airframe page:
 1. **Overall health score** plots every tagged flight, oldest first. **Module health over time**
    has one chart per check; a gap means that check wasn't assessed on that flight. **Raw metrics
    over time** shows the numbers behind the scores, where a slow drift shows before a finding
-   fires.
+   fires. The page opens with the newest 100 flights; **Load older flights** adds the ones before.
+   A dashed line marks the first flight whose score findings could hold down. Older reports keep
+   the score they were given, so a step at that line can be the scoring, not the aircraft.
 2. **Maintenance:** set the **Service interval (flight hours)** to see when service is due, add
    entries to the **Maintenance log**, keep a **Pre-flight checklist**, and download the
    **Flight record (PDF)**.
@@ -253,7 +258,8 @@ flightmd compare before.json after.json
   be analysed, 2 when the file doesn't exist, and 3 when everything but the PDF was written
   (WeasyPrint missing).
 - `compare` takes two report JSON files, before then after, and prints the score change, the
-  module changes and the resolved and new findings.
+  module changes and the resolved and new findings. It says so when only one of the two reports
+  was scored after warnings and critical findings began to hold the score down.
 
 ## 12. Troubleshooting
 

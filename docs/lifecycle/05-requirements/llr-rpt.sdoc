@@ -177,8 +177,8 @@ STATEMENT: >>>
 `letter_grade` (str), `executive_summary` (str), `metadata` (`FlightMetadata`), `findings` (list of `Finding`),
 `param_change_sheet` (list of `ParamRecommendation`), `analyser_results` (list of `AnalyserResult`),
 `processing_time_ms` (int), `file_name` (str) and `file_size_bytes` (int), and the defaulted fields
-`schema_version` (str, `"1.7"`), `assessed_fraction` (float or None) and `generated_at` (str or None). A loaded
-report keeps the `schema_version` stored in it.
+`schema_version` (str, `"1.8"`), `assessed_fraction` (float or None), `generated_at` (str or None) and `score_hold`
+(`ScoreHold` or None, LLR-RPT-068). A loaded report keeps the `schema_version` stored in it.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -256,7 +256,8 @@ TITLE: Weights
 STATEMENT: >>>
 `ScoreCalculator.__init__` takes an optional dict of module name to weight; when it is None the weights are
 `module_weights()` from the analyser registry (modules with weight 0 are absent from it; the built-in weights
-sum to 100).
+sum to 100). It takes an optional dict of module name to score ceiling the same way; when it is None the
+ceilings are `module_ceilings()` from the registry.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -272,8 +273,8 @@ STATEMENT: >>>
 For each result that is assessed and whose weight is above 0, `ScoreCalculator.calculate` sets the result's
 `health_score` to `max(0.0, min(100.0, health_score))` and adds `health_score * weight` and `weight` to two
 sums. With a total weight above 0 it returns `(overall, label, grade)` where `overall` is the weighted sum
-divided by the total weight, held to 0 to 100 and rounded to 1 decimal place, and the label and grade are read
-from `BANDS` for that rounded value.
+divided by the total weight, held to 0 to 100 and rounded to 1 decimal place, then lowered to a ceiling where
+LLR-RPT-067 applies, and the label and grade are read from `BANDS` for that value.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -361,6 +362,41 @@ perfect one.
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-004
+
+[REQUIREMENT]
+UID: LLR-RPT-067
+STATUS: Active
+TITLE: Score ceiling
+STATEMENT: >>>
+After the weighted mean is rounded, `ScoreCalculator.calculate` lowers `overall` to the lowest ceiling set by
+any finding of an assessed result: 89 for severity WARNING, 59 for CRITICAL (`SEVERITY_CEILING`), and for a
+CRITICAL finding of a module with a ceiling of its own (LLR-RPT-014) the lower of 59 and that ceiling. INFO and
+GOOD findings set none. The module's weight plays no part. The not-assessed result of LLR-RPT-017 is returned
+before this step, so a ceiling alone gives no score.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-032
+
+[REQUIREMENT]
+UID: LLR-RPT-068
+STATUS: Active
+TITLE: Record of a held score
+STATEMENT: >>>
+When the ceiling is below the rounded mean, `calculate` sets `ScoreCalculator.hold` to a `ScoreHold` with
+`ceiling`, `score_before` (the rounded mean), `severity`, `finding_id` and `finding_kind` of the finding that
+sets the ceiling (the one with the highest confidence when several do) and `reason`, one or two sentences that
+name the ceiling, the severity, the finding's title, how many more findings set the same ceiling and the mean.
+Otherwise `hold` is None. `calculate` clears it on every call. `run_analysis` passes it to `ReportBuilder.build`,
+which puts it in `FlightMDReport.score_hold`. The summary text leaves it out.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-033
 
 [[/SECTION]]
 
@@ -502,9 +538,9 @@ UID: LLR-RPT-028
 STATUS: Active
 TITLE: Template table
 STATEMENT: >>>
-`TEMPLATES` maps a `kind` to a pair (plain-English text, fallback recommendation) for 42 kinds: 3
-`oscillation.*`, 5 `vibration.*`, 4 `motors.*`, 7 `gps.*`, 9 `ekf.*`, 4 `battery.*`, 8 `params.*` and 2
-`power.*`. The texts are constants; no value from the finding is put into them. The `oscillation.rate_d`
+`TEMPLATES` maps a `kind` to a pair (plain-English text, fallback recommendation) for 48 kinds: 4
+`oscillation.*`, 5 `vibration.*`, 4 `motors.*`, 7 `gps.*`, 9 `ekf.*`, 5 `battery.*`, 8 `params.*`, 2 `power.*`,
+3 `vtol.*` and `log_end.in_flight`. The texts are constants; no value from the finding is put into them. The `oscillation.rate_d`
 recommendation says to lower the rate D gain, never to raise it.
 <<<
 VERIFICATION: Test
@@ -1193,7 +1229,8 @@ name, size in KB to 1 decimal; when `letter_grade` is "-" a grey dash, the label
 this log", otherwise the overall score rounded to an integer, the label and "Grade <letter>" in the score
 colour; and when `assessed_fraction` is set, "Assessed: <n>% of the scoring weight"); "Flight Information"
 (duration `MM:SS`, arm events, flight modes, and when truthy max altitude in m, max speed in m/s, firmware,
-hardware; processing time in s; schema version); "Executive Summary"; "Findings" with the count and, when the
+hardware; processing time in s; schema version); "Executive Summary", with `score_hold.reason` above it when the
+report has one; "Findings" with the count and, when the
 list is empty, a grey line saying no module could assess the log and that this is not a clean result (letter
 grade "-"), a green line naming the assessed share when `assessed_fraction` is below 1, or the green line "No
 significant issues detected in this flight log." otherwise; "Parse Warnings" listing `metadata.parse_warnings`
@@ -1211,6 +1248,21 @@ Problem report PR-004, fixed: before, an empty finding list always printed the g
 that was not assessed but not skipped showed "Ran" and its default score of 100, and grade, assessed share and
 parse warnings were not shown.
 <<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-018
+
+[REQUIREMENT]
+UID: LLR-RPT-069
+STATUS: Active
+TITLE: VTOL section of the report PDF
+STATEMENT: >>>
+When a module result carries `vtol`, `report.html` prints a "VTOL Flight Phases" section before the findings:
+the seconds of hover, forward flight and transition, the hover current and sag, a table of the transitions, a
+table of the lift motors, and the lines of `not_available`. A number that is `None` is printed as a dash.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-018
@@ -1259,5 +1311,22 @@ ALLOCATION: tools
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-RPT-014
+
+[REQUIREMENT]
+UID: LLR-RPT-070
+STATUS: Active
+TITLE: Sample report script
+STATEMENT: >>>
+`scripts/export_sample_report.py`, run as a script, analyses `tests/sample_logs/sample_flawed.bin` offline and
+writes the report with every list in `chart_data` and the `gps_path` fields cut to at most `MAX_POINTS` = 12
+entries by one stride per length, the report id `sample`, the finding ids `sample-1` and on in report order (and
+in `score_hold`), processing times 0 and a fixed `generated_at`, as JSON with an indent of 1, UTF-8 and LF line
+ends.
+<<<
+VERIFICATION: Test
+ALLOCATION: tools
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-RPT-034
 
 [[/SECTION]]

@@ -7,12 +7,14 @@ pyulog / DFReader / pymavlink code.
   flawed  ~1.1 Hz roll/pitch oscillation, battery sag, satellites drop mid-flight
           (the kind of tuning problem a real log showed during testing)
 
-Fixed seed, no real flight data. Run: python scripts/generate_sample_logs.py
+The .ulg is a PX4 log, the .bin and .tlog are from an ArduCopter, each with
+its own autopilot's parameter names. Fixed seed and start time, so a second
+run writes the same bytes. No real flight data.
+Run: python scripts/generate_sample_logs.py
 """
 
 import os
 import struct
-import time
 
 import numpy as np
 
@@ -21,6 +23,7 @@ OUT_DIR = os.path.join(os.path.dirname(__file__), "..", "tests", "sample_logs")
 DURATION_S = 180.0
 RATE_HZ = 20.0
 SEED = 42
+START_UNIX_US = 1_783_325_699_515_490   # 2026-07-06 08:14:59 UTC
 
 
 def build_profile(flawed: bool) -> dict:
@@ -51,6 +54,7 @@ def build_profile(flawed: bool) -> dict:
         t < 2, idle_v, idle_v - sag_v - (t / DURATION_S) * 0.3
     ) + rng.normal(0, 0.01, n)
     current = np.where(t < 2, 1.5, 18.0)
+    used_mah = np.cumsum(current) / RATE_HZ / 3.6
     remaining = np.clip(1.0 - t / DURATION_S * 0.6, 0.2, 1.0)
 
     base_lat, base_lon = 37.7749, -122.4194
@@ -63,17 +67,29 @@ def build_profile(flawed: bool) -> dict:
         t=t, n=n,
         roll_rate=roll_rate, pitch_rate=pitch_rate, yaw_rate=yaw_rate,
         accel=np.column_stack([accel_x, accel_y, accel_z]),
-        voltage=voltage, current=current, remaining=remaining,
+        voltage=voltage, current=current, remaining=remaining, used_mah=used_mah,
         lat=lat, lon=lon, alt_m=alt_m, sats=sats, hdop=hdop,
     )
 
 
-SAMPLE_PARAMS = {
+PX4_PARAMS = {
     "MC_ROLLRATE_P": 0.15, "MC_PITCHRATE_P": 0.15, "MC_YAWRATE_P": 0.2,
     "MC_ROLLRATE_D": 0.003, "MC_PITCHRATE_D": 0.003,
     "MPC_XY_P": 0.95, "MPC_XY_VEL_P_ACC": 1.8,
     "BAT_LOW_THR": 0.25, "BAT_CRIT_THR": 0.1,
     "COM_RC_LOSS_T": 1.5, "EKF2_MAG_TYPE": 0,
+}
+
+# a 4S quad X; the gains are ArduCopter's defaults
+ARDUCOPTER_PARAMS = {
+    "FRAME_CLASS": 1, "FRAME_TYPE": 1, "ARMING_CHECK": 1,
+    "ATC_RAT_RLL_P": 0.135, "ATC_RAT_RLL_I": 0.135, "ATC_RAT_RLL_D": 0.0036,
+    "ATC_RAT_PIT_P": 0.135, "ATC_RAT_PIT_I": 0.135, "ATC_RAT_PIT_D": 0.0036,
+    "ATC_RAT_YAW_P": 0.18, "ATC_RAT_YAW_I": 0.018,
+    "PSC_POSXY_P": 1.0, "PSC_VELXY_P": 2.0,
+    "INS_GYRO_FILTER": 20, "INS_ACCEL_FILTER": 20,
+    "MOT_THST_HOVER": 0.35, "FS_THR_ENABLE": 1,
+    "BATT_MONITOR": 4, "BATT_CAPACITY": 5200, "BATT_LOW_VOLT": 14.4, "BATT_CRT_VOLT": 14.0,
 }
 
 
@@ -86,7 +102,7 @@ def write_ulog(path: str, profile: dict) -> None:
     MSG_FORMAT, MSG_ADD_LOGGED, MSG_PARAMETER, MSG_DATA, MSG_FLAG_BITS = (
         ord("F"), ord("A"), ord("P"), ord("D"), ord("B")
     )
-    start_us = int(time.time() * 1e6)
+    start_us = START_UNIX_US
 
     # todo: log a vehicle_status too so the .ulg samples carry arming state like the tlog
     topics = {
@@ -130,7 +146,7 @@ def write_ulog(path: str, profile: dict) -> None:
             f.write(struct.pack("<HB", len(data), MSG_FORMAT) + data)
 
         # params before the first A message: pyulog ends the definitons section there
-        for pname, pval in SAMPLE_PARAMS.items():
+        for pname, pval in PX4_PARAMS.items():
             key = f"float {pname}".encode("utf-8")
             data = struct.pack("<B", len(key)) + key + struct.pack("<f", float(pval))
             f.write(struct.pack("<HB", len(data), MSG_PARAMETER) + data)
@@ -196,6 +212,11 @@ def write_ulog(path: str, profile: dict) -> None:
 # Dataflash layout as pymavlink.DFReader reads it: 0xA3 0x95 <type id> + little-endian
 # struct body, and a FMT message (type 0x80) describing each type before it's used.
 
+GPS_EPOCH_UNIX_MS = 315_964_800_000
+GPS_LEAP_MS = 18_000
+WEEK_MS = 7 * 86_400_000
+
+
 def write_ardupilot_bin(path: str, profile: dict) -> None:
     HEAD1, HEAD2, FMT_TYPE = 0xA3, 0x95, 0x80
 
@@ -212,8 +233,9 @@ def write_ardupilot_bin(path: str, profile: dict) -> None:
         0x01: ("IMU", "Qffffff", "TimeUS,GyrX,GyrY,GyrZ,AccX,AccY,AccZ", "Qffffff"),
         0x02: ("BAT", "Qffff", "TimeUS,Volt,Curr,CurrTot,Temp", "Qffff"),
         # 'L' (not 'i') for Lat/Lng so DFReader scales degE7 to degrees like a real log;
-        # on the wire it's the same 4-byte int
-        0x03: ("GPS", "QBLLffB", "TimeUS,Status,Lat,Lng,Alt,HDop,NSats", "QBiiffB"),
+        # on the wire it's the same 4-byte int. Without GMS and GWk DFReader has no clock
+        # and prints "bad msg" for every GPS message
+        0x03: ("GPS", "QBIHLLffB", "TimeUS,Status,GMS,GWk,Lat,Lng,Alt,HDop,NSats", "QBIHiiffB"),
         0x04: ("MSG", "QZ", "TimeUS,Message", "Q64s"),
         0x05: ("PARM", "QNf", "TimeUS,Name,Value", "Q16sf"),
     }
@@ -225,14 +247,13 @@ def write_ardupilot_bin(path: str, profile: dict) -> None:
         msg = "ArduCopter V4.3.5 (sample)".encode("ascii")[:63].ljust(64, b"\x00")
         f.write(bytes([HEAD1, HEAD2, 0x04]) + struct.pack("<Q64s", 0, msg))
 
-        for pname, pval in SAMPLE_PARAMS.items():
+        for pname, pval in ARDUCOPTER_PARAMS.items():
             name_bytes = pname.encode("ascii")[:15].ljust(16, b"\x00")
             f.write(bytes([HEAD1, HEAD2, 0x05]) + struct.pack("<Q16sf", 0, name_bytes, float(pval)))
 
         n = profile["n"]
-        start_us = 0
         for i in range(n):
-            ts = start_us + int(profile["t"][i] * 1e6)
+            ts = int(profile["t"][i] * 1e6)
 
             f.write(
                 bytes([HEAD1, HEAD2, 0x01])
@@ -251,13 +272,14 @@ def write_ardupilot_bin(path: str, profile: dict) -> None:
                     + struct.pack(
                         "<Qffff", ts,
                         float(profile["voltage"][i]), float(profile["current"][i]),
-                        0.0, 25.0,
+                        float(profile["used_mah"][i]), 25.0,
                     )
                 )
+                gps_ms = (START_UNIX_US + ts) // 1000 - GPS_EPOCH_UNIX_MS + GPS_LEAP_MS
                 f.write(
                     bytes([HEAD1, HEAD2, 0x03])
                     + struct.pack(
-                        "<QBiiffB", ts, 3,
+                        "<QBIHiiffB", ts, 3, gps_ms % WEEK_MS, gps_ms // WEEK_MS,
                         int(profile["lat"][i] * 1e7), int(profile["lon"][i] * 1e7),
                         # metres, as in real logs; the parser does the mm conversion
                         float(profile["alt_m"][i]), float(profile["hdop"][i]),
@@ -274,7 +296,7 @@ def write_tlog(path: str, profile: dict) -> None:
 
     mav = dialect.MAVLink(None, srcSystem=1, srcComponent=1)
     n = profile["n"]
-    base_time = time.time() - DURATION_S
+    base_time = START_UNIX_US / 1e6
 
     def frame(ts, msg):
         usec = int(ts * 1e6)
@@ -286,6 +308,7 @@ def write_tlog(path: str, profile: dict) -> None:
             t_ms = int(profile["t"][i] * 1000)
 
             if i % 20 == 0:
+                # type 2 quadrotor, autopilot 3 ArduPilot
                 # base_mode 209 = custom mode + stabilize + manual input + armed
                 hb = dialect.MAVLink_heartbeat_message(
                     type=2, autopilot=3, base_mode=209, custom_mode=0,
@@ -316,7 +339,8 @@ def write_tlog(path: str, profile: dict) -> None:
                     onboard_control_sensors_health=0, load=500,
                     voltage_battery=int(profile["voltage"][i] * 1000),
                     current_battery=int(profile["current"][i] * 100),
-                    battery_remaining=int(profile["remaining"][i] * 100),
+                    # the way ArduPilot works it out, from what has been drawn
+                    battery_remaining=int(100 * (1 - profile["used_mah"][i] / ARDUCOPTER_PARAMS["BATT_CAPACITY"])),
                     drop_rate_comm=0, errors_comm=0,
                     errors_count1=0, errors_count2=0, errors_count3=0, errors_count4=0,
                 )
@@ -331,10 +355,10 @@ def write_tlog(path: str, profile: dict) -> None:
                 )
                 f.write(frame(ts, gps))
 
-        for pname, pval in SAMPLE_PARAMS.items():
+        for pname, pval in ARDUCOPTER_PARAMS.items():
             pv = dialect.MAVLink_param_value_message(
                 param_id=pname.encode("ascii")[:16], param_value=float(pval), param_type=9,
-                param_count=len(SAMPLE_PARAMS), param_index=0,
+                param_count=len(ARDUCOPTER_PARAMS), param_index=0,
             )
             f.write(frame(base_time, pv))
 

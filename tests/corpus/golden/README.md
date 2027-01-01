@@ -30,7 +30,7 @@ Commit the goldens together with a note of what you checked.
 ## Later runs
 
 `pytest -m corpus` compares against the goldens: the score has to stay inside
-`score_band` (+-5 by default), the set of findings and assessed modules has to match
+`score_band` (+-5 by default) and `score_before_hold`, the score without the ceiling of its worst finding, within 5, the set of findings and assessed modules has to match
 exactly, and each metric has to be within 10 % (or 0.05 absolute). Widen a single
 metric with a `tolerances` block, e.g.
 

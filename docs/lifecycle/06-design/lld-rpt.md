@@ -16,7 +16,7 @@ one report object, and writes the exports. It also holds the three functions tha
 | `flightmd_core/models/metadata.py` | `FlightMetadata`, `utc_iso`, `MIN_EPOCH_US` |
 | `flightmd_core/models/__init__.py`, `services/__init__.py` | Re-exports |
 | `services/score_calculator.py` | `ScoreCalculator`, `BANDS`, not-assessed label and grade |
-| `services/explanation_engine.py` | `TEMPLATES` (42 kinds), `CATEGORY_FALLBACK`, `ExplanationEngine` |
+| `services/explanation_engine.py` | `TEMPLATES` (48 kinds), `CATEGORY_FALLBACK`, `ExplanationEngine` |
 | `services/report_builder.py` | `ReportBuilder`: sanitise, sort, change sheet, report fields |
 | `services/ai_enhancer.py` | `AIEnhancer`, `clean_text`, `numbers_kept`, `SYSTEM_PROMPT` |
 | `services/weather_lookup.py` | `fetch_weather` (Open-Meteo) |
@@ -25,6 +25,7 @@ one report object, and writes the exports. It also holds the three functions tha
 | `services/geo_export.py` | `generate_gpx`, `generate_kml` |
 | `exporters/pdf.py`, `exporters/templates/*.html` | Report PDF and airframe record PDF |
 | `scripts/export_schema.py` | Writes `docs/schema/flightmd-report-<version>.json` |
+| `scripts/export_sample_report.py` | Writes `docs/schema/sample-report-<version>.json` from a sample log |
 
 ## 2 Structure and data flow
 
@@ -39,8 +40,8 @@ run_analysis
   |-- fetch_weather(lat, lon, log_start_utc) -> metadata.weather  LLR-RPT-052 to 055
   |-- reverse_geocode(lat, lon) -> metadata.location_name         LLR-RPT-050, 051
   |  analysers run -> list[AnalyserResult]                        LLR-RPT-008, 009
-  |-- ScoreCalculator().calculate(results)                        LLR-RPT-014 to 018, 020
-  |       -> (score, label, grade); marks skipped as unassessed
+  |-- ScoreCalculator().calculate(results)                        LLR-RPT-014 to 018, 020, 067, 068
+  |       -> (score, label, grade) and .hold; marks skipped as unassessed
   |-- ExplanationEngine.explain_findings(findings)                LLR-RPT-028 to 031
   |-- ExplanationEngine.generate_summary(...)                     LLR-RPT-032 to 034
   |  configured and not offline:
@@ -59,7 +60,8 @@ API / command line, from a finished report:
   render_airframe_record_pdf(...)                                 LLR-RPT-065
   AIEnhancer.complete(prompt, max_tokens, system)   (questions)   LLR-RPT-038, 039
 
-scripts/export_schema.py -> docs/schema/flightmd-report-1.7.json  LLR-RPT-066
+scripts/export_schema.py -> docs/schema/flightmd-report-1.8.json  LLR-RPT-066
+scripts/export_sample_report.py -> docs/schema/sample-report-1.8.json  LLR-RPT-070
 ```
 
 The AI call sits between the summary and the build and receives the findings list, but writes to nothing it
@@ -69,7 +71,7 @@ is given; its only output is the returned string.
 
 | Name | Value | Unit | Where used |
 |---|---|---|---|
-| `schema_version` default | `"1.7"` | - | `FlightMDReport`, schema file name |
+| `schema_version` default | `"1.8"` | - | `FlightMDReport`, schema file name |
 | Finding time window | `timestamp_start_ms`/`_end_ms`, `t_start_s`/`t_end_s` | ms, s, log-relative | `Finding` |
 | Confidence levels | high at 0.75, medium at 0.4, else low | 0 to 1 | `Finding._fill_derived` |
 | `Finding.id` default | first 8 characters of a UUID4 | - | `Finding` |
@@ -80,6 +82,7 @@ is given; its only output is the returned string.
 | Overall score rounding | 1 decimal place | - | `calculate` |
 | `assessed_fraction` rounding | 3 decimal places | 0 to 1 | `assessed_fraction` |
 | Module weights | from `module_weights()`; built-ins sum to 100 | - | `ScoreCalculator` |
+| Score ceilings | 89 with a warning, 59 with a critical (`SEVERITY_CEILING`); a module's own for its critical findings, from `module_ceilings()`: `log_end` 49 | score | `ScoreCalculator`; the lowest wins |
 | `SEVERITY_PENALTY` | 30, 15, 5, 0 | points | defined, not used in this item |
 | `SEVERITY_ORDER` | critical 0, warning 1, info 2, good 3 | - | sort key |
 | AI timeout, retries | 30.0, 2 | s, count | provider clients |

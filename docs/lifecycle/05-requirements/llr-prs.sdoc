@@ -44,12 +44,13 @@ UID: LLR-PRS-002
 STATUS: Active
 TITLE: ULog topics loaded
 STATEMENT: >>>
-`ULogParser.parse` passes `load_topic_names` to pyulog. The default is `REQUIRED_ULOG_TOPICS`, 17 names:
+`ULogParser.parse` passes `load_topic_names` to pyulog. The default is `REQUIRED_ULOG_TOPICS`, 20 names:
 `vehicle_angular_velocity`, `angular_velocity`, `sensor_accel`, `estimator_status`,
 `estimator_innovation_test_ratios`, `estimator_sensor_bias`, `estimator_selector_status`, `battery_status`,
 `vehicle_gps_position`, `sensor_gps`, `sensor_gnss_relative`, `esc_status`, `vehicle_status`,
-`vehicle_land_detected`, `vehicle_local_position`, `vehicle_imu_status`, `system_power`. `None` loads every
-topic in the file. Topics not in the list are not read and no warning is added.
+`vehicle_land_detected`, `vehicle_local_position`, `vehicle_imu_status`, `system_power`, and
+`vtol_vehicle_status`, `airspeed_validated` and `actuator_motors`, which only a VTOL keeps (LLR-PRS-100). `None`
+loads every topic in the file. Topics not in the list are not read and no warning is added.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
@@ -351,7 +352,7 @@ STATUS: Active
 TITLE: Dataflash parse entry and missing file
 STATEMENT: >>>
 `ArduPilotBinParser.parse` raises `FileNotFoundError` ("ArduPilot log file not found: <path>") when the path
-does not exist. Otherwise it opens the reader with `_open_reader` (pymavlink `DFReader.DFReader_binary`),
+does not exist. Otherwise it opens the reader with `_open_reader` (`BinaryReader`, LLR-PRS-095, on pymavlink's `DFReader_binary`),
 reads messages with `recv_match(type=WANTED_TYPES)` until it returns `None`, and returns
 `(topics, params, metadata)`. Exceptions from pymavlink are passed on unchanged.
 <<<
@@ -378,7 +379,7 @@ HDop, fix_type Status, gwk GWk, gms GMS. gpa (GPA, GPA2; `I`): eph HAcc, epv VAc
 (VIBE; `IMU`): vibration_x/y/z VibeX/Y/Z, clip Clip, clip0..2 Clip0..2. xkf4 (XKF4; `C`) and nkf4 (NKF4; `C`):
 sv SV, sp SP, sh SH, sm SM, svt SVT, fault_status FS, timeout_status TS, solution_status SS, gps_check_status
 GPS, primary_core PI. rate (RATE): roll RDes, pitch PDes, yaw YDes. powr (POWR): voltage5v_v Vcc, servo_rail_v
-VServo, power_flags Flags. The numbered types carry their instance in the name (`TYPE_INSTANCE`): IMU2 1,
+VServo, power_flags Flags. pos (POS): rel_home_alt RelHomeAlt. The numbered types carry their instance in the name (`TYPE_INSTANCE`): IMU2 1,
 IMU3 2, BAT2 1, GPS2 1, GPA2 1, ESC1..ESC8 0..7.
 <<<
 VERIFICATION: Test, Inspection
@@ -476,7 +477,7 @@ UID: LLR-PRS-025
 STATUS: Active
 TITLE: Dataflash clock
 STATEMENT: >>>
-`ArduPilotBinParser.parse` drops, with no warning, every family row whose time is NaN. The log origin `t0` is
+`ArduPilotBinParser.parse` drops, with the warning of LLR-PRS-048, every family row whose time is NaN. The log origin `t0` is
 the smallest time in us among all remaining family rows and all MODE, MSG, EV and ARM messages that carry a
 time (0 when there is none). Each family `timestamp` becomes `round(time - t0)` as int64. A MODE, MSG, EV or
 ARM message with no time takes the time of the last such message that had one, or 0, and is not used for the
@@ -588,8 +589,10 @@ with one row per event in time order (an arm event before a mode at the same tim
 until the first mode). When there are arm events it puts a first row at timestamp 0 with the state opposite
 to the first event, and `arming_state` is int64; with no arm events the `arming_state` column is left out. The
 arm count is the number of armed events that arrive while disarmed. When `quadplane` is true (the parser
-passes it for a Plane log whose `Q_ENABLE` is 1 or more) the frame also has `vehicle_type`: 1.0 from a mode
-whose name starts with `Q`, 2.0 from any other mode, NaN until the first mode.
+passes it for a Plane log whose `Q_ENABLE` is 1 or more) the frame also has `vehicle_type`. With `states`
+(LLR-PRS-098) it is 2.0 in forward flight and 1.0 in the other states, with a row per change, and the frame has
+`in_transition_to_fw` and `in_transition_mode`. Without, it is what `quadplane_wing` gives for the mode: NaN for `AUTO`,
+`GUIDED`, `RTL`, `AVOID_ADSB` and `LOITERALTQLAND`, which can be either, 1.0 when the name starts with `Q`, else 2.0.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers
@@ -598,6 +601,80 @@ RELATIONS:
   VALUE: HLR-PRS-011
 - TYPE: Parent
   VALUE: HLR-PRS-003
+
+[REQUIREMENT]
+UID: LLR-PRS-098
+STATUS: Active
+TITLE: QuadPlane states from the dataflash log
+STATEMENT: >>>
+`_vtol_states` returns `None` when the log has no `QTUN` with a `Trn` field, else (us, state) per change, with
+the numbers of `vtol_phases`. A `QTUN` row is forward flight when `Trn` is done and to-hover when `Trn` is the
+tailsitter's way back; else to-forward when bit 0 of `Ast` is set, and hover otherwise. Done is 2 and the way
+back 1 (on a tailsitter only) when the log has `Q_TILT_ENABLE` or `Q_TAILSIT_ENABLE`; else 4 and 3. Done without
+`Ast` is hover in a mode whose name starts with `Q`. A `QPOS` row at most `QTUN_GAP_US` = 0.5 s old with state 2
+or 3 makes it to-hover. A gap of more than 0.5 s between rows is forward flight, except in a `Q` mode other than
+`QRTL`.
+<<<
+RATIONALE: >>>
+`QTUN` is written only while the lift motors run. The rules are those of `get_mav_vtol_state` and the enums of
+`quadplane.h` (4.1), `transition.h` and `tailsitter.h` (4.2 and later).
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
+
+[REQUIREMENT]
+UID: LLR-PRS-099
+STATUS: Active
+TITLE: QuadPlane motor outputs and airspeed
+STATEMENT: >>>
+`QTUN`, `QPOS`, `ARSP` and `RCOU` are read only when the log's index has `QTUN`. `_vtol_topics` writes
+`actuator_motors` with `control[m]` for each output whose `SERVO<n>_FUNCTION` is 33 to 40 (motors 1 to 8) or 82
+to 85 (9 to 12): (pwm - `Q_M_PWM_MIN`) / (`Q_M_PWM_MAX` - `Q_M_PWM_MIN`) / `Q_M_SPIN_MAX`, held to 0 to 1, and
+nothing when the PWM range is not in the log. `airspeed_validated` comes from the `ARSP` instance `Pri` names,
+with `H` as the valid flag.
+<<<
+RATIONALE: >>>
+`RCOU` and `QTUN` are large messages. No other log pays for them.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-PRS-100
+STATUS: Active
+TITLE: VTOL topics of a ULog
+STATEMENT: >>>
+After reading, `ULogParser.parse` drops `vtol_vehicle_status`, `airspeed_validated` and `actuator_motors` when
+it loaded the default list and the log is not from a VTOL: no true `is_vtol` in `vehicle_status`, or, without
+that column, no `VT_TYPE` parameter.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-PRS-101
+STATUS: Active
+TITLE: VTOL state of a telemetry log
+STATEMENT: >>>
+`_add_vtol_state` adds `vehicle_type`, `in_transition_mode` and `in_transition_to_fw` to `vehicle_status` from
+`EXTENDED_SYS_STATE.vtol_state` (1 to forward, 2 to hover, 3 hover, 4 forward; 0 is left out), with a row at
+every time either message came. Without it, a QuadPlane (an ArduPilot HEARTBEAT of a VTOL type, or of a plane
+with `Q_ENABLE` of 1 or more) gets `vehicle_type` from `quadplane_wing` per HEARTBEAT.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
 
 [REQUIREMENT]
 UID: LLR-PRS-032
@@ -878,16 +955,13 @@ RELATIONS:
 [REQUIREMENT]
 UID: LLR-PRS-048
 STATUS: Active
-TITLE: Dataflash: no warnings and no estimator_status
+TITLE: Dataflash: warnings and no estimator_status
 STATEMENT: >>>
-`ArduPilotBinParser.parse` builds `FlightMetadata` without `parse_warnings`, so the list is always empty, and
-never produces an `estimator_status` topic.
+`ArduPilotBinParser.parse` sets `metadata.parse_warnings` to what the reader's `losses(WANTED_TYPES)` returns
+(LLR-PRS-096, 097) plus, when family rows had no time (LLR-PRS-025), "<n> messages in this log carried no time
+and were left out.". It never produces an `estimator_status` topic.
 <<<
-VERIFICATION: Test, Inspection
-VERIFICATION_NOTE: >>>
-A test checks that `estimator_status` is absent. No test checks the warning list; a review checks that the
-`FlightMetadata` call has no `parse_warnings` argument.
-<<<
+VERIFICATION: Test
 ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent
@@ -929,19 +1003,86 @@ RELATIONS:
   VALUE: HLR-PRS-012
 
 [REQUIREMENT]
-UID: LLR-PRS-049
+UID: LLR-PRS-094
 STATUS: Active
-TITLE: Text dataflash reader
+TITLE: Dataflash height above home
 STATEMENT: >>>
-`ArduPilotTextParser` is `ArduPilotBinParser` with `_open_reader` replaced: it opens pymavlink
-`DFReader.DFReader_text(path)`, with the same 0.2 share progress callback when `progress` is given, and never
-opens `DFReader_binary`. Everything after opening the reader is the binary parser's code.
+`ArduPilotBinParser.parse` produces `vehicle_local_position` from the POS messages that carry `RelHomeAlt`,
+with `timestamp` and `z` = minus `RelHomeAlt` (m, so down is positive as in PX4), and no other column. It
+adds no topic when no POS message carries the field. PX4's `z` is measured from the estimator's origin and
+this one from home; a reader that needs a height takes a difference of two samples.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-PRS-010
+
+[REQUIREMENT]
+UID: LLR-PRS-049
+STATUS: Active
+TITLE: Text dataflash reader
+STATEMENT: >>>
+`ArduPilotTextParser` is `ArduPilotBinParser` with `_open_reader` replaced: it opens
+`TextReader(path)` (LLR-PRS-097), with the same 0.2 share progress callback when `progress` is given, and never
+opens the binary reader. Everything after opening the reader is the binary parser's code.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-010
+
+[REQUIREMENT]
+UID: LLR-PRS-095
+STATUS: Active
+TITLE: Dataflash readers: no print and an incomplete message counted
+STATEMENT: >>>
+`dataflash_reader` puts a module global `print` into pymavlink's `DFReader` that writes to the module's logger
+at debug level, in place of the builtin, for every thread; `sys.stdout` is not touched. `BinaryReader` and
+`TextReader` are pymavlink's readers with `_add_msg` wrapped: an exception in it is counted per message type in
+`incomplete` and goes no further. The count starts when the file is open, because the clock search before that
+fails on GPS messages that are then read normally. `ArduPilotBinParser.parse` adds to it a message with a value
+that is not a number.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
+
+[REQUIREMENT]
+UID: LLR-PRS-096
+STATUS: Active
+TITLE: Dataflash: what the binary reader lost
+STATEMENT: >>>
+`BinaryReader.losses(wanted)` returns one sentence with the number and types of the messages counted by
+LLR-PRS-095 plus all messages of a wanted type (and PARM) whose FMT length is not 3 more than its fields add up
+to, and one sentence with the size and share of the bytes in no message of the index (file size less the sum of
+count x length). Left out of those bytes: what follows the last message when it is under 528 bytes, the limit
+pymavlink itself uses for a partly filled page, or one byte value repeated; the missing part of a last message
+cut off by the end of the file is not counted either. A sound log gives an empty list.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
+
+[REQUIREMENT]
+UID: LLR-PRS-097
+STATUS: Active
+TITLE: Dataflash: what the text reader lost
+STATEMENT: >>>
+`TextReader.losses(wanted)` returns the sentence on incomplete messages (LLR-PRS-096) and one with the number of
+lines that were skipped: lines of a type with no FMT, with too few columns, or that `DFReader_text` otherwise
+passes over. A line is counted once.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
 
 [[/SECTION]]
 
@@ -1179,7 +1320,7 @@ rebasing, in s, 2 decimals); `log_start_utc` from the first receive time when it
 None; `arm_count` = the number of rises of `arming_state` to 2; `flight_modes_used` from `_mode_names`;
 `firmware_version`, `px4_version`, `hardware_id` from `_firmware` (AUTOPILOT_VERSION release, the firmware
 banner, board and "Frame:" STATUSTEXTs); `vehicle_type` from the HEARTBEAT type (`VEHICLE_TYPES`) or else the
-banner; `airframe_id` and name from `SYS_AUTOSTART` for PX4 or from the frame parameters or "Frame:" text for
+banner; `autopilot` `"ardupilot"` or `"px4"` from the HEARTBEAT autopilot type 3 or 12, else None; `airframe_id` and name from `SYS_AUTOSTART` for PX4 or from the frame parameters or "Frame:" text for
 ArduPilot; `available_topics`; and `parse_warnings`.
 <<<
 VERIFICATION: Test

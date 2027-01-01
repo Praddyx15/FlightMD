@@ -27,7 +27,7 @@ UID: HLR-RPT-001
 STATUS: Active
 TITLE: The report identifies itself and its input
 STATEMENT: >>>
-A report (`FlightMDReport`) shall carry a `report_id` (a UUID), `schema_version` (`"1.7"`), `file_name`,
+A report (`FlightMDReport`) shall carry a `report_id` (a UUID), `schema_version` (`"1.8"`), `file_name`,
 `file_size_bytes` (bytes), `generated_at` (UTC, `YYYY-MM-DDTHH:MM:SSZ`), `processing_time_ms` and, in its
 metadata, fields for the SHA-256 of the log (`log_sha256`), the detected format (`source_format`) and a planning
 brief SHA-256 (`planning_brief_sha256`). The report item fills `report_id`, `schema_version`, `generated_at` and
@@ -86,8 +86,49 @@ TITLE: Overall score is the weighted mean of assessed modules
 STATEMENT: >>>
 The overall score shall be the mean of the `health_score` values (each held to 0 to 100) of the module results
 that are assessed and have a weight above 0, weighted by the module weights, rounded to one decimal place.
-Skipped, unassessed and zero-weight modules shall not change it. Each module's own `health_score` is used as the
-module computed it.
+Skipped, unassessed and zero-weight modules shall not change it, but for the ceilings of HLR-RPT-032. Each
+module's own `health_score` is used as the module computed it.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-011
+
+[REQUIREMENT]
+UID: HLR-RPT-032
+STATUS: Active
+TITLE: Score ceiling of a warning or critical finding
+STATEMENT: >>>
+The overall score shall be no higher than 89 when an assessed module reports a warning finding, no higher than
+59 when one reports a critical finding, and no higher than the ceiling a module declares for its own critical
+findings (49 for a log that stops in flight), whatever the weight of the module. The lowest ceiling that applies
+wins, and the label and grade shall be read for the held score. A ceiling shall never raise a score and shall
+not make one when no weighted module was assessed.
+<<<
+RATIONALE: >>>
+A mean of module scores hides a single finding: one critical in a module worth 5 points still averaged 94
+(Excellent), and a log that stops while the aircraft is in the air scored 83 (Good) (PR-059, PR-061). 89 and 59
+are the last whole points below the Excellent and Caution bands, so nothing with a warning reads Excellent and
+nothing with a critical finding reads better than Warning. The product owner set the three values.
+<<<
+VERIFICATION: Test
+ALLOCATION: report
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-011
+
+[REQUIREMENT]
+UID: HLR-RPT-033
+STATUS: Active
+TITLE: Reason for a held score
+STATEMENT: >>>
+When a ceiling of HLR-RPT-032 lowers the score, the report shall say so in a structured field: the ceiling, what
+the checks average on their own, and which finding holds the score, with one or two plain sentences that say it.
+The PDF and the command line shall print those sentences once, and the executive summary shall not repeat them.
+<<<
+RATIONALE: >>>
+A reader who sees good module scores and a low overall score must be able to tell why.
 <<<
 VERIFICATION: Test
 ALLOCATION: report
@@ -296,6 +337,22 @@ RELATIONS:
   VALUE: SYS-019
 
 [REQUIREMENT]
+UID: HLR-RPT-034
+STATUS: Active
+TITLE: Published sample report
+STATEMENT: >>>
+The item shall publish one report of the current schema version beside the schema, as
+`docs/schema/sample-report-<schema_version>.json`, made by a script from a sample log of the repository, so that
+a program that reads reports can be tested without running an analysis. Its chart arrays shall be thinned to
+keep the file below 50 KB, and it shall agree with what the analysis of that log gives now.
+<<<
+VERIFICATION: Test
+ALLOCATION: tools
+RELATIONS:
+- TYPE: Parent
+  VALUE: SYS-019
+
+[REQUIREMENT]
 UID: HLR-RPT-015
 STATUS: Active
 TITLE: Reports of older schema versions still load
@@ -372,11 +429,11 @@ STATUS: Active
 TITLE: PDF report
 STATEMENT: >>>
 `render_report_pdf` shall return an A4 PDF of a report holding: report id, time of rendering, file name and
-size, overall score and label, flight information, the executive summary, every finding (severity, title,
-category, confidence, start time, plain-English text, action, technical detail and its parameter changes), the
-parameter change sheet, a module summary, a review block and a closing statement that the report is an
-engineering analysis aid, not a regulatory or compliance document, and does not replace the judgement of a
-qualified engineer. Text from the report is HTML-escaped.
+size, overall score and label, why the score is held if it is, flight information, the executive summary, every
+finding (severity, title, category, confidence, start time, plain-English text, action, technical detail and its
+parameter changes), the parameter change sheet, a module summary, a review block and a closing statement that the
+report is an engineering analysis aid, not a regulatory or compliance document, and does not replace the
+judgement of a qualified engineer. Text from the report is HTML-escaped.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>

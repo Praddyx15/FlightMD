@@ -251,8 +251,7 @@ class TestMaintenanceHours:
             jobs.complete(rid, make_report())
         store.update_settings("Quad-1", maintenance_interval_hours=0.3)
 
-        flights = jobs.list_by_airframe_with_created_at("Quad-1")
-        status = compute_maintenance_status(store.get("Quad-1"), flights)
+        status = compute_maintenance_status(store.get("Quad-1"), jobs.flights("Quad-1"))
 
         # two distinct 600 s logs, not three
         assert status["total_flight_hours"] == pytest.approx(1200 / 3600)

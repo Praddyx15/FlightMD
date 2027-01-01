@@ -36,6 +36,7 @@ ANALYSER_KINDS = [
     (Category.OSCILLATION, "oscillation.rate_p"),
     (Category.OSCILLATION, "oscillation.rate_d"),
     (Category.OSCILLATION, "oscillation.mechanical"),
+    (Category.OSCILLATION, "oscillation.transition"),
     (Category.VIBRATION, "vibration.critical"),
     (Category.VIBRATION, "vibration.elevated"),
     (Category.VIBRATION, "vibration.clipping"),
@@ -69,6 +70,10 @@ ANALYSER_KINDS = [
     (Category.BATTERY, "battery.sag"),
     (Category.BATTERY, "battery.capacity_fade"),
     (Category.BATTERY, "battery.low"),
+    (Category.SYSTEM, "log_end.in_flight"),
+    (Category.SYSTEM, "vtol.transition_failed"),
+    (Category.SYSTEM, "vtol.transition_aborted"),
+    (Category.MOTORS, "vtol.motor_saturation"),
     (Category.PARAMETERS, "params.deprecated"),
     (Category.PARAMETERS, "params.below_range"),
     (Category.PARAMETERS, "params.above_range"),
@@ -179,3 +184,5 @@ async def test_summary_with_findings(engine, metadata):
     summary = await engine.generate_summary(metadata, findings, 45.0, "Critical")
     assert "45/100 (Critical)" in summary
     assert "CRITICAL issue(s) detected: Critical Vibration — IMU 0" in summary
+
+

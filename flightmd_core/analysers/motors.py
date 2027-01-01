@@ -19,8 +19,7 @@ import numpy as np
 
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, downsample, find_runs, run_seconds, when
-from flightmd_core.analysers.phases import flight_phases
-from flightmd_core.analysers.vehicle import vehicle_from_params
+from flightmd_core.analysers.phases import flight_phases, vtol_hover_mask
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
@@ -42,59 +41,7 @@ RPM_DROPOUT_MS = 100.0
 HOVER_BAND = 0.15      # within ±15% of the in-flight median mean-RPM
 MIN_HOVER_SAMPLES = 50
 
-# vehicle_status.vehicle_type: PX4's VEHICLE_TYPE_ROTARY_WING. The ArduPilot
-# parser writes the same value for the Q modes of a QuadPlane.
-ROTARY_WING = 1
-# lift motors need a moment to spin up when a VTOL comes back to hover
-VTOL_HOVER_SETTLE_S = 2.0
-
 _ESC_COL = re.compile(r"^esc\[(\d+)\]\.esc_(\w+)$")
-
-
-def vtol_hover_mask(topics, params, ts):
-    """For a VTOL, which of the times ts (µs) are hover on the lift motors:
-    vehicle_status says rotary wing (or is_rotary_wing on old PX4), no
-    transition is running, and that has held for VTOL_HOVER_SETTLE_S. All
-    False when a VTOL log doesn't say. None when the vehicle is not a VTOL.
-
-    @relation(LLR-ANL-096, scope=function)"""
-    status = topics.get("vehicle_status")
-    if status is None or "timestamp" not in status.columns or not len(status):
-        status = None
-    is_vtol = vehicle_from_params(params).frame == "vtol"
-    if not is_vtol and status is not None and "is_vtol" in status.columns:
-        is_vtol = bool(status["is_vtol"].fillna(0).astype(bool).any())
-    if not is_vtol:
-        return None
-
-    ts = np.asarray(ts, dtype=float)
-    hover = np.zeros(len(ts), dtype=bool)
-    if status is None:
-        return hover
-    status = status.sort_values("timestamp")
-    if "vehicle_type" in status.columns and status["vehicle_type"].notna().any():
-        rotary = (status["vehicle_type"] == ROTARY_WING).to_numpy()
-    elif "is_rotary_wing" in status.columns:
-        rotary = status["is_rotary_wing"].fillna(0).astype(bool).to_numpy()
-    else:
-        return hover
-    for col in ("in_transition_mode", "in_transition_to_fw"):
-        if col in status.columns:
-            rotary = rotary & ~status[col].fillna(0).astype(bool).to_numpy()
-
-    st = status["timestamp"].to_numpy(float)
-    # time each status row's hover state began; inf where it isn't hover
-    since = np.full(len(st), np.inf)
-    for i in range(len(st)):
-        if rotary[i]:
-            since[i] = since[i - 1] if i and rotary[i - 1] else st[i]
-    row = np.searchsorted(st, ts, side="right") - 1
-    known = row >= 0
-    hover[known] = ts[known] - since[row[known]] >= VTOL_HOVER_SETTLE_S * 1e6
-    # already hovering at the first status row: nothing to settle from
-    first = int(np.argmin(rotary)) if not rotary.all() else len(st)
-    hover[known & (row < first)] = True
-    return hover
 
 
 class MotorAnalyser(BaseAnalyser):
@@ -131,7 +78,7 @@ class MotorAnalyser(BaseAnalyser):
 
         # on a VTOL only hover is judged, and only the motors that spin in it
         lift = np.ones(rpm.shape[1], dtype=bool)
-        vtol_hover = vtol_hover_mask(topics, params, ts)
+        vtol_hover = vtol_hover_mask(topics, self.identity(params), ts)
         if vtol_hover is not None:
             in_air &= vtol_hover
             if in_air.any():

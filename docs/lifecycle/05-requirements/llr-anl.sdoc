@@ -13,7 +13,7 @@ IMPORT_FROM_FILE: @flightmd
 STATEMENT: >>>
 Low-level requirements of the analyser item, part ANL, written from the code as built: the framework in
 `flightmd_core/analysers/` (`__init__.py`, `base.py`, `registry.py`, `helpers.py`, `phases.py`, `vehicle.py`),
-the checks `gps.py`, `battery.py`, `motors.py`, `power.py` and `parameters.py`, the data files
+the checks `gps.py`, `battery.py`, `motors.py`, `power.py`, `log_end.py` and `parameters.py`, the data files
 `flightmd_core/data/param_safe_ranges.json` and `flightmd_core/data/param_tables/*.json`, and the generator
 `scripts/gen_param_tables.py`. Timestamps are log-relative microseconds (written "us" here). Where the code does
 less than its parent asks, the statement says what the code does. The design, with the table of every threshold,
@@ -133,9 +133,9 @@ STATUS: Active
 TITLE: Built-in list and order
 STATEMENT: >>>
 `registry.BUILTINS` lists, in this order, `OscillationAnalyser`, `VibrationAnalyser`, `EKFAnalyser`,
-`BatteryAnalyser`, `GPSAnalyser`, `ParameterAnalyser`, `MotorAnalyser`, `AscentProfileAnalyser`, `PowerAnalyser`.
-`analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package `flightmd_core.analysers`
-re-exports the nine classes and `load_analysers`.
+`BatteryAnalyser`, `GPSAnalyser`, `ParameterAnalyser`, `MotorAnalyser`, `AscentProfileAnalyser`, `PowerAnalyser`,
+`LogEndAnalyser`, `VtolAnalyser`. `analyser_classes()` returns `BUILTINS` followed by `plugin_classes()`. The package
+`flightmd_core.analysers` re-exports the eleven classes and `load_analysers`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -186,9 +186,10 @@ UID: LLR-ANL-010
 STATUS: Active
 TITLE: load_analysers
 STATEMENT: >>>
-`load_analysers(metadata=None)` constructs one new instance of every class of `analyser_classes()`, sets its
-`metadata` attribute to the argument and returns the instances in order. A class whose constructor raises any
-`Exception` is left out and a warning naming it is logged.
+`load_analysers(metadata=None, vehicle=None)` constructs one new instance of every class of
+`analyser_classes()`, sets its `metadata` and `vehicle` attributes to the arguments and returns the instances in
+order. A class whose constructor raises any `Exception` is left out and a warning naming it is logged.
+LLR-ANL-121 says which others are left out.
 <<<
 VERIFICATION: Test, Inspection
 VERIFICATION_NOTE: >>>
@@ -209,7 +210,7 @@ TITLE: module_weights and the built-in weights
 STATEMENT: >>>
 `module_weights()` returns `{name: float(weight)}` for every class of `analyser_classes()` whose `weight` is
 truthy and above 0. The class weights of this part are `GPSAnalyser` 15.0, `BatteryAnalyser` 15.0,
-`MotorAnalyser` 5.0, `ParameterAnalyser` 5.0 and `PowerAnalyser` 0.0; with the oscillation, vibration and EKF
+`MotorAnalyser` 5.0, `ParameterAnalyser` 5.0, `PowerAnalyser` 0.0 and `LogEndAnalyser` 0.0; with the oscillation, vibration and EKF
 weights of 20.0 each the built-in total is 100.0. A plugin's weight is included as declared, with no rescaling.
 <<<
 VERIFICATION: Test
@@ -217,6 +218,24 @@ ALLOCATION: analysers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-ANL-006
+
+[REQUIREMENT]
+UID: LLR-ANL-113
+STATUS: Active
+TITLE: Score ceilings
+STATEMENT: >>>
+`BaseAnalyser.critical_ceiling` is None unless a class sets it. `module_ceilings()` returns
+`{name: float(critical_ceiling)}` for every class of `analyser_classes()` whose `critical_ceiling` is not
+None. `LogEndAnalyser.critical_ceiling` is 49.0, the top of the lowest row of the score bands, and no other
+built-in class sets one.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-006
+- TYPE: Parent
+  VALUE: HLR-ANL-027
 
 [[/SECTION]]
 
@@ -470,7 +489,7 @@ STATEMENT: >>>
 `ATC_`, `INS_`, `AHRS_`, `SYSID_`, `SERVO1_`, `ARMING_CHECK`, `BATT_MONITOR`, `RLL2SRV_`, `Q_ENABLE`,
 `FRAME_CLASS`; else `Vehicle("px4", frame)` when any name starts with one of `MAV_TYPE`, `SYS_AUTOSTART`,
 `EKF2_`, `MPC_`, `MC_`, `COM_`, `NAV_DLL_`; else `Vehicle("unknown", "unknown")`. `Vehicle` is a frozen record
-of `autopilot` and `frame`.
+of `autopilot`, `frame` and `vtol_kind` (None unless given). Only `identify_vehicle` (LLR-ANL-115) calls it.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -519,12 +538,87 @@ UID: LLR-ANL-028
 STATUS: Active
 TITLE: Rate gain names
 STATEMENT: >>>
-`rate_gain_names(vehicle, axis)` returns the `(P name, D name)` pair from `RATE_GAINS` for the vehicle's
-`(autopilot, frame)` and the axis `roll`, `pitch` or `yaw`, and `(None, None)` for any other vehicle or axis.
-The table holds PX4 multirotor (`MC_ROLLRATE_P`/`_D`, `MC_PITCHRATE_P`/`_D`, `MC_YAWRATE_P`/`_D`), PX4
-fixed_wing (`FW_RR_P`, `FW_PR_P`, `FW_YR_P`, no D), ArduPilot multirotor (`ATC_RAT_RLL_P`/`_D`,
-`ATC_RAT_PIT_P`/`_D`, `ATC_RAT_YAW_P`/`_D`) and ArduPilot fixed_wing (`RLL_RATE_P`/`_D`, `PTCH_RATE_P`/`_D`, no
-yaw gain).
+`rate_gain_names(vehicle, axis, params)` picks a `(P name, D name)` pair (LLR-ANL-128) from those `RATE_GAINS` has
+for the vehicle's `(autopilot, frame)` and the axis `roll`, `pitch` or `yaw`, with `None` for a D name that
+`params`, when it has any, does not hold, and returns `(None, None)` when no pair fits or for any other vehicle or
+axis. The table holds PX4 multirotor (`MC_ROLLRATE_P`/`_D`, `MC_PITCHRATE_P`/`_D`, `MC_YAWRATE_P`/`_D`), PX4
+fixed_wing (`FW_RR_P`/`_D`, `FW_PR_P`/`_D`, `FW_YR_P`/`_D`), ArduPilot multirotor (`ATC_RAT_RLL_P`/`_D`,
+`ATC_RAT_PIT_P`/`_D`, `ATC_RAT_YAW_P`/`_D`, or `RATE_RLL_P`/`_D` and so on) and ArduPilot fixed_wing (`RLL_RATE_P`/`_D` or `RLL2SRV_P`/`_D`,
+`PTCH_RATE_P`/`_D` or `PTCH2SRV_P`/`_D`, no yaw gain).
+<<<
+RATIONALE: >>>
+Names checked in the firmware sources: ArduPlane 4.0.9 has `RLL2SRV_*`, 4.1.6 and later `RLL_RATE_*`; ArduCopter
+has `ATC_RAT_*` since 3.4 and `RATE_*` before; PX4 has the `FW_*_D` gains from 1.14. Going by what the log holds needs no version
+string.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-115
+STATUS: Active
+TITLE: identify_vehicle: the sources and their order
+STATEMENT: >>>
+`identify_vehicle(metadata, params)` returns a `Vehicle` and a list of warnings. The autopilot is that of the
+first source that says one: `metadata.firmware_version`, when it starts with an ArduPilot vehicle name or
+`APM:`, `PX4`, or Betaflight, Cleanflight, INAV or EmuFlight (the last four are `betaflight`);
+`metadata.autopilot`, which the telemetry parser sets from the HEARTBEAT; `metadata.source_format` (`px4_ulog`;
+`ardupilot_bin`, `ardupilot_log`; `betaflight_bbl`; `dji_txt`); `vehicle_from_params(params)`. With none it is
+`Vehicle("unknown", "unknown")`. The frame of a PX4 log is that of `_px4_frame`, but vtol when
+`metadata.vehicle_type` says so and the frame of `metadata.vehicle_type` when the parameters give none. The
+frame of an ArduPilot log is that of `metadata.vehicle_type` (copter and helicopter multirotor, plane
+fixed_wing, rover and boat rover), except that a plane with `Q_ENABLE` of 1 or more is vtol, and that of
+`_ardupilot_frame` when the type gives none. Parameters named like the other autopilot's are not read for the
+frame.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-116
+STATUS: Active
+TITLE: Warning when the sources disagree
+STATEMENT: >>>
+For each later source that names another autopilot than the one that decided, `identify_vehicle` adds one
+warning with both sources in words and the autopilot whose checks and advice apply. `run_analysis` appends them
+to `metadata.parse_warnings` and sets `metadata.autopilot`, `vehicle_frame` and `vtol_kind` from the result.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-117
+STATUS: Active
+TITLE: Kind of VTOL
+STATEMENT: >>>
+For a vtol frame `identify_vehicle` sets `vtol_kind`: on PX4 from `VT_TYPE` (0 tailsitter, 1 tiltrotor, 2
+standard, else None); on ArduPilot `tailsitter` when `Q_TAILSIT_ENABLE` is above 0, or, in a parameter set
+without it (before 4.2), when `Q_FRAME_CLASS` is 10 or `Q_TAILSIT_MOTMX` is above 0; else `tiltrotor` when
+`Q_TILT_ENABLE`, or without it `Q_TILT_MASK`, is above 0; else `standard` with `Q_ENABLE` of 1 or more.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-118
+STATUS: Active
+TITLE: Every check uses the identified vehicle
+STATEMENT: >>>
+`load_analysers(metadata, vehicle)` sets `vehicle` on every instance. `BaseAnalyser.identity(params)` returns
+it, or, when a check is run outside the pipeline and it is None, the vehicle `identify_vehicle` gives for the
+check's own `metadata` and the parameters. No check calls `vehicle_from_params`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
@@ -1260,15 +1354,12 @@ RELATIONS:
 [REQUIREMENT]
 UID: LLR-ANL-096
 STATUS: Active
-TITLE: Hover phases of a VTOL
+TITLE: Settled hover of a VTOL
 STATEMENT: >>>
-`vtol_hover_mask(topics, params, ts)` returns `None` when the frame of `vehicle_from_params` (LLR-ANL-025) is
-not `vtol` and `vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per
-time in `ts` (us), true where the latest `vehicle_status` row at or before that time is hover and hover has held
-for `VTOL_HOVER_SETTLE_S` = 2.0 s or more, or has held since the first status row. A status row is hover when
-`vehicle_type` is `ROTARY_WING` = 1 (when that column has a value; else when `is_rotary_wing` is true) and
-neither `in_transition_mode` nor `in_transition_to_fw` is true. The mask is all false when there is no
-`vehicle_status` with a `timestamp`, or it has neither column.
+`vtol_hover_mask(topics, vehicle, ts)` in `phases.py` returns `None` when the vehicle's frame is not `vtol` and
+`vehicle_status` has no `is_vtol` column with a true value. For a VTOL it returns a boolean per time in `ts`
+(us), true inside a hover run of `vtol_phases` (LLR-ANL-119) from `VTOL_HOVER_SETTLE_S` = 2.0 s after its start,
+or from its start when it is the first run of the log. It is all false when `vtol_phases` returns `None`.
 <<<
 RATIONALE: >>>
 A VTOL stops its lift motors in forward flight and its pusher in hover. Read as a multirotor, a public
@@ -1300,6 +1391,206 @@ RELATIONS:
   VALUE: HLR-ANL-017
 - TYPE: Parent
   VALUE: HLR-ANL-018
+
+[REQUIREMENT]
+UID: LLR-ANL-119
+STATUS: Active
+TITLE: Phases of a VTOL
+STATEMENT: >>>
+`vtol_phases(topics, vehicle)` returns `None` for a vehicle that is not a VTOL (LLR-ANL-096), for a log without
+`vehicle_status` rows, and for one whose status never gives a state. Otherwise it returns `VtolPhases` with
+`runs`, a list of (state, start us, end us) in time order without gaps, the last one ending at +infinity. The
+state of a status row is `HOVER` (3) when `vehicle_type` is 1, `FORWARD` (4) when it is 2 and `UNKNOWN` (0)
+otherwise; without a value in that column, `HOVER` or `FORWARD` by `is_rotary_wing`. `in_transition_mode` makes
+it `TO_HOVER` (2) and `in_transition_to_fw` makes it `TO_FORWARD` (1). `VtolPhases.mask(ts, *states)` is true
+for the times inside runs of those states; `within(windows, end)` cuts the runs down to the windows.
+<<<
+RATIONALE: >>>
+Every parser writes the state into `vehicle_status` under PX4's names (LLR-PRS-098, 101), so there is one place
+that reads it.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-028
+
+[REQUIREMENT]
+UID: LLR-ANL-128
+STATUS: Active
+TITLE: The names this log uses
+STATEMENT: >>>
+`names_in_log(options, params)` takes the names one thing has had, as tuples with the newest firmware's first, and
+returns the first tuple whose first name is in `params`. When `params` is empty it returns the only tuple there
+is, and nothing when there are several; otherwise it returns nothing.
+<<<
+RATIONALE: >>>
+A log without parameters cannot tell which side of a rename its firmware is on, so no name is better than a name
+the vehicle may not have (PR-066).
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-120
+STATUS: Active
+TITLE: Rate gains of a VTOL by phase
+STATEMENT: >>>
+`vtol_rate_gain_names(vehicle, axis, phase, params)` returns the P and D names of the first pair of
+`VTOL_RATE_GAINS` whose P name is in `params`, with `None` for a D name that is not in `params`, and `(None,
+None)` when no pair fits. Hover: `MC_<AXIS>RATE_P/D` on PX4 and `Q_A_RAT_RLL/PIT/YAW_P/D` on ArduPilot. Forward:
+`FW_RR_P/D`, `FW_PR_P/D` and `FW_YR_P/D` on PX4; `RLL_RATE_P/D` and `PTCH_RATE_P/D`, else `RLL2SRV_P/D` and
+`PTCH2SRV_P/D`, on ArduPilot, and none for yaw.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-DYN-025
+- TYPE: Parent
+  VALUE: HLR-ANL-008
+
+[REQUIREMENT]
+UID: LLR-ANL-121
+STATUS: Active
+TITLE: Modules for some frames only
+STATEMENT: >>>
+`load_analysers` leaves out a module whose `frames` attribute is a tuple without the frame of the vehicle it was
+given. `frames` is `None` on `BaseAnalyser`, which means every vehicle, and so does calling it without a
+vehicle.
+<<<
+RATIONALE: >>>
+A copter's report should not list a VTOL check as not assessed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-004
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-122
+STATUS: Active
+TITLE: VTOL check result
+STATEMENT: >>>
+`VtolAnalyser` (`vtol`, weight 0, frames `vtol`) returns a skipped result when `vtol_phases` returns `None`.
+Otherwise its `AnalyserResult.vtol` holds the kind, the runs of hover, forward flight and transitions inside the
+in-air windows (s, 3 places), the seconds of hover, forward flight and transition, and what LLR-ANL-123 to 127
+give. Its module score is 100 less 30 per critical and 15 per warning finding, and the key metrics repeat the
+headline numbers.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-123
+STATUS: Active
+TITLE: Transitions
+STATEMENT: >>>
+Each `TO_FORWARD` or `TO_HOVER` run that starts in the air is one transition. It is `completed` when the run
+after it is `FORWARD` or `HOVER` respectively, `unfinished` when no run follows, else `aborted`. A `TO_FORWARD`
+run that follows forward flight is the lift motors helping a slow aircraft and counts as forward flight. A
+`HOVER` run followed directly by `FORWARD`, or the reverse after `MIN_FORWARD_S` = 5.0 s in the air, is a
+completed transition without a duration.
+<<<
+RATIONALE: >>>
+ArduPlane sets the same field for assistance as for a transition (`assisted_flight` in `quadplane.cpp`). Logs
+before ArduPlane 4.1 and telemetry logs without a VTOL state only show that the mode changed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-124
+STATUS: Active
+TITLE: Transition numbers
+STATEMENT: >>>
+The duration is the length of the run in s (1 place), `None` when the log starts or ends inside it. The height
+lost is the height at the start less the lowest height during the run, not below 0, from
+`vehicle_local_position.z`, else `vehicle_global_position.alt`. Airspeed comes from `airspeed_validated` only,
+leaving out rows its valid flag rejects: the sample nearest the start within 1 s, and for a transition to
+forward flight the highest during the run. What has no data, or belongs to a run without a duration, is `None`,
+and the reason is added to `not_available`.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-125
+STATUS: Active
+TITLE: Failed and aborted transitions
+STATEMENT: >>>
+An aborted or unfinished transition to forward flight is `failed` when a logged message matches "transition
+failed", "quadchute" or "quad-chute" in any case, or `fixed_wing_system_failure` or `vtol_transition_failsafe`
+of `vtol_vehicle_status` turns true, from its start to `GAVE_UP_MARGIN_US` = 2 s after its end. A failed one
+gives the finding `vtol.transition_failed` (critical), an aborted one `vtol.transition_aborted` (info), both
+with the time window and the numbers the log has.
+<<<
+RATIONALE: >>>
+The messages are those of ArduPlane `quadplane.cpp` and PX4 `vtol_att_control_main.cpp` (1.13 to 1.16), which
+send them at their own critical level. A pilot may call a transition off, so without a message it is not a
+failure.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-126
+STATUS: Active
+TITLE: Lift motors in hover
+STATEMENT: >>>
+From `actuator_motors` (`control[i]`, 0 to 1) at the times of settled hover in the air, when those add up to
+`MIN_HOVER_S` = 5.0 s or more, the check gives each motor its median and 99th percentile output in percent, the
+headroom (100 less that percentile) and the seconds at or above `SATURATED_AT` = 0.99. Left out are motors with
+a median below `IDLE_OUTPUT` = 0.05 and, except on a tailsitter, PX4 rotors whose `CA_ROTOR<i>_AX` is above 0.5
+in size. A motor at its limit for `SATURATED_S` = 1.0 s without a break gives the finding
+`vtol.motor_saturation` (warning).
+<<<
+RATIONALE: >>>
+1 s is how long ArduPilot's own thrust loss check waits (`THRUST_LOSS_CHECK_TRIGGER_SEC` in `crash_check.cpp`);
+a shorter burst is ordinary attitude control. 0.99 allows for outputs logged in whole microseconds.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
+
+[REQUIREMENT]
+UID: LLR-ANL-127
+STATUS: Active
+TITLE: Battery in hover
+STATEMENT: >>>
+`pack_resistance(topics, params)` in `battery.py` gives the samples, the pack resistance and the cell count the
+battery check itself works with (LLR-ANL-048). The VTOL check reports the median current over settled hover of
+`MIN_HOVER_S` or more, and resistance x that current / cells as the sag per cell (V, 3 places). Without a
+resistance above zero only the current is given. No finding is made from it.
+<<<
+RATIONALE: >>>
+The battery check already judges the sag at the peak current; this number says what hovering alone costs.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-029
 
 [[/SECTION]]
 
@@ -1397,6 +1688,156 @@ RELATIONS:
   VALUE: HLR-ANL-012
 - TYPE: Parent
   VALUE: HLR-ANL-019
+
+[[/SECTION]]
+
+[[SECTION]]
+TITLE: End of the log check (flightmd_core/analysers/log_end.py)
+
+[REQUIREMENT]
+UID: LLR-ANL-107
+STATUS: Active
+TITLE: LogEndAnalyser declaration and the logs it does not judge
+STATEMENT: >>>
+`LogEndAnalyser` has `name` `"log_end"`, `display_name` `"End of the Log"`, `weight` 0.0, no required topic and
+`formats` `["px4_ulog", "ardupilot_bin", "ardupilot_log"]`, so a log of another format gets the skip of
+LLR-ANL-003. `analyse` returns `_skip("A ground or water vehicle has no flight for the log to stop in.")` when
+the metadata's `vehicle_type`, in lower case, is one of `GROUND_VEHICLES` (rover, boat, sub, antennatracker),
+and `_skip("No arming or landing record, so the end of the log cannot be judged.")` when LLR-ANL-108 gives
+None for both states.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-108
+STATUS: Active
+TITLE: Armed and flying at the last row
+STATEMENT: >>>
+`_armed(topics)` reads `arming_state` of the first of `vehicle_status`, `vehicle_status_0` that has rows, NaN
+rows dropped, sorted by time. It returns `(None, None)` when there is no such column or no row, `(False, None)`
+when the last row is not `ARMED` (2), else `(True, t)` with `t` the time of the first row of the run of armed
+rows that ends the table. `_flying(topics)` does the same from `landed` of `vehicle_land_detected` (or
+`_0`): a row is on the ground when `landed` is true or, where the columns exist, `ground_contact` or
+`maybe_landed` is above 0; it returns `(False, None)` when the last row is on the ground, else `(True, t)` for
+the run of flying rows that ends the table. `LogEndAnalyser.analyse` returns a result with no finding when
+either state is False.
+<<<
+RATIONALE: >>>
+A disarm or a landing anywhere before the end, even half a second before it, is an ending the pilot or the
+autopilot chose. Only the last row matters: the tables are event records in an ArduPilot log and may be
+minutes old.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-109
+STATUS: Active
+TITLE: Height sources
+STATEMENT: >>>
+`_heights(topics)` returns the sources in this order, each with 2 or more rows after NaN rows are dropped and
+the rest sorted by time: "estimator", threshold `MIN_HEIGHT_M` (5.0 m), height `-z` of
+`vehicle_local_position` (or `_0`), keeping only rows with `z_valid` above 0 where that column exists; "GPS",
+threshold `MIN_GPS_HEIGHT_M` (15.0 m), height `alt / 1000` of `vehicle_gps_position` (or `_0`), keeping only
+rows with `fix_type` 3 or more where that column exists. `LogEndAnalyser.analyse` takes the end of the log as
+the latest `timestamp` of any table and uses the first source whose last sample is no more than `FRESH_S`
+(2.0 s) before it. It returns `_skip("No height data, so the end of the log cannot be judged.")` when there is
+no source and `_skip("The height record stops before the log does, so its end cannot be judged.")` when none
+is fresh.
+<<<
+RATIONALE: >>>
+A GPS altitude wandered by 7.8 m on the ground in one public PX4 log, so alone it needs three times the margin.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-110
+STATUS: Active
+TITLE: Height above the take-off point and ground speed
+STATEMENT: >>>
+The ground height is the height of the first sample at or after the start of the final flying run of
+LLR-ANL-108 (the final armed run when there is no landing record), or of the last sample when none follows.
+The height at the end is the last sample less the ground height. `LogEndAnalyser.analyse` returns a result
+with no finding when the lowest sample of the last `HEIGHT_WINDOW_S` (1.0 s) of height data, less the ground
+height, is below the source's threshold.
+
+`_ground_speed(topics, end_us)` takes the rows of `vehicle_gps_position` (or `_0`) with `lat` and `lon`
+(1e-7 degrees) not both 0 and, where the column exists, `fix_type` 3 or more. It returns None when there is no
+such row, when the last one is more than `FRESH_S` before the end of the log, or when the rows of the last
+`RATE_WINDOW_S` (3.0 s) span less than `RATE_MIN_SPAN_S` (1.0 s); else the distance between the first and the
+last of those rows (flat-earth, radius 6 371 000 m) divided by their span. When the log has no landing record
+and the speed is None or below `MIN_SPEED_MS` (3.0 m/s), `analyse` returns `_skip("Armed and above the take-off
+point at the end of the log, with no landing record and no clear movement, so it cannot be told from a landing
+on higher ground.")`.
+<<<
+RATIONALE: >>>
+Measured from where the flight began, a landing lower down reads negative and an estimator origin far from the
+field does not matter. Without a land detector an aircraft that was put down on higher ground and unplugged
+while armed looks the same as one hovering; only one that is still travelling is clear.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+
+[REQUIREMENT]
+UID: LLR-ANL-111
+STATUS: Active
+TITLE: log_end.in_flight
+STATEMENT: >>>
+When no earlier rule returned, `LogEndAnalyser.analyse` makes one CRITICAL finding of category SYSTEM and kind
+`log_end.in_flight`, titled "Log Stops in Flight (<height, 1 decimal> m Above Take-off)". The text gives the
+time the log stops; the state ("it was armed and the land detector's last state is flying", the land
+detector's state with "this log has no arming record", or armed and the ground speed with "this log has no
+landing record"); the source and the height above the take-off point; the vertical rate over the last
+`RATE_WINDOW_S` of height data when those samples span `RATE_MIN_SPAN_S` or more ("holding its height" below
+`STEADY_MS`, 0.2 m/s, else climbing or descending at the rate); that no landing or disarm is recorded before
+the end; and the last readings of LLR-ANL-112. The recommendation is a fixed text: inspect the power path to
+the flight controller, and when the aircraft landed normally treat the file as not whole. Neither text names a
+cause. Confidence is `confidence((height - threshold) / threshold, quality=q)` with `q` 1.0 when the log says
+both armed and flying and 0.8 when it has only one of the two records. The window runs from the first sample
+of the rate window to the end of the log.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+- TYPE: Parent
+  VALUE: HLR-ANL-011
+
+[REQUIREMENT]
+UID: LLR-ANL-112
+STATUS: Active
+TITLE: End of the log result and last readings
+STATEMENT: >>>
+`LogEndAnalyser._result` returns `key_metrics` with `ended_in_flight` (1.0 with the finding, else 0.0) and,
+when a height was measured, `end_height_m` (1 decimal), and `health_score` 0.0 with the finding, else 100.0.
+`_last_readings(topics, end_us)` takes the last finite value, no more than `FRESH_S` before the end of the log,
+of `voltage_v` and `current_a` of `battery_status` (or `_0`) and of `voltage5v_v` of `system_power` (or `_0`).
+It returns " Last readings: battery <V, 2 decimals> V at <A, 1 decimal> A, board supply <V, 2 decimals> V."
+with the battery part only for a voltage above 0, the current only when it is 0 or more, and the board part
+only for a voltage above 0; and an empty string when there is neither.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-027
+- TYPE: Parent
+  VALUE: HLR-ANL-012
 
 [[/SECTION]]
 
@@ -1527,8 +1968,8 @@ TITLE: ParameterAnalyser declaration and set-up
 STATEMENT: >>>
 `ParameterAnalyser` has `name` `"parameters"`, `display_name` `"Parameter Analysis"`, no required topic,
 `weight` 5.0 and `is_applicable` always `True`. `analyse` returns `_skip("No parameters found in log.")` for an
-empty parameter set. It takes the vehicle from `vehicle_from_params`, uses autopilot `"px4"` when that is
-`"unknown"`, keeps the parameters that are real numbers and finite, converted with `f32`, and takes the table
+empty parameter set. It takes the vehicle from `identity(params)` (LLR-ANL-118) and returns a skipped result
+that says why when the autopilot is neither `"px4"` nor `"ardupilot"`. It keeps the parameters that are real numbers and finite, converted with `f32`, and takes the table
 from `pick_table(autopilot, ap_vehicle(...), firmware_series(...), is_prerelease(...))` and the recommended
 ranges of that autopilot.
 <<<
@@ -1546,7 +1987,7 @@ STATUS: Active
 TITLE: Parameter loop, health score and key metrics
 STATEMENT: >>>
 `ParameterAnalyser.analyse` runs `_range_check` on every kept parameter except those the table marks
-`read_only` and, on a PX4 fixed_wing or rover, those whose name starts with `MC_` or `MPC_`; then evaluates
+`read_only`, those of LLR-ANL-114 and, on a PX4 fixed_wing or rover, those whose name starts with `MC_` or `MPC_`; then evaluates
 each entry of `DANGEROUS_COMBOS` of the same autopilot, leaving out on a PX4 fixed_wing or rover the entries
 that name an `MC_` or `MPC_` parameter. It subtracts 30.0 per CRITICAL and 15.0 per WARNING finding from 100.0
 and returns `health_score = max(0.0, ...)` and `key_metrics` `param_count` (all parameters in the log),
@@ -1562,6 +2003,29 @@ RELATIONS:
   VALUE: HLR-ANL-011
 - TYPE: Parent
   VALUE: HLR-ANL-012
+
+[REQUIREMENT]
+UID: LLR-ANL-114
+STATUS: Active
+TITLE: PX4 counters the firmware writes
+STATEMENT: >>>
+`PX4_FIRMWARE_COUNTERS` is the set `LND_FLIGHT_T_HI`, `LND_FLIGHT_T_LO`, `COM_FLIGHT_UUID`. When the autopilot
+is PX4, `ParameterAnalyser.analyse` makes no range finding and no change-sheet entry for a parameter of that
+set, whatever its value. The set is by exact name: every other parameter, `COM_POWER_COUNT` and
+`COM_FLT_TIME_MAX` included, is checked as before.
+<<<
+RATIONALE: >>>
+PX4 writes these itself; its source marks them volatile, category system. `LND_FLIGHT_T_HI` and
+`LND_FLIGHT_T_LO` are the two halves of the total flight time in microseconds, an unsigned 64-bit count kept
+in two signed 32-bit parameters, so the low half is negative half of the time; the metadata still gives a
+minimum of 0. On one public PX4 log `LND_FLIGHT_T_LO` = -1300640000 was a critical finding with the advice to
+set it to 0 (PR-060). The shipped tables do not carry the volatile mark, so the names are listed.
+<<<
+VERIFICATION: Test
+ALLOCATION: analysers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-ANL-021
 
 [REQUIREMENT]
 UID: LLR-ANL-079

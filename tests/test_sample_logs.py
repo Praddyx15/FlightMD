@@ -60,6 +60,22 @@ async def test_flawed_sample_trips_oscillation_and_gps_findings(ext):
     assert "GPS" in titles
 
 
+# covers: HLR-RPT-034, LLR-RPT-070
+@pytest.mark.asyncio
+async def test_published_sample_report_is_up_to_date():
+    from flightmd_core.models.findings import FlightMDReport
+
+    report = await _analyse(_sample_path("flawed", "bin"))
+    version = FlightMDReport.model_fields["schema_version"].default
+    path = os.path.join(os.path.dirname(__file__), "..", "docs", "schema", f"sample-report-{version}.json")
+    with open(path, encoding="utf-8") as f:
+        sample = json.load(f)
+    hint = "run scripts/export_sample_report.py"
+    assert sample["overall_score"] == pytest.approx(report.overall_score, abs=0.5), hint
+    assert [f["kind"] for f in sample["findings"]] == [f.kind for f in report.findings], hint
+    assert [r["analyser"] for r in sample["analyser_results"]] == [r.analyser for r in report.analyser_results], hint
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("ext", FORMATS.keys())
 async def test_flawed_sample_key_metrics_show_the_underlying_drift(ext):
@@ -268,7 +284,7 @@ async def test_second_run_uses_the_topic_cache(tmp_path, monkeypatch):
     assert second.metadata.parse_warnings == first.metadata.parse_warnings
 
 
-# covers: HLR-INT-021, LLR-INT-059, LLR-INT-063
+# covers: HLR-INT-021, HLR-RPT-033, LLR-INT-059, LLR-INT-063, LLR-INT-064
 def test_cli_analyse_writes_every_export(tmp_path, capsys):
     out = {ext: tmp_path / f"r.{ext}" for ext in ("json", "gpx", "kml")}
     rc = cli_main(["analyse", _sample_path("flawed", "bin"), "--json", str(out["json"]),
@@ -278,6 +294,12 @@ def test_cli_analyse_writes_every_export(tmp_path, capsys):
     assert b"<trkpt" in out["gpx"].read_bytes()
     assert b"<LineString>" in out["kml"].read_bytes()
     assert not list(tmp_path.glob("*.part"))
+    # the console says why the score is held, the summary in the report doesn't
+    report = json.loads(out["json"].read_text(encoding="utf-8"))
+    printed = capsys.readouterr().out
+    assert printed.count(report["score_hold"]["reason"]) == 1
+    assert "held" not in report["executive_summary"]
+    assert f"[WARNING] {report['findings'][0]['title']}" in printed
 
 
 # covers: HLR-INT-021, LLR-INT-063
@@ -307,6 +329,24 @@ def test_cli_compare(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "score" in out
     assert "resolved:" in out
+    assert "note:" not in out
+
+
+# covers: HLR-INT-023, LLR-INT-073
+@pytest.mark.parametrize("before, after, noted", [
+    ("1.7", "1.8", True), ("1.8", "1.7", True), (None, "1.8", True), ("1.7", "1.10", True),
+    ("1.8", "1.10", False), ("1.6", "1.7", False), (None, "1.7", False),
+])
+def test_cli_compare_across_the_new_scoring(tmp_path, capsys, before, after, noted):
+    paths = []
+    for name, version in (("a", before), ("b", after)):
+        report = {"file_name": f"{name}.ulg", "overall_score": 91.0, "schema_version": version}
+        if version is None:
+            del report["schema_version"]   # from before reports had one
+        paths.append(tmp_path / f"{name}.json")
+        paths[-1].write_text(json.dumps(report), encoding="utf-8")
+    assert cli_main(["compare", *map(str, paths)]) == 0
+    assert capsys.readouterr().out.count("findings could hold the overall score down") == noted
 
 
 # covers: HLR-INT-023, LLR-INT-068

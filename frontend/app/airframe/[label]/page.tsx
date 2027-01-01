@@ -6,9 +6,9 @@ import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeftRight, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AirframeAuthError, getAirframeConfig, getAppliedChanges, getTrends } from "@/lib/api";
-import type { AirframeConfigResponse, ChangeRecord, TrendsResponse } from "@/lib/types";
+import type { AirframeConfigResponse, ChangesPage, TrendsResponse } from "@/lib/types";
 import { fmtDateTime, fmtScore } from "@/lib/format";
-import { TONE_CLASSES, scoreColour, scoreTone } from "@/lib/utils";
+import { TONE_CLASSES, findingsHoldScore, scoreColour, scoreTone } from "@/lib/utils";
 import { useErrorText } from "@/lib/errors";
 import { useLabels } from "@/lib/useLabels";
 import { useUnits } from "@/lib/units";
@@ -32,7 +32,7 @@ type Load =
   | { phase: "locked"; error: AirframeAuthError }
   | { phase: "error"; message: string }
   // changes is null when the API doesn't have the endpoint (older server)
-  | { phase: "ready"; trends: TrendsResponse; config: AirframeConfigResponse; changes: ChangeRecord[] | null };
+  | { phase: "ready"; trends: TrendsResponse; config: AirframeConfigResponse; changes: ChangesPage | null };
 
 export default function AirframeTrendsPage() {
   const t = useTranslations("airframe");
@@ -46,11 +46,13 @@ export default function AirframeTrendsPage() {
   const [load, setLoad] = useState<Load>({ phase: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
+  const [older, setOlder] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
   useEffect(() => {
     if (!label) return;
     let cancelled = false;
     setLoad({ phase: "loading" });
+    setOlder({ busy: false, error: null });
     (async () => {
       const [tr, c, ch] = await Promise.allSettled([getTrends(label), getAirframeConfig(label), getAppliedChanges(label)]);
       if (cancelled) return;
@@ -101,6 +103,25 @@ export default function AirframeTrendsPage() {
   const { trends, config, changes } = load;
   const setConfig = (c: AirframeConfigResponse) => setLoad({ ...load, config: c });
   const flights = trends.flights;
+  // flights keep their number in the whole history while only the newest are loaded
+  const skipped = Math.max(0, trends.flight_count - flights.length);
+
+  async function loadOlder() {
+    const before = flights[0].report_id;
+    setOlder({ busy: true, error: null });
+    try {
+      const page = await getTrends(trends.airframe_label, before);
+      setLoad((prev) =>
+        // another airframe, or a reload, may have taken over in the meantime
+        prev.phase === "ready" && prev.trends.flights[0]?.report_id === before
+          ? { ...prev, trends: { ...page, flights: [...page.flights, ...prev.trends.flights] } }
+          : prev
+      );
+      setOlder({ busy: false, error: null });
+    } catch (e) {
+      setOlder({ busy: false, error: errText(e, "trends") });
+    }
+  }
 
   function toggleSelect(id: string) {
     setSelected((prev) => {
@@ -159,7 +180,10 @@ export default function AirframeTrendsPage() {
     );
   }
 
-  const scorePoints: TrendSeriesPoint[] = flights.map((f, i) => ({ x: i, y: f.overall_score, label: f.file_name }));
+  const scorePoints: TrendSeriesPoint[] = flights.map((f, i) => ({ x: skipped + i, y: f.overall_score, label: f.file_name }));
+  // first flight scored under the 1.8 rule, when there are older ones to compare it wiht
+  const held = flights.findIndex((f) => findingsHoldScore(f.schema_version));
+  const mark = held > 0 ? { x: skipped + held, label: t("newRule") } : undefined;
   const moduleKeys = Array.from(new Set(flights.flatMap((f) => Object.keys(f.module_scores))));
   const metricKeys = Array.from(new Set(flights.flatMap((f) => Object.keys(f.key_metrics)))).sort();
 
@@ -167,9 +191,20 @@ export default function AirframeTrendsPage() {
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
       {header}
 
+      {trends.has_more && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-fg-muted">
+          <span>{t("olderShown", { shown: flights.length, total: trends.flight_count })}</span>
+          <button type="button" onClick={loadOlder} disabled={older.busy} className="btn">
+            {older.busy ? t("loadingOlder") : t("loadOlder")}
+          </button>
+          {older.error && <span role="alert">{older.error}</span>}
+        </div>
+      )}
+
       <section aria-labelledby="overall-h" className="panel p-4">
         <h2 id="overall-h" className="mb-2 text-sm font-semibold">{t("overallTitle")}</h2>
-        <TrendLineChart points={scorePoints} yDomain={[0, 100]} digits={0} title={t("overall")} />
+        <TrendLineChart points={scorePoints} yDomain={[0, 100]} digits={0} title={t("overall")} mark={mark} />
+        {mark && <p className="mt-2 text-xs text-fg-muted">{t("newRuleNote", { n: mark.x + 1 })}</p>}
       </section>
 
       <section aria-labelledby="modules-h" className="space-y-3">
@@ -180,7 +215,7 @@ export default function AirframeTrendsPage() {
             // missing or null = skipped / not assessed: a gap, never 100
             const points = flights.map((f, i) => {
               const v = f.module_scores[mod];
-              return { x: i, y: typeof v === "number" ? v : null, label: f.file_name };
+              return { x: skipped + i, y: typeof v === "number" ? v : null, label: f.file_name };
             });
             const latest = [...points].reverse().find((p) => p.y !== null)?.y ?? null;
             const name = labels.module(mod);
@@ -208,7 +243,7 @@ export default function AirframeTrendsPage() {
               const meta = labels.metric(key, units);
               const points = flights.map((f, i) => {
                 const v = f.key_metrics[key];
-                return { x: i, y: labels.convert(key, typeof v === "number" ? v : null, units), label: f.file_name };
+                return { x: skipped + i, y: labels.convert(key, typeof v === "number" ? v : null, units), label: f.file_name };
               });
               return (
                 <div key={key} className="panel p-3">
@@ -221,7 +256,7 @@ export default function AirframeTrendsPage() {
         </section>
       )}
 
-      {changes && <ChangesPanel changes={changes} />}
+      {changes && <ChangesPanel airframeLabel={label} first={changes} />}
 
       {panels}
 

@@ -1,12 +1,13 @@
 {
   "id": "px4-plane-1.13",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
-    59.2,
-    69.2
+    54.0,
+    64.0
   ],
-  "score": 64.2,
+  "score": 59.0,
+  "score_before_hold": 64.2,
   "findings": [
     "ekf.innovation_ratio|warning",
     "ekf.innovation_rejected|info",
@@ -23,6 +24,7 @@
     "battery",
     "ekf",
     "gps",
+    "log_end",
     "oscillation",
     "parameters",
     "power",
@@ -35,6 +37,7 @@
     "ekf.max_innovation_ratio": 4.8765,
     "gps.max_hdop": 0.51,
     "gps.min_satellites": 30.0,
+    "log_end.ended_in_flight": 0.0,
     "oscillation.pitch_norm_amp": 3473.27,
     "oscillation.pitch_osc_amp_dps": 14.61,
     "oscillation.pitch_peak_hz": 1.365,

@@ -1,12 +1,13 @@
 {
   "id": "px4-vtol-tailsitter-1.14",
   "generated_with": "1.0.0",
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "score_band": [
     77.9,
     87.9
   ],
   "score": 82.9,
+  "score_before_hold": 82.9,
   "findings": [
     "ekf.innovation_ratio|warning",
     "gps.jamming|warning",
@@ -17,16 +18,28 @@
     "battery",
     "ekf",
     "gps",
+    "log_end",
     "oscillation",
     "parameters",
     "power",
-    "vibration"
+    "vibration",
+    "vtol"
   ],
   "metrics": {
     "battery.consumed_mah": 11.2,
     "ekf.max_innovation_ratio": 18.6242,
     "gps.max_hdop": 0.62,
     "gps.min_satellites": 31.0,
+    "log_end.ended_in_flight": 0.0,
+    "oscillation.hover_pitch_norm_amp": 6266.186,
+    "oscillation.hover_pitch_osc_amp_dps": 9.11,
+    "oscillation.hover_pitch_peak_hz": 1.167,
+    "oscillation.hover_roll_norm_amp": 4848.576,
+    "oscillation.hover_roll_osc_amp_dps": 6.46,
+    "oscillation.hover_roll_peak_hz": 1.361,
+    "oscillation.hover_yaw_norm_amp": 1392.963,
+    "oscillation.hover_yaw_osc_amp_dps": 2.32,
+    "oscillation.hover_yaw_peak_hz": 16.918,
     "oscillation.pitch_norm_amp": 6266.186,
     "oscillation.pitch_osc_amp_dps": 9.11,
     "oscillation.pitch_peak_hz": 1.167,
@@ -42,7 +55,13 @@
     "vibration.max_accel_vibration_metric": 5.74,
     "vibration.max_gyro_vibration_metric": 0.1081,
     "vibration.total_clip_count": 0.0,
-    "vibration.vibration_vs_limit": 1.17
+    "vibration.vibration_vs_limit": 1.17,
+    "vtol.failed_transitions": 0.0,
+    "vtol.forward_s": 0.0,
+    "vtol.hover_current_a": 0.2,
+    "vtol.hover_motor_peak_pct": 65.0,
+    "vtol.hover_s": 164.7015,
+    "vtol.transitions": 0.0
   },
   "metadata": {
     "source_format": "px4_ulog",

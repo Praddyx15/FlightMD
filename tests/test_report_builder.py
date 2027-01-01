@@ -36,7 +36,7 @@ def build(findings, results=None, metadata=None, score=(90.0, "Excellent", "A"))
 
 # covers: HLR-RPT-001, LLR-RPT-010
 def test_schema_version_is_current():
-    assert build([]).schema_version == "1.7"
+    assert build([]).schema_version == "1.8"
 
 
 # covers: HLR-RPT-001, LLR-RPT-027

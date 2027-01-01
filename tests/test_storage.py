@@ -92,6 +92,22 @@ class TestDatabase:
         again.close()
         assert versions == [v for v, _ in db.MIGRATIONS]
 
+    # covers: HLR-API-028, LLR-API-074, LLR-API-118
+    def test_summaries_from_before_the_report_schema_column(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(db, "MIGRATIONS", db.MIGRATIONS[:2])
+        old = db.Database(str(tmp_path))
+        old.execute("INSERT INTO reports (report_id, status, airframe_label, created_at, updated_at, report_json)"
+                    " VALUES ('r1', 'complete', 'Quad 1', 1, 1, ?)", (make_report("r1").model_dump_json(),))
+        old.execute("INSERT INTO report_summaries (report_id, version, modules_json, findings_json)"
+                    " VALUES ('r1', 1, '[]', '[]')")
+        old.close()
+        monkeypatch.undo()
+        new = db.Database(str(tmp_path))
+        monkeypatch.setattr(db, "_db", new)
+        assert [f.report_schema for f in JobStore().flights("Quad 1")] == [
+            FlightMDReport.model_fields["schema_version"].default]
+        new.close()
+
     # covers: HLR-API-028, LLR-API-073
     def test_wal_mode(self, database):
         assert database.query_one("PRAGMA journal_mode")[0].lower() == "wal"
@@ -305,23 +321,23 @@ class TestDuplicates:
 
 class TestAirframeTrends:
     # covers: HLR-API-019, LLR-API-067
-    def test_list_by_airframe_returns_only_matching_finished_reports(self, store):
+    def test_flights_returns_only_matching_finished_reports(self, store):
         for rid, label in (("r1", "Quad-1"), ("r2", "Quad-1"), ("r3", "Quad-2"), ("r4", None)):
             store.create(rid, airframe_label=label)
             store.complete(rid, make_report(rid))
         store.create("running", airframe_label="Quad-1")
 
-        assert {r.report_id for r in store.list_by_airframe("Quad-1")} == {"r1", "r2"}
+        assert {r.report_id for r in store.flights("Quad-1")} == {"r1", "r2"}
 
     # covers: HLR-API-019, LLR-API-067
-    def test_list_by_airframe_sorted_oldest_first(self, store, database):
+    def test_flights_sorted_oldest_first(self, store, database):
         store.create("r2", airframe_label="Quad-1")
         store.complete("r2", make_report("r2"))
         store.create("r1", airframe_label="Quad-1")
         store.complete("r1", make_report("r1"))
         age(database, "r1", 100)
 
-        assert [r.report_id for r in store.list_by_airframe("Quad-1")] == ["r1", "r2"]
+        assert [r.report_id for r in store.flights("Quad-1")] == ["r1", "r2"]
 
     # covers: HLR-API-019, LLR-API-067
     def test_same_log_uploaded_twice_counts_once(self, store, database):
@@ -333,7 +349,7 @@ class TestAirframeTrends:
         store.create("other", airframe_label="Quad-1", log_sha256=SHA_B)
         store.complete("other", make_report("other"))
 
-        ids = [r.report_id for r in store.list_by_airframe("Quad-1")]
+        ids = [r.report_id for r in store.flights("Quad-1")]
         assert ids[0] == "first"
         assert sorted(ids) == ["first", "other"]
 
@@ -343,11 +359,11 @@ class TestAirframeTrends:
         store.complete("r1", make_report("r1"))
         store.create("r2", airframe_label="Quad-1")
         store.complete("r2", make_report("r2"))
-        assert len(store.list_by_airframe("Quad-1")) == 2
+        assert len(store.flights("Quad-1")) == 2
 
     # covers: HLR-API-019, LLR-API-067
     def test_unknown_airframe_returns_empty(self, store):
-        assert store.list_by_airframe("Nonexistent") == []
+        assert store.flights("Nonexistent") == []
 
     # covers: HLR-API-019, LLR-API-067
     def test_unreadable_row_is_skipped(self, store, database):
@@ -356,8 +372,8 @@ class TestAirframeTrends:
         store.create("r2", airframe_label="Quad-1")
         store.complete("r2", make_report("r2"))
         database.execute("UPDATE reports SET report_json = '{broken' WHERE report_id = 'r2'")
-        store._parsed.clear()
-        assert [r.report_id for r in store.list_by_airframe("Quad-1")] == ["r1"]
+        database.execute("DELETE FROM report_summaries")
+        assert [r.report_id for r in store.flights("Quad-1")] == ["r1"]
 
 
 # covers: HLR-API-028, LLR-API-075

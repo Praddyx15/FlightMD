@@ -487,8 +487,9 @@ TITLE: flightmd compare
 STATEMENT: >>>
 `flightmd compare BEFORE AFTER` shall read two report JSON files and print the two file names, the overall
 scores and their difference, each module whose score changed or is missing on one side, the titles of findings
-present only in the first report as `resolved:` and only in the second as `new:`, and return 0. A file that
-cannot be read or is not JSON gives `error: can't read <file>: <reason>` and exit code 2.
+present only in the first report as `resolved:` and only in the second as `new:`, and return 0. When only
+one of the two was scored under the ceilings of HLR-RPT-032 it shall say so under the scores. A file that cannot
+be read or is not JSON gives `error: can't read <file>: <reason>` and exit code 2.
 <<<
 VERIFICATION: Test
 ALLOCATION: intake

@@ -14,8 +14,9 @@ and a `FlightMetadata`. The analysers only ever see that shape.
 | File | Parser | LLR |
 |---|---|---|
 | `flightmd_core/services/ulog_parser.py` | `ULogParser`, PX4 ULog through pyulog | LLR-PRS-001..018, 092 |
-| `flightmd_core/services/ardupilot_parser.py` | `ArduPilotBinParser`, binary dataflash through pymavlink `DFReader` | LLR-PRS-019..048, 091, 093 |
+| `flightmd_core/services/ardupilot_parser.py` | `ArduPilotBinParser`, binary dataflash through pymavlink `DFReader` | LLR-PRS-019..048, 091, 093, 094 |
 | `flightmd_core/services/ardupilot_text_parser.py` | `ArduPilotTextParser`, the same with the text reader | LLR-PRS-049 |
+| `flightmd_core/services/dataflash_reader.py` | The two `DFReader` classes with losses counted and nothing printed | LLR-PRS-095..097 |
 | `flightmd_core/services/mavlink_telemetry_parser.py` | `MavlinkTelemetryParser`, ground station `.tlog` through pymavlink | LLR-PRS-050..063 |
 | `flightmd_core/services/betaflight_parser.py` | `BetaflightParser`, own blackbox decoder | LLR-PRS-064..075 |
 | `flightmd_core/services/dji_parser.py` | `DJIParser`, own DJI flight record decoder | LLR-PRS-076..089 |
@@ -47,15 +48,15 @@ system (LLR-PRS-052) before anything else, so a ground station or gimbal on the 
   (LLR-PRS-081).
 - Units follow PX4: rad/s, m/s^2, degrees x 1e7, millimetres for GPS altitude, volts and amperes. Each
   conversion factor is in an LLR (RS-18 does not apply; no threshold lives here).
-- `parse_warnings` is the only channel for "the data was incomplete". The dataflash parsers add none
-  (HLR-PRS-013).
+- `parse_warnings` is the only channel for "the data was incomplete". Every parser adds to it
+  (HLR-PRS-013 for dataflash).
 
 ## 4 Error handling
 
 A missing file raises `FileNotFoundError`; a file a parser cannot read raises `ValueError` with a sentence
 the user can act on (LLR-PRS-064, 076); errors from pyulog and pymavlink pass up unchanged. The intake item
 turns all of these into the refusal of LLR-INT-039 and LLR-INT-045. Damaged records inside a readable file
-are skipped and counted, never guessed (LLR-PRS-063, 067, 078).
+are skipped and counted, never guessed (LLR-PRS-063, 067, 078, 095..097).
 
 ## 5 Resource use and limits
 
@@ -71,6 +72,5 @@ network use is the DJI key exchange for version 13 and later records, off when o
 | The DJI parser reads no firmware version and always says `vehicle_type` "Copter" | `dji_parser.py` | LLR-PRS-089 |
 | Betaflight accelerometer z reads +1 g at rest, PX4 -1 g; the analysers high-pass it | `betaflight_parser.py` | LLR-PRS-070 |
 | Blackbox battery voltage is left out for Cleanflight and Betaflight before 3.1 (raw ADC counts) | `betaflight_parser.py` | LLR-PRS-072 |
-| The dataflash parsers report no parse warnings at all, also for rows dropped for a missing time | `ardupilot_parser.py` | LLR-PRS-025, 048 |
 | A parser may emit NaN positions, which then reach the path as 0,0 | intake | PR-007 |
 | No real logs for Betaflight, INAV, DJI or text dataflash in the corpus | `tests/corpus/` | OI-015 |

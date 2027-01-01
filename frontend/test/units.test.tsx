@@ -44,6 +44,16 @@ describe("metric labels", () => {
   });
 
   // covers: HLR-WEB-011, HLR-WEB-016, LLR-WEB-054, LLR-WEB-055
+  it("names a VTOL's metrics, the oscillation ones with their flight phase", () => {
+    expect(labels.module("vtol")).toBe("VTOL flight");
+    expect(labels.format("vtol.hover_current_a", 41.27)).toBe("41.3 A");
+    expect(labels.metric("oscillation.forward_roll_osc_amp_dps")).toEqual({
+      label: "Roll oscillation rate, forward flight", unit: "deg/s", digits: 1,
+    });
+    expect(labels.metric("oscillation.roll_peak_hz").label).toBe("Roll oscillation frequency");
+  });
+
+  // covers: HLR-WEB-011, HLR-WEB-016, LLR-WEB-054, LLR-WEB-055
   it("humanises a metric it has never seen", () => {
     expect(labels.metric("motors.esc_temp_max_c")).toEqual({ label: "Esc temp max c", unit: "", digits: 2 });
     expect(labels.module("new_module")).toBe("new_module");

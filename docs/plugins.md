@@ -39,12 +39,17 @@ prop_strike = "my_pkg.prop_strike:PropStrikeAnalyser"
 | `required_any` | at least one must be in the log |
 | `required_columns` | `{topic: [columns]}` a present topic must carry |
 | `formats` | detector ids it understands (`px4_ulog`, `ardupilot_bin`, `mavlink_tlog`, ...); empty = all |
+| `frames` | vehicle frames it is for (`("vtol",)`); `None`, the default, = every vehicle. For another vehicle the module is left out, not listed as skipped |
 | `weight` | score weight. The built-ins sum to 100; a plugin's weight is added to the total, so 5 means "about as much as the parameter check" |
+| `critical_ceiling` | optional. The overall score is held at or below this when the module reports a critical finding, whatever its weight. Any warning already holds the score at 89 and any critical at 59, so set it only to go lower. Only for a finding that outweighs the rest of the report; the built-in end-of-log check uses 49 |
 
 When a declared input is missing the module is skipped with a reason naming
 it, and the report lists it as not assessed. `self.metadata` is the log's
 `FlightMetadata` (firmware version, vehicle type, source format) when the
-pipeline passes it in; it can be `None`.
+pipeline passes it in; it can be `None`. `self.identity(params)` is the
+vehicle the whole report goes by (`autopilot`, `frame`, `vtol_kind`): use it
+rather than guessing from parameter names, and name no parameter when the
+autopilot is `"unknown"`.
 
 ## Rules
 

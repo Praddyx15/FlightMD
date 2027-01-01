@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check, ListChecks, Copy, Download } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,6 +24,12 @@ type Applied =
   | { phase: "saving" }
   | { phase: "saved"; label: string; count: number }
   | { phase: "error"; message: string; locked?: string };
+
+// on a phone a long name breaks after an underscore, not inside a word
+function breakable(name: string): ReactNode {
+  const [first, ...rest] = name.split("_");
+  return rest.reduce<ReactNode>((done, part) => <>{done}_<wbr />{part}</>, first);
+}
 
 export function ParamSheet({ reportId, params, defaultFormat = "missionplanner", autopilotGuess }: Props) {
   const t = useTranslations("params");
@@ -120,11 +126,11 @@ export function ParamSheet({ reportId, params, defaultFormat = "missionplanner",
         </div>
       </div>
 
-      <div className="panel overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="panel relative overflow-x-auto">
+        <table className="w-full text-xs sm:text-sm">
           <thead>
             <tr className="border-b bg-elevated text-left">
-              <th scope="col" className="no-print w-8 px-3 py-2">
+              <th scope="col" className="no-print w-8 px-1.5 py-2 sm:px-3">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -133,17 +139,17 @@ export function ParamSheet({ reportId, params, defaultFormat = "missionplanner",
                   className="h-4 w-4 accent-[var(--accent)] pointer-coarse:h-6 pointer-coarse:w-6"
                 />
               </th>
-              <th scope="col" className="label px-3 py-2">{t("parameter")}</th>
-              <th scope="col" className="label px-3 py-2 text-right">{t("current")}</th>
-              <th scope="col" className="label px-3 py-2 text-right">{t("suggested")}</th>
-              <th scope="col" className="label hidden px-3 py-2 md:table-cell">{t("reason")}</th>
-              <th scope="col" className="no-print px-3 py-2"><span className="sr-only">{t("copy")}</span></th>
+              <th scope="col" className="label px-1.5 py-2 sm:px-3">{t("parameter")}</th>
+              <th scope="col" className="label px-1.5 py-2 text-right sm:px-3">{t("current")}</th>
+              <th scope="col" className="label px-1.5 py-2 text-right sm:px-3">{t("suggested")}</th>
+              <th scope="col" className="label hidden px-1.5 py-2 sm:px-3 md:table-cell">{t("reason")}</th>
+              <th scope="col" className="no-print px-1.5 py-2 sm:px-3"><span className="sr-only">{t("copy")}</span></th>
             </tr>
           </thead>
           <tbody>
             {params.map((p) => (
               <tr key={p.param_name} className="border-b align-top last:border-b-0">
-                <td className="no-print px-3 py-2">
+                <td className="no-print px-1.5 py-2 sm:px-3">
                   <input
                     type="checkbox"
                     checked={selected.includes(p.param_name)}
@@ -152,22 +158,22 @@ export function ParamSheet({ reportId, params, defaultFormat = "missionplanner",
                     className="h-4 w-4 accent-[var(--accent)] pointer-coarse:h-6 pointer-coarse:w-6"
                   />
                 </td>
-                <td className="px-3 py-2">
-                  <span className="num font-semibold">{p.param_name}</span>
+                <td className="px-1.5 py-2 [overflow-wrap:anywhere] sm:px-3">
+                  <span className="num font-semibold">{breakable(p.param_name)}</span>
                   {/* reason moves under the name on narrow screens instead of disappearing */}
                   <p className="mt-0.5 text-xs text-fg-muted md:hidden">{p.reason}</p>
                 </td>
-                <td className="num px-3 py-2 text-right text-fg-muted">
+                <td className="num px-1.5 py-2 text-right text-fg-muted sm:px-3">
                   {fmtParam(p.current_value)}
                   {p.unit ? ` ${p.unit}` : ""}
                 </td>
-                <td className="num px-3 py-2 text-right font-semibold text-accent-text">
+                <td className="num px-1.5 py-2 text-right font-semibold text-accent-text sm:px-3">
                   {fmtParam(p.suggested_value)}
                   {p.unit ? ` ${p.unit}` : ""}
                   <span className="sr-only"> ({t(`direction.${p.change_direction}`)})</span>
                 </td>
-                <td className="hidden px-3 py-2 text-xs text-fg-muted md:table-cell">{p.reason}</td>
-                <td className="no-print px-3 py-2 text-right">
+                <td className="hidden px-1.5 py-2 text-xs text-fg-muted sm:px-3 md:table-cell">{p.reason}</td>
+                <td className="no-print px-1.5 py-2 text-right sm:px-3">
                   <button
                     type="button"
                     onClick={() => copy(p.param_name, paramLine(p, format))}

@@ -33,7 +33,6 @@ import pandas as pd
 from flightmd_core.analysers.base import BaseAnalyser
 from flightmd_core.analysers.helpers import confidence, downsample, find_col, sample_rate_hz, when
 from flightmd_core.analysers.phases import flight_phases
-from flightmd_core.analysers.vehicle import vehicle_from_params
 from flightmd_core.models.findings import (
     AnalyserResult, Finding, Severity, Category
 )
@@ -111,7 +110,7 @@ class VibrationAnalyser(BaseAnalyser):
     def analyse(self, topics, params):
         """@relation(LLR-DYN-023, LLR-DYN-029, LLR-DYN-032, LLR-DYN-033, LLR-DYN-034, LLR-DYN-035, LLR-DYN-037, scope=function)"""
         phases = flight_phases(topics)
-        px4 = vehicle_from_params(params).autopilot == "px4"
+        px4 = self.identity(params).autopilot == "px4"
 
         imus = self._imu_status(topics, phases) or self._vibe(topics, phases, px4) or self._raw(topics, phases)
         if not imus:

@@ -21,6 +21,7 @@ import math
 import operator
 import os
 import re
+from collections import Counter
 from typing import Callable, Optional
 
 import numpy as np
@@ -68,16 +69,38 @@ FAMILIES = {
     "nkf4": (("NKF4",), "C", _EKF4),
     "rate": (("RATE",), None, [("roll", "RDes"), ("pitch", "PDes"), ("yaw", "YDes")]),
     "powr": (("POWR",), None, [("voltage5v_v", "Vcc"), ("servo_rail_v", "VServo"), ("power_flags", "Flags")]),
+    "pos": (("POS",), None, [("rel_home_alt", "RelHomeAlt")]),
 }
 
-TYPE_FAMILY = {t: fam for fam, (types, _, _) in FAMILIES.items() for t in types}
+# Read only from a log that has QTUN, which only a QuadPlane writes
+VTOL_FAMILIES = {
+    "qtun": (("QTUN",), None, [("trn", "Trn"), ("assist", "Ast")]),
+    "qpos": (("QPOS",), None, [("state", "State")]),
+    "arsp": (("ARSP",), "I", [("airspeed", "Airspeed"), ("healthy", "H"), ("primary", "Pri")]),
+    "rcou": (("RCOU",), None, [(f"c{k}", f"C{k}") for k in range(1, 15)]),
+}
+ALL_FAMILIES = {**FAMILIES, **VTOL_FAMILIES}
+VTOL_TYPES = {t for types, _, _ in VTOL_FAMILIES.values() for t in types}
+
+TYPE_FAMILY = {t: fam for fam, (types, _, _) in ALL_FAMILIES.items() for t in types}
 # instance of the numbered pre-4.0 types; NKF4 is core 0, not instance 3
 TYPE_INSTANCE = {
     "IMU2": 1, "IMU3": 2, "BAT2": 1, "GPS2": 1, "GPA2": 1,
     **{f"ESC{i}": i - 1 for i in range(1, 9)},
 }
 EVENT_TYPES = {"MODE", "MSG", "EV", "ARM"}
-WANTED_TYPES = set(TYPE_FAMILY) | EVENT_TYPES
+WANTED_TYPES = (set(TYPE_FAMILY) - VTOL_TYPES) | EVENT_TYPES
+
+# QuadPlane modes that hover or fly on the wing as the mission goes. The log only says
+# which with QTUN's Trn field (4.1 and later)
+EITHER_WAY_MODES = {"AUTO", "GUIDED", "RTL", "AVOID_ADSB", "LOITERALTQLAND"}
+# states of a VTOL, in the numbering of MAV_VTOL_STATE and PX4's vehicle_vtol_state
+TO_FORWARD, TO_HOVER, HOVER, FORWARD = 1, 2, 3, 4
+# QPOS states that are still slowing down from forward flight (quadplane.h)
+QPOS_SLOWING = (2, 3)        # QPOS_AIRBRAKE, QPOS_POSITION1
+QTUN_GAP_US = 500_000        # logged at 25 Hz while the lift motors run
+# SERVOn_FUNCTION of motors 1-8 and 9-12 (SRV_Channel.h)
+MOTOR_FUNCTIONS = {**{33 + k: k for k in range(8)}, **{82 + k: 8 + k for k in range(4)}}
 
 # LogEvent ids from ArduPilot's AP_Logger
 EV_ARMED, EV_DISARMED, EV_LAND_COMPLETE, EV_NOT_LANDED = 10, 11, 18, 28
@@ -221,15 +244,15 @@ class ArduPilotBinParser:
 
     def _open_reader(self, path):
         """@relation(LLR-PRS-021, scope=function)"""
-        from pymavlink import DFReader
+        from flightmd_core.services import dataflash_reader
 
         report = self._progress
         if report is None:
-            return DFReader.DFReader_binary(path)
+            return dataflash_reader.BinaryReader(path)
 
         def indexed(pct):
             report(INDEX_SHARE * pct / 100)
-        return DFReader.DFReader_binary(path, progress_callback=indexed)
+        return dataflash_reader.BinaryReader(path, progress_callback=indexed)
 
     def parse(
         self,
@@ -238,13 +261,14 @@ class ArduPilotBinParser:
     ) -> tuple[dict[str, pd.DataFrame], dict[str, float], FlightMetadata]:
         """progress, if given, is called now and then with the fraction done (0-1).
 
-        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, LLR-PRS-093, scope=function)"""
+        @relation(LLR-PRS-019, LLR-PRS-020, LLR-PRS-024, LLR-PRS-025, LLR-PRS-026, LLR-PRS-027, LLR-PRS-028, LLR-PRS-030, LLR-PRS-033, LLR-PRS-034, LLR-PRS-042, LLR-PRS-045, LLR-PRS-046, LLR-PRS-047, LLR-PRS-048, LLR-PRS-093, LLR-PRS-094, scope=function)"""
         if not os.path.exists(bin_path):
             raise FileNotFoundError(f"ArduPilot log file not found: {bin_path}")
 
         logger.info(f"Parsing ArduPilot dataflash log: {bin_path}")
         self._progress = progress
         reader = self._open_reader(bin_path)
+        wanted = WANTED_TYPES | VTOL_TYPES if _type_count(reader, ("QTUN",)) else WANTED_TYPES
 
         bufs: dict[str, ColumnBuffer] = {}
         getters: dict = {}
@@ -252,10 +276,11 @@ class ArduPilotBinParser:
         firmware_version = board = frame_text = None
         event_times = []
         last_us = None
+        unreadable = getattr(reader, "incomplete", Counter())
         n = 0
 
         while True:
-            msg = reader.recv_match(type=WANTED_TYPES)
+            msg = reader.recv_match(type=wanted)
             if msg is None:
                 break
             n += 1
@@ -270,14 +295,18 @@ class ArduPilotBinParser:
                 key = (fam, getattr(msg, "fmt", None) or mtype)
                 get = getters.get(key)
                 if get is None:
-                    _, inst_field, fields = FAMILIES[fam]
+                    _, inst_field, fields = ALL_FAMILIES[fam]
                     get = getters[key] = _row_getter(msg, inst_field, [src for _, src in fields])
                 buf = bufs.get(fam)
                 if buf is None:
-                    types, _, fields = FAMILIES[fam]
+                    types, _, fields = ALL_FAMILIES[fam]
                     buf = bufs[fam] = ColumnBuffer(
                         ["timestamp", "inst", *(c for c, _ in fields)], _type_count(reader, types))
-                buf.append(get(msg))
+                try:
+                    buf.append(get(msg))
+                except ValueError:
+                    # a text log with something else where a number should be
+                    unreadable[mtype] += 1
                 continue
 
             d = msg.to_dict()
@@ -323,10 +352,12 @@ class ArduPilotBinParser:
         vehicle_type = _vehicle_type_from_firmware_string(firmware_version)
 
         frames = {}
+        timeless = 0
         for fam, b in bufs.items():
             df = b.frame()
             # a type with no time field at all can't be placed on the log's clock
             frames[fam] = df[df["timestamp"].notna()]
+            timeless += len(df) - len(frames[fam])
         times = [df["timestamp"] for df in frames.values() if len(df)]
         lo = [float(t.min()) for t in times] + event_times
         hi = [float(t.max()) for t in times] + event_times
@@ -369,8 +400,22 @@ class ArduPilotBinParser:
             if len(power.columns) > 1:
                 topics["system_power"] = power
 
+        pos = frames.get("pos")
+        if pos is not None:
+            # PX4's z is down from the origin; here it is down from home
+            pos = pos.dropna(subset=["rel_home_alt"])
+            if not pos.empty:
+                topics["vehicle_local_position"] = pd.DataFrame({
+                    "timestamp": pos["timestamp"].to_numpy(), "z": -pos["rel_home_alt"].to_numpy(float)})
+
+        quadplane = vehicle_type == "Plane" and params.get("Q_ENABLE", 0) >= 1
+        states = None
+        if quadplane:
+            states = _vtol_states(frames.get("qtun"), frames.get("qpos"),
+                                  [(ts - t0, name) for ts, name in modes], params)
+            _vtol_topics(topics, frames, params)
         status, arm_count = _vehicle_status(arm_msgs or arm_evs, modes, vehicle_type, t0,
-                                            quadplane=vehicle_type == "Plane" and params.get("Q_ENABLE", 0) >= 1)
+                                            quadplane=quadplane, states=states)
         if status is not None:
             topics["vehicle_status"] = status
         if land:
@@ -378,6 +423,10 @@ class ArduPilotBinParser:
                 [(ts - t0, v) for ts, v in sorted(land)], columns=["timestamp", "landed"])
 
         duration_s = (last_seen - first_us) / 1e6 if first_us is not None and last_seen is not None else 0.0
+        warnings = reader.losses(wanted) if hasattr(reader, "losses") else []
+        if timeless:
+            warnings.append(f"{timeless} message{'s' if timeless > 1 else ''} in this log carried no time and "
+                            f"{'were' if timeless > 1 else 'was'} left out.")
         metadata = FlightMetadata(
             duration_seconds=round(duration_s, 2),
             firmware_version=firmware_version,
@@ -388,6 +437,7 @@ class ArduPilotBinParser:
             arm_count=arm_count,
             flight_modes_used=sorted({name for _, name in modes}),
             available_topics=sorted(topics.keys()),
+            parse_warnings=warnings,
         )
         # after the metadata: tables of text and defaults, not telemetry topics
         _parameter_defaults(topics, getattr(reader, "param_defaults", None))
@@ -639,45 +689,157 @@ def _parameter_defaults(topics, defaults) -> None:
         topics["parameter_defaults"] = pd.DataFrame(rows, columns=["timestamp", "name", "default"])
 
 
-def _vehicle_status(arm, modes, vehicle_type, t0, quadplane=False):
+def quadplane_wing(mode) -> float:
+    """PX4's vehicle_type as far as the name of a QuadPlane's mode gives it away:
+    1 hovers, 2 flies on the wing, NaN can be either.
+
+    @relation(LLR-PRS-031, scope=function)"""
+    mode = str(mode).upper()
+    if mode in EITHER_WAY_MODES or mode == "NONE":
+        return np.nan
+    return 1.0 if mode.startswith("Q") else 2.0
+
+
+def _vehicle_status(arm, modes, vehicle_type, t0, quadplane=False, states=None):
     """vehicle_status rows from arm/disarm and mode changes; arming_state only when the
     log has any arm information. Returns (df or None, arm count).
 
     For a QuadPlane the frame also gets PX4's vehicle_type column: 1 (rotary wing)
-    in the Q modes, 2 (fixed wing) in every other mode, NaN before the first mode.
-    AUTO and GUIDED count as fixed wing although they can hover; nothing in a
-    mode change says which.
+    in the Q modes, 2 (fixed wing) in every other mode, NaN before the first mode and
+    in the modes that can be either. With states, from _vtol_states(), the log itself
+    says, and PX4's two transition columns come with it.
 
     @relation(LLR-PRS-031, scope=function)"""
     if not arm and not modes:
         return None, 0
     arm = sorted(arm)
-    events = sorted([(ts, 0, v) for ts, v in arm] + [(ts, 1, v) for ts, v in modes], key=lambda e: e[:2])
+    events = [(ts, 0, v) for ts, v in arm] + [(ts, 1, v) for ts, v in modes]
+    events += [(ts + t0, 2, v) for ts, v in states or []]
+    events.sort(key=lambda e: e[:2])
 
     # before the first event the vehicle was in the opposite state
     armed = (not arm[0][1]) if arm else None
     nav = wing = np.nan
+    to_fw = to_mc = False
     rows, count = [], 0
     if arm:
-        rows.append((0, 2 if armed else 1, nav, wing))
+        rows.append((0, 2 if armed else 1, nav, wing, to_fw, to_mc))
     for ts, kind, v in events:
         if kind == 0:
             if v and not armed:
                 count += 1
             armed = v
-        else:
+        elif kind == 1:
             nav = ardupilot_nav_state(v, vehicle_type)
-            wing = 1.0 if str(v).upper().startswith("Q") else 2.0
-        rows.append((ts - t0, (2 if armed else 1) if armed is not None else np.nan, nav, wing))
+            if states is None:
+                wing = quadplane_wing(v)
+        else:
+            # the lift motors carry it thru both transitions
+            wing = 2.0 if v == FORWARD else 1.0
+            to_fw, to_mc = v == TO_FORWARD, v == TO_HOVER
+        rows.append((ts - t0, (2 if armed else 1) if armed is not None else np.nan, nav, wing, to_fw, to_mc))
 
-    df = pd.DataFrame(rows, columns=["timestamp", "arming_state", "nav_state", "vehicle_type"])
+    df = pd.DataFrame(rows, columns=["timestamp", "arming_state", "nav_state", "vehicle_type",
+                                     "in_transition_to_fw", "in_transition_mode"])
+    df["in_transition_mode"] |= df["in_transition_to_fw"]
     if not quadplane:
         df = df.drop(columns="vehicle_type")
+    if states is None:
+        df = df.drop(columns=["in_transition_to_fw", "in_transition_mode"])
     if not arm:
         df = df.drop(columns="arming_state")
     else:
         df["arming_state"] = df["arming_state"].astype("int64")
     return df, count
+
+
+def _vtol_states(qtun, qpos, modes, params):
+    """[(us, state)] of a QuadPlane, a row per change; None when the log has no QTUN with the Trn field.
+
+    QTUN is written while the lift motors run: in the VTOL modes, and in the others
+    when they assist (Ast bit 0), which covers the whole transition to forward flight.
+    The rules are those of get_mav_vtol_state() in quadplane.cpp and tailsitter.cpp.
+
+    @relation(LLR-PRS-098, scope=function)"""
+    if qtun is None or qtun.empty or qtun["trn"].isna().all():
+        return None
+    qtun = qtun.dropna(subset=["trn"]).sort_values("timestamp")
+    ts = qtun["timestamp"].to_numpy(float)
+    trn = qtun["trn"].to_numpy(float)
+    assisted = (np.nan_to_num(qtun["assist"].to_numpy(float)).astype(int) & 1) == 1
+
+    mode_ts = np.array([t for t, _ in modes], dtype=float)
+    names = [str(m).upper() for _, m in modes]
+
+    def mode_at(t):
+        # the first MODE can come a moment after the first QTUN
+        k = max(0, int(np.searchsorted(mode_ts, t, side="right")) - 1)
+        return names[k] if names else ""
+
+    if "Q_TILT_ENABLE" in params or "Q_TAILSIT_ENABLE" in params:
+        # 4.2 and later (transition.h, tailsitter.h): 2 is done, and 1 is the way back
+        # to hover on a tailsitter but the second step to forward flight on the rest
+        done = trn == 2
+        back = (trn == 1) & (params.get("Q_TAILSIT_ENABLE", 0) > 0)
+    else:
+        # 4.1 had one list for all (quadplane.h)
+        done, back = trn == 4, trn == 3
+    state = np.where(back, TO_HOVER, np.where(done, FORWARD, np.where(assisted, TO_FORWARD, HOVER)))
+    # waiting for throttle on the ground counts as done too
+    idle = done & ~assisted
+    state[idle] = [HOVER if mode_at(t).startswith("Q") else FORWARD for t in ts[idle]]
+
+    if qpos is not None and not qpos.empty:
+        qpos = qpos.sort_values("timestamp")
+        at = np.searchsorted(qpos["timestamp"].to_numpy(float), ts, side="right") - 1
+        fresh = (at >= 0) & (ts - qpos["timestamp"].to_numpy(float)[at] < QTUN_GAP_US)
+        # even when Ast is set: the lift motors already help while it brakes
+        state[fresh & np.isin(qpos["state"].to_numpy(float)[at], QPOS_SLOWING)] = TO_HOVER
+
+    out = []
+    for k in range(len(ts)):
+        if k and ts[k] - ts[k - 1] > QTUN_GAP_US:
+            # lift motors off: on the wing, or standing on the ground in a Q mode
+            mode = mode_at((ts[k - 1] + ts[k]) / 2)
+            if mode == "QRTL" or not mode.startswith("Q"):
+                out.append((int(ts[k - 1]) + 1, FORWARD))
+        if not out or out[-1][1] != state[k]:
+            out.append((int(ts[k]), int(state[k])))
+    if modes and ts[-1] + QTUN_GAP_US < mode_ts[-1]:
+        out.append((int(ts[-1]) + 1, FORWARD))
+    return out
+
+
+def _vtol_topics(topics, frames, params) -> None:
+    """Airspeed and lift motor outputs, under the names PX4 logs them.
+
+    @relation(LLR-PRS-099, scope=function)"""
+    arsp = frames.get("arsp")
+    if arsp is not None:
+        arsp = arsp.dropna(subset=["airspeed"])
+        primary = arsp["primary"].dropna()
+        arsp = arsp[arsp["inst"].fillna(0) == (primary.iloc[0] if len(primary) else 0)]
+        if not arsp.empty:
+            topics["airspeed_validated"] = pd.DataFrame({
+                "timestamp": arsp["timestamp"].to_numpy(),
+                "calibrated_airspeed_m_s": arsp["airspeed"].to_numpy(float),
+                "airspeed_sensor_measurement_valid": arsp["healthy"].fillna(1).to_numpy(float) > 0,
+            })
+
+    rcou = frames.get("rcou")
+    lo, hi = params.get("Q_M_PWM_MIN", 0), params.get("Q_M_PWM_MAX", 0)
+    if rcou is None or rcou.empty or not 0 < lo < hi:
+        return
+    motors = {}
+    for ch in range(1, 15):
+        motor = MOTOR_FUNCTIONS.get(int(params.get(f"SERVO{ch}_FUNCTION", 0)))
+        if motor is not None:
+            # full output is Q_M_SPIN_MAX of the range, the motors never go past it
+            out = (rcou[f"c{ch}"].to_numpy(float) - lo) / (hi - lo) / (params.get("Q_M_SPIN_MAX") or 1.0)
+            motors[motor] = np.clip(out, 0.0, 1.0)
+    if motors:
+        topics["actuator_motors"] = pd.DataFrame({
+            "timestamp": rcou["timestamp"].to_numpy(), **{f"control[{m}]": motors[m] for m in sorted(motors)}})
 
 
 def _is_numeric(v) -> bool:

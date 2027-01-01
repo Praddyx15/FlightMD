@@ -4,15 +4,15 @@ FMD-ICD-WEB, issue 1, 2026-11-22.
 
 What the web application (`frontend/`) shows at its addresses, what it asks of the HTTP API, what it keeps in the
 browser and where it links out. Facts are from `frontend/app/`, `frontend/components/`, `frontend/lib/`,
-`frontend/i18n/request.ts` and `frontend/next.config.js` as built. Governing requirements: HLR-WEB-001 to 028;
-detail in LLR-WEB-001 to 063. Design: `06-design/lld-web.md`.
+`frontend/i18n/request.ts` and `frontend/next.config.js` as built. Governing requirements: HLR-WEB-001 to 029;
+detail in LLR-WEB-001 to 064. Design: `06-design/lld-web.md`.
 
 ## 1 Pages
 
 | Address | Page | Notes |
 |---|---|---|
 | `/` | Upload form and the recent list of this browser | HLR-WEB-001, 002, 014 |
-| `/report/<id>` | Progress, then the report | Server render first; `robots: noindex, nofollow`; HLR-WEB-003 to 013 |
+| `/report/<id>` | Progress, then the report | Server render first; `robots: noindex, nofollow`; HLR-WEB-003 to 013, 029 |
 | `/compare?a=<id>&b=<id>` | Comparison of two flights | Swaps `a` and `b` (replacing the address) when `a` flew later; HLR-WEB-015 |
 | `/airframe/<label>` | Trends, history, token, maintenance, alerts, applied changes | `<label>` is URL-encoded; HLR-WEB-016 to 020 |
 | any other | "Page not found" | `app/not-found.tsx` |
@@ -36,7 +36,7 @@ labels in paths are URL-encoded, except the report id in export addresses. Airfr
 | `POST /ask/<id>` (`{"question"}`, at most 500 characters) | Report search | 60 s | 429: "Too many questions"; else server text or "The AI request failed (<status>)." |
 | `GET /diff?a=<id>&b=<id>` | Comparison | 20 s | 404: "One or both reports were not found or have expired."; else server text or code |
 | `DELETE /dataset/<contribution_id>` | Recent list | 20 s | 404 counts as done; else server text or "Could not withdraw the contribution (<status>)." |
-| `GET /trends/<label>`, `GET /airframe/<label>/config`, `GET /airframe/<label>/changes` | Airframe page | 20 s | 401/403: token form; else server text or the call's own text (LLR-WEB-004, 005) |
+| `GET /trends/<label>?limit=100[&before=<id>]`, `GET /airframe/<label>/config`, `GET /airframe/<label>/changes?limit=20[&before=<id>]` | Airframe page | 20 s | 401/403: token form; else server text or the call's own text (LLR-WEB-004, 005) |
 | `PUT /airframe/<label>/config` | Claim, maintenance settings, alert rules | 20 s | as above |
 | `POST /airframe/<label>/maintenance` | Maintenance log | 20 s | as above |
 | `POST /airframe/<label>/changes` | Parameter sheet, "Mark as applied" | 20 s | as above |

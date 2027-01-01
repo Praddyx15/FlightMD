@@ -16,6 +16,7 @@ from flightmd_core.models.findings import (
     AnalyserResult,
     FlightMDReport,
     ParamRecommendation,
+    ScoreHold,
     Severity,
 )
 from flightmd_core.models.metadata import FlightMetadata
@@ -40,6 +41,7 @@ class ReportBuilder:
         file_name: str,
         file_size: int,
         start_time_ms: Optional[int] = None,
+        score_hold: Optional[ScoreHold] = None,
     ) -> FlightMDReport:
         """@relation(LLR-RPT-021, LLR-RPT-024, LLR-RPT-027, scope=function)"""
         overall_score, score_label, letter_grade = score
@@ -77,6 +79,7 @@ class ReportBuilder:
             file_size_bytes=file_size,
             assessed_fraction=ScoreCalculator().assessed_fraction(results),
             generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            score_hold=score_hold,
         )
 
     def _sanitise_finding(self, f: Finding) -> None:

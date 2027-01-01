@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Finding, Severity } from "@/lib/types";
@@ -41,6 +41,12 @@ export function FindingsList({ findings, duration = 0, armed, activeId, chartabl
     if (filter !== "all" && f && f.severity !== filter) setFilter("all");
     onSelect?.(id);
   }
+
+  // the score's link in the header picks a finding too, and the filter may be hiding it
+  useEffect(() => {
+    const f = findings.find((x) => x.id === activeId);
+    if (f) setFilter((cur) => (cur === "all" || cur === f.severity ? cur : "all"));
+  }, [activeId, findings]);
 
   const renderCards = (list: Finding[], open: boolean) =>
     groupFindings(list).map((g: FindingOrGroup) =>

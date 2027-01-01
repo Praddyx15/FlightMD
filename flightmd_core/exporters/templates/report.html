@@ -98,10 +98,56 @@
 <!-- executive summary -->
 <h2>Executive Summary</h2>
 <div class="executive-summary">
+  {% if report.score_hold %}<p class="score-hold">{{ report.score_hold.reason }}</p>{% endif %}
   {{ report.executive_summary }}
 </div>
 
 <!-- findings -->
+{% for ar in report.analyser_results if ar.vtol %}
+{% set v = ar.vtol %}
+<h2>VTOL Flight Phases</h2>
+<p>
+  Hover {{ v.hover_s|round|int }} s, forward flight {{ v.forward_s|round|int }} s,
+  in transition {{ v.transition_s|round|int }} s.
+  {% if v.hover_current_a is not none %}Hover current {{ v.hover_current_a }} A{% if v.hover_sag_per_cell_v is not none %}, which sags the battery by {{ "%.2f"|format(v.hover_sag_per_cell_v) }} V per cell{% endif %}.{% endif %}
+</p>
+{% if v.transitions %}
+<table class="param-table">
+  <thead>
+    <tr><th>Transition</th><th>At</th><th>Outcome</th><th>Duration</th><th>Height lost</th><th>Airspeed reached</th></tr>
+  </thead>
+  <tbody>
+    {% for t in v.transitions %}
+    <tr>
+      <td>{{ "To forward flight" if t.direction == "to_forward" else "To hover" }}</td>
+      <td>{{ (t.t_start_s * 1000) | format_ms }}</td>
+      <td>{{ t.outcome|capitalize }}</td>
+      <td>{{ "%.1f s"|format(t.duration_s) if t.duration_s is not none else "—" }}</td>
+      <td>{{ "%.1f m"|format(t.height_lost_m) if t.height_lost_m is not none else "—" }}</td>
+      <td>{{ "%.1f m/s"|format(t.airspeed_reached_ms) if t.airspeed_reached_ms is not none else "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if v.motors %}
+<table class="param-table" style="margin-top:10px;">
+  <thead><tr><th>Lift motor</th><th>Median output in hover</th><th>Peak</th><th>Headroom</th><th>At its limit</th></tr></thead>
+  <tbody>
+    {% for m in v.motors %}
+    <tr>
+      <td>{{ m.motor }}</td><td>{{ m.output_median_pct }}%</td><td>{{ m.output_peak_pct }}%</td>
+      <td>{{ m.headroom_pct }}%</td><td>{{ m.at_limit_s }} s</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% for line in v.not_available %}
+<p style="color:#888;font-size:8.5pt;margin:2px 0;">{{ line }}</p>
+{% endfor %}
+{% endfor %}
+
 <h2>Findings ({{ report.findings|length }} total)</h2>
 
 {% if not report.findings %}

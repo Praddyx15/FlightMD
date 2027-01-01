@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from flightmd_core.analysers.vehicle import Vehicle, identify_vehicle
 from flightmd_core.models.findings import AnalyserResult
 
 
@@ -21,8 +22,16 @@ class BaseAnalyser(ABC):
     # share of the overall score (the built-ins sum to 100); 0 = findings
     # are shown but the module never moves the score
     weight: float = 0.0
+    # the overall score is held at or below this when the module reports a
+    # critical finding, whatever its weight; None = no ceiling
+    critical_ceiling: Optional[float] = None
     # FlightMetadata of the log being analysed, set by registry.load_analysers()
     metadata: Any = None
+    # frames (Vehicle.frame) the module is for; None = every vehicle. One that
+    # is not for this vehicle is left out of the report, not listed as skipped
+    frames: Optional[tuple[str, ...]] = None
+    # the vehicle it is from, decided once per log and set the same way
+    vehicle: Optional[Vehicle] = None
 
     @abstractmethod
     def analyse(
@@ -62,6 +71,13 @@ class BaseAnalyser(ABC):
                 if lacking:
                     return f"{t} has no {', '.join(lacking)} column"
         return None
+
+    def identity(self, params: dict[str, float]) -> Vehicle:
+        """The vehicle the pipeline identified; a check that is run on its
+        own, outside the pipeline, works it out here.
+
+        @relation(LLR-ANL-118, scope=function)"""
+        return self.vehicle or identify_vehicle(self.metadata, params)[0]
 
     def skip_result(self, topics) -> AnalyserResult:
         """@relation(LLR-ANL-004, scope=function)"""
