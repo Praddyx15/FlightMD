@@ -378,7 +378,8 @@ STATEMENT: >>>
 `GET /trends/{airframe_label}` shall return, to a holder of the token, every finished report tagged with the
 label, oldest upload first and each distinct log once, with report identifier, file name, upload time, overall
 score, grade, per-module scores (null for a module skipped or not assessed) and every key metric as
-`<analyser>.<name>`.
+`<analyser>.<name>`. A caller that asks for a limited number shall get the newest ones, the total, and a way to
+ask for those before them.
 <<<
 VERIFICATION: Test
 ALLOCATION: api

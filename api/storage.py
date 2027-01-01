@@ -257,6 +257,17 @@ class JobStore:
         @relation(LLR-API-067, scope=function)"""
         return self._flights(airframe_label, " ORDER BY r.created_at, r.report_id")
 
+    def recent_flights(self, airframe_label: str, limit: int,
+                       before: Optional[FlightSummary] = None) -> list[FlightSummary]:
+        """The newest `limit` flights (uploaded before `before`, if given), oldest first.
+
+        @relation(LLR-API-119, scope=function)"""
+        where, params = "", ()
+        if before:
+            where, params = " AND (r.created_at, r.report_id) < (?, ?)", (before.created_at, before.report_id)
+        out = self._flights(airframe_label, where + " ORDER BY r.created_at DESC, r.report_id DESC", params, limit)
+        return out[::-1]
+
     def flight(self, airframe_label: str, report_id: str) -> Optional[FlightSummary]:
         """@relation(LLR-API-067, scope=function)"""
         found = self._flights(airframe_label, " AND r.report_id = ?", (report_id,))
@@ -272,6 +283,15 @@ class JobStore:
             (after, other_than), limit=1,
         )
         return found[0] if found else None
+
+    def flight_count(self, airframe_label: str) -> int:
+        """@relation(LLR-API-119, scope=function)"""
+        # a row without modules is a report that can't be read, unless its summary is out of date
+        row = db.get().query_one(
+            "SELECT COUNT(*)" + _FLIGHTS + " AND (s.modules_json IS NOT NULL OR s.version IS NULL OR s.version <> ?)",
+            (normalise_airframe_label(airframe_label), SUMMARY_VERSION),
+        )
+        return row[0]
 
     def _flights(self, airframe_label: str, tail: str, params: tuple = (),
                  limit: Optional[int] = None) -> list[FlightSummary]:

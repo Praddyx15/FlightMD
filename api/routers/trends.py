@@ -14,6 +14,9 @@ from flightmd_core.models.findings import FlightMDReport
 
 router = APIRouter(tags=["Trends"])
 
+# flights per page of /trends; without `limit` the whole history is sent, as before paging
+MAX_PAGE = 500
+
 
 def _module_score(ar) -> Optional[float]:
     """@relation(LLR-API-036, scope=function)"""
@@ -42,15 +45,39 @@ def _key_metrics(report: FlightMDReport) -> dict:
     summary="Score and metric history for one airframe",
     responses={401: {"description": "Token missing or airframe unclaimed"}, 403: {"description": "Wrong token"}},
 )
-def get_trends(airframe_label: str, x_airframe_token: Optional[str] = Header(None)) -> dict:
-    """Every flight tagged with this airframe at upload, oldest first. Needs X-Airframe-Token."""
+def get_trends(
+    airframe_label: str,
+    limit: Optional[int] = Query(None, ge=1, le=MAX_PAGE),
+    before: Optional[str] = Query(None, max_length=64),
+    x_airframe_token: Optional[str] = Header(None),
+) -> dict:
+    """Every flight tagged with this airframe at upload, oldest first. Needs X-Airframe-Token.
+
+    With `limit`, only the newest that many, and `has_more` says whether there are older
+    ones: pass the first `report_id` you got as `before` to fetch them."""
     label = normalise_airframe_label(airframe_label)
     if not label:
         raise HTTPException(status_code=400, detail="Invalid airframe label.")
     check_airframe_token(label, x_airframe_token)
 
-    flights = job_store.flights(label)
-    return {"airframe_label": label, "flight_count": len(flights), "flights": [_trend_point(f) for f in flights]}
+    if limit is None:
+        if before is not None:
+            raise HTTPException(status_code=400, detail="before needs a limit.")
+        flights = job_store.flights(label)
+        return {"airframe_label": label, "flight_count": len(flights), "flights": [_trend_point(f) for f in flights]}
+
+    oldest = None
+    if before is not None:
+        oldest = job_store.flight(label, before)
+        if oldest is None:
+            raise HTTPException(status_code=400, detail="before must be the report_id of a flight of this airframe.")
+    flights = job_store.recent_flights(label, limit + 1, oldest)   # one extra tells if there are more
+    return {
+        "airframe_label": label,
+        "flight_count": job_store.flight_count(label),
+        "flights": [_trend_point(f) for f in flights[-limit:]],
+        "has_more": len(flights) > limit,
+    }
 
 
 def _trend_point(f: FlightSummary) -> dict:

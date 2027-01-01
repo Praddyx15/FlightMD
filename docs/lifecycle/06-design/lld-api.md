@@ -21,7 +21,7 @@ per-airframe history.
 | `api/routers/report.py` | `/status`, `/report`, `/ask` | LLR-API-026..029, 122 |
 | `api/routers/export.py` | `/export/*` | LLR-API-030..033 |
 | `api/routers/health.py` | `/health` | LLR-API-034 |
-| `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039 |
+| `api/routers/trends.py` | `/trends`, `/diff` | LLR-API-035..039, 119 |
 | `api/routers/airframe.py` | `/airframe/{label}/config`, `/maintenance` | LLR-API-040..044 |
 | `api/routers/changes.py` | `/airframe/{label}/changes` | LLR-API-045..047 |
 | `api/analysis.py` | One job: run the engine, store, alerts, change verification, contribution | LLR-API-048..052 |
@@ -111,6 +111,7 @@ differently without a new schema version.
 | Stalled job | 3600 s without a row update | `main.py` |
 | Worker job timeout | 900 s, no retry | `worker.py` |
 | Question / context | 500 / 24000 characters; 400 tokens answer | `services/report_qa.py` |
+| Flights per trends page | 1 to 500 with `limit`; all without it | `routers/trends.py` |
 | Webhook | URL 2048 characters, 5 s timeout, no redirect, no retry | `webhook_notifier.py` |
 | Airframe body | 50 checklist items of 200, 20 alert rules, interval 0 to 100000 h, label 40 | `routers/airframe.py`, `storage.py` |
 | Change body | 1 to 50 changes, names of 32, note 500 | `routers/changes.py` |

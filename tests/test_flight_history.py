@@ -1,7 +1,7 @@
 """
 Flight summaries: every route that lists an airframe's flights answers exactly
-what it did when it opened each report, without opening one. Also the life of a
-summary row, and GET /report as stored with its ETag.
+what it did when it opened each report, without opening one. Also the paging of
+/trends, the life of a summary row, and GET /report as stored with its ETag.
 """
 
 import json
@@ -359,7 +359,7 @@ class TestBudget:
 
         opened = {}
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            for path in (f"/trends/{LABEL}", f"/airframe/{LABEL}/config",
+            for path in (f"/trends/{LABEL}", f"/trends/{LABEL}?limit=100", f"/airframe/{LABEL}/config",
                          f"/export/airframe/{LABEL}/pdf", f"/airframe/{LABEL}/changes"):
                 parsed.clear()
                 counted.body_statements.clear()
@@ -372,7 +372,7 @@ class TestBudget:
             opened["refresh_pending"] = (len(counted.body_statements), len(parsed))
         assert opened == dict.fromkeys(opened, (0, 0))
 
-    # covers: HLR-API-033, LLR-API-067, LLR-API-095
+    # covers: HLR-API-033, LLR-API-067, LLR-API-095, LLR-API-119
     def test_database_work_follows_the_answer_not_the_history(self, counted):
         def verify_one():
             ch = param_change_store.add(LABEL, "f00010", [{"name": "MC_ROLLRATE_P", "to_value": 1.0}], "user")
@@ -382,6 +382,7 @@ class TestBudget:
 
         def measure():
             return {"verify": counted.steps_of(verify_one),
+                    "page": counted.steps_of(job_store.recent_flights, LABEL, 20),
                     "all": counted.steps_of(job_store.flights, LABEL)}
 
         fly(counted, 100)
@@ -392,6 +393,7 @@ class TestBudget:
         fly(counted, 900, first=100)
         large = measure()
         assert large["verify"] < small["verify"] * 2
+        assert large["page"] < small["page"] * 2
         # the whole history is ten times the flights: ten times the work, not a hundred
         assert large["all"] < small["all"] * 15
 
@@ -410,6 +412,55 @@ class TestBudget:
         # the one that can't be read isn't tried again either
         assert database.query_one("SELECT version, modules_json FROM report_summaries WHERE report_id = 'bad'")[:] == (
             summaries.SUMMARY_VERSION, None)
+
+
+class TestPaging:
+    async def pages(self, client, auth, limit):
+        out, before = [], None
+        while True:
+            params = {"limit": limit, **({"before": before} if before else {})}
+            data = (await client.get(f"/trends/{LABEL}", params=params, headers=auth)).json()
+            out.append(data)
+            if not data["has_more"]:
+                return out
+            before = data["flights"][0]["report_id"]
+
+    # covers: HLR-API-019, LLR-API-119
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("prepare", [as_written, as_upgraded])
+    async def test_pages_add_up_to_the_whole_history(self, client, database, auth, varied, prepare):
+        prepare(database)
+        pages = await self.pages(client, auth, 8)
+        whole = (await client.get(f"/trends/{LABEL}", headers=auth)).json()
+        assert [f for p in reversed(pages) for f in p["flights"]] == whole["flights"]
+        assert all(len(p["flights"]) == 8 for p in pages[:-1])
+        assert pages[-1]["flight_count"] == whole["flight_count"]
+
+    # covers: HLR-API-019, LLR-API-035
+    @pytest.mark.asyncio
+    async def test_without_a_limit_the_answer_has_its_old_shape(self, client, database, auth):
+        fly(database, 3)
+        data = (await client.get(f"/trends/{LABEL}", headers=auth)).json()
+        assert list(data) == ["airframe_label", "flight_count", "flights"]
+        assert len(data["flights"]) == 3
+
+    # covers: HLR-API-019, LLR-API-119
+    @pytest.mark.asyncio
+    async def test_exactly_one_page_has_no_more(self, client, database, auth):
+        fly(database, 4)
+        data = (await client.get(f"/trends/{LABEL}?limit=4", headers=auth)).json()
+        assert (len(data["flights"]), data["flight_count"], data["has_more"]) == (4, 4, False)
+
+    # covers: LLR-API-119
+    @pytest.mark.asyncio
+    async def test_bad_cursors_and_limits(self, client, database, auth):
+        fly(database, 2)
+        add_flight(database, make_report("elsewhere"), label="Quad-2")
+        for query, status in (("limit=0", 422), ("limit=501", 422), ("before=f00001", 400),
+                              ("limit=5&before=elsewhere", 400), ("limit=5&before=nope", 400)):
+            resp = await client.get(f"/trends/{LABEL}?{query}", headers=auth)
+            assert resp.status_code == status, query
+        assert (await client.get(f"/trends/{LABEL}?limit=5")).status_code == 401
 
 
 class TestSummaryLife:
@@ -460,6 +511,7 @@ class TestSummaryLife:
         database.execute("UPDATE reports SET airframe_label = 'Quad-2'")
         assert job_store.flights(LABEL) == []
         assert job_store.flight(LABEL, "r1") is None
+        assert job_store.flight_count(LABEL) == 0
         assert len(job_store.flights("Quad-2")) == 1
         job_store.fail("r1", "no")
         assert job_store.flights("Quad-2") == []

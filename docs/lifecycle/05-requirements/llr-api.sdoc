@@ -678,7 +678,24 @@ STATEMENT: >>>
 `GET /trends/{airframe_label}` gives 400 "Invalid airframe label." for a label that normalises to none, applies
 the token check, and answers `airframe_label`, `flight_count` and `flights`: for each flight of LLR-API-067,
 `report_id`, `file_name`, `created_at` (upload time), `overall_score`, `letter_grade`, `module_scores`
-(LLR-API-036) and `key_metrics` keyed `<analyser>.<name>`.
+(LLR-API-036) and `key_metrics` keyed `<analyser>.<name>`. Without `limit` every flight is sent and the answer has
+these three fields only; LLR-API-119 is the answer with one.
+<<<
+VERIFICATION: Test
+ALLOCATION: api
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-API-019
+
+[REQUIREMENT]
+UID: LLR-API-119
+STATUS: Active
+TITLE: Trends page
+STATEMENT: >>>
+With `limit` (1 to 500, else 422) `flights` holds the newest `limit` flights, oldest first, `flight_count` is the
+number of flights of the airframe and `has_more` tells whether there are older ones. `before`, the `report_id` of
+a flight of the airframe, moves the page to the flights uploaded before it; 400 "before must be the report_id of
+a flight of this airframe." for any other value, 400 "before needs a limit." without `limit`.
 <<<
 VERIFICATION: Test
 ALLOCATION: api
