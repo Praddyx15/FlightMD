@@ -339,7 +339,8 @@ def write_tlog(path: str, profile: dict) -> None:
                     onboard_control_sensors_health=0, load=500,
                     voltage_battery=int(profile["voltage"][i] * 1000),
                     current_battery=int(profile["current"][i] * 100),
-                    battery_remaining=int(profile["remaining"][i] * 100),
+                    # the way ArduPilot works it out, from what has been drawn
+                    battery_remaining=int(100 * (1 - profile["used_mah"][i] / ARDUCOPTER_PARAMS["BATT_CAPACITY"])),
                     drop_rate_comm=0, errors_comm=0,
                     errors_count1=0, errors_count2=0, errors_count3=0, errors_count4=0,
                 )
