@@ -7,13 +7,17 @@ vi.mock("next/navigation", () => ({ useParams: () => ({ label: "Quad%201" }), us
 
 // recharts needs a real layout; the points it is given are what matters here
 vi.mock("@/components/charts/TrendLineChart", () => ({
-  TrendLineChart: ({ title, points }: { title: string; points: { x: number; label: string }[] }) => (
-    <div data-testid={title}>{points.map((p) => `${p.x + 1}:${p.label}`).join(" ")}</div>
+  TrendLineChart: ({ title, points, mark }: {
+    title: string; points: { x: number; label: string }[]; mark?: { x: number; label: string };
+  }) => (
+    <div data-testid={title} data-mark={mark && `${mark.label} at ${mark.x + 1}`}>
+      {points.map((p) => `${p.x + 1}:${p.label}`).join(" ")}
+    </div>
   ),
 }));
 
-const flight = (id: string) => ({
-  report_id: id, file_name: `${id}.ulg`, created_at: 1_760_000_000, overall_score: 80, letter_grade: "B",
+const flight = (id: string, schema?: string | null) => ({
+  report_id: id, ...(schema === undefined ? {} : { schema_version: schema }), file_name: `${id}.ulg`, created_at: 1_760_000_000, overall_score: 80, letter_grade: "B",
   module_scores: { gps: 90 }, key_metrics: {},
 });
 const config = {
@@ -21,7 +25,7 @@ const config = {
   webhook_url: null, total_flight_hours: 1, hours_since_maintenance: 1, maintenance_due: false, flight_count: 3,
 };
 const trends = (ids: string[], total: number, more?: boolean) => ({
-  airframe_label: "Quad 1", flight_count: total, flights: ids.map(flight), ...(more === undefined ? {} : { has_more: more }),
+  airframe_label: "Quad 1", flight_count: total, flights: ids.map((id) => flight(id)), ...(more === undefined ? {} : { has_more: more }),
 });
 
 const urls: string[] = [];
@@ -71,5 +75,34 @@ describe("airframe page history", () => {
     renderWithIntl(<AirframeTrendsPage />);
     expect((await screen.findByTestId("Overall score")).textContent).toBe("1:a.ulg 2:b.ulg");
     expect(screen.queryByRole("button", { name: "Load older flights" })).toBeNull();
+  });
+});
+
+describe("airframe page score rule", () => {
+  const scored = (...schemas: (string | null | undefined)[]) => ({
+    airframe_label: "Quad 1", flight_count: schemas.length + 2, has_more: true,
+    flights: schemas.map((s, i) => flight(`f${i}`, s)),
+  });
+
+  // covers: HLR-WEB-016, LLR-WEB-064
+  it("marks the first flight whose score its findings could hold down", async () => {
+    serve(() => Response.json(scored(null, "1.7", "1.8", "1.10")));
+    renderWithIntl(<AirframeTrendsPage />);
+    expect(await screen.findByTestId("Overall score")).toHaveAttribute("data-mark", "new scoring at 5");
+    expect(screen.getByText(/From flight #5 on, a warning or critical finding holds the score down/)).toBeInTheDocument();
+    // what a module scores did not change
+    expect(screen.getByTestId("GPS Quality")).not.toHaveAttribute("data-mark");
+  });
+
+  // covers: HLR-WEB-016, LLR-WEB-064
+  it.each([
+    ["only new reports", ["1.8", "1.8"]],
+    ["only old reports", ["1.6", "1.7"]],
+    ["a server that does not say", [undefined, undefined]],
+  ])("says nothing with %s", async (_, schemas) => {
+    serve(() => Response.json(scored(...schemas)));
+    renderWithIntl(<AirframeTrendsPage />);
+    expect(await screen.findByTestId("Overall score")).not.toHaveAttribute("data-mark");
+    expect(screen.queryByText(/holds the score down/)).toBeNull();
   });
 });

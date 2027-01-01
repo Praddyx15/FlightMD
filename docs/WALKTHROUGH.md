@@ -161,6 +161,8 @@ On the airframe page:
 2. **Maintenance:** set the **Service interval (flight hours)** to see when service is due, add
    entries to the **Maintenance log**, keep a **Pre-flight checklist**, and download the
    **Flight record (PDF)**.
+   A dashed line marks the first flight whose score findings could hold down. Older reports keep
+   the score they were given, so a step at that line can be the scoring, not the aircraft.
 3. **Alerts:** add rules (a score or metric above or below a threshold) and an https **Webhook URL**
    (Slack and Discord work). When a new tagged flight breaks a rule, FlightMD posts to the webhook.
    The URL must reach a public address.

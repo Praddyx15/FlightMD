@@ -18,11 +18,11 @@ from flightmd_core.models.findings import FlightMDReport
 
 # Bump when build() changes, or when the report model starts reading old reports
 # differently; every row is then rebuilt.
-SUMMARY_VERSION = 1
+SUMMARY_VERSION = 2
 
 CURRENT_SCHEMA = FlightMDReport.model_fields["schema_version"].default
 
-COLUMNS = ("version", "body_schema", "file_name", "duration_s", "overall_score", "letter_grade",
+COLUMNS = ("version", "body_schema", "report_schema", "file_name", "duration_s", "overall_score", "letter_grade",
            "modules_json", "findings_json")
 
 
@@ -30,6 +30,7 @@ COLUMNS = ("version", "body_schema", "file_name", "duration_s", "overall_score",
 class FlightSummary:
     report_id: str
     created_at: float
+    report_schema: Optional[str]  # the version the report was written with, None if it doesn't say
     file_name: str
     duration_s: float
     overall_score: float
@@ -74,6 +75,7 @@ def build(body: Optional[str]) -> dict:
     return {
         "version": SUMMARY_VERSION,
         "body_schema": CURRENT_SCHEMA if plain else None,
+        "report_schema": report.schema_version if "schema_version" in report.model_fields_set else None,
         "file_name": report.file_name,
         "duration_s": report.metadata.duration_seconds,
         "overall_score": report.overall_score,

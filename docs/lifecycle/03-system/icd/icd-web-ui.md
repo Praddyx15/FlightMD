@@ -4,8 +4,8 @@ FMD-ICD-WEB, issue 1, 2026-11-22.
 
 What the web application (`frontend/`) shows at its addresses, what it asks of the HTTP API, what it keeps in the
 browser and where it links out. Facts are from `frontend/app/`, `frontend/components/`, `frontend/lib/`,
-`frontend/i18n/request.ts` and `frontend/next.config.js` as built. Governing requirements: HLR-WEB-001 to 028;
-detail in LLR-WEB-001 to 063. Design: `06-design/lld-web.md`.
+`frontend/i18n/request.ts` and `frontend/next.config.js` as built. Governing requirements: HLR-WEB-001 to 029;
+detail in LLR-WEB-001 to 064. Design: `06-design/lld-web.md`.
 
 ## 1 Pages
 

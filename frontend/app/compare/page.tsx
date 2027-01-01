@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { getDiff, getReport } from "@/lib/api";
 import type { DiffFlightSummary, DiffResponse, FlightMDReport } from "@/lib/types";
 import { DASH, fmtDate, fmtNum, fmtScore, parseIsoDate } from "@/lib/format";
-import { TONE_CLASSES, scoreColour } from "@/lib/utils";
+import { TONE_CLASSES, findingsHoldScore, scoreColour } from "@/lib/utils";
 import { useErrorText } from "@/lib/errors";
 import { useLabels } from "@/lib/useLabels";
 import { useUnits } from "@/lib/units";
@@ -125,6 +125,9 @@ function ComparePageContent() {
           <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           {t("mismatch")}
         </p>
+      )}
+      {repA && repB && findingsHoldScore(repA.schema_version) !== findingsHoldScore(repB.schema_version) && (
+        <p role="note" className="text-xs text-fg-muted">{t("newRule")}</p>
       )}
       {!datesKnown && <p className="text-xs text-fg-muted">{t("noDates")}</p>}
 

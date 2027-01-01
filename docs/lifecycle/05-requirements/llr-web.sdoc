@@ -802,6 +802,25 @@ RELATIONS:
   VALUE: HLR-WEB-005
 
 [REQUIREMENT]
+UID: LLR-WEB-064
+STATUS: Active
+TITLE: Scores before and after findings could hold them
+STATEMENT: >>>
+`findingsHoldScore(version)` is true for a schema version of 1.8 or later, compared as numbers (1.10 is later than
+1.8), and false for an older one, null or none. The airframe page marks the first flight for which it is true when
+there is an earlier flight loaded for which it is not, with that flight's number.
+<<<
+RATIONALE: >>>
+Since 1.8 a warning or critical finding holds the overall score down (HLR-RPT-032). Without the mark a trend shows
+a fall that is not in the aircraft. Stored reports are not scored again: they stay what the user was given.
+<<<
+VERIFICATION: Test
+ALLOCATION: web
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-WEB-016
+
+[REQUIREMENT]
 UID: LLR-WEB-039
 STATUS: Active
 TITLE: Finding time window

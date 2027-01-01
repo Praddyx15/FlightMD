@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { AirframeAuthError, getAirframeConfig, getAppliedChanges, getTrends } from "@/lib/api";
 import type { AirframeConfigResponse, ChangeRecord, TrendsResponse } from "@/lib/types";
 import { fmtDateTime, fmtScore } from "@/lib/format";
-import { TONE_CLASSES, scoreColour, scoreTone } from "@/lib/utils";
+import { TONE_CLASSES, findingsHoldScore, scoreColour, scoreTone } from "@/lib/utils";
 import { useErrorText } from "@/lib/errors";
 import { useLabels } from "@/lib/useLabels";
 import { useUnits } from "@/lib/units";
@@ -181,6 +181,9 @@ export default function AirframeTrendsPage() {
   }
 
   const scorePoints: TrendSeriesPoint[] = flights.map((f, i) => ({ x: skipped + i, y: f.overall_score, label: f.file_name }));
+  // first flight scored under the 1.8 rule, when there are older ones to compare it wiht
+  const held = flights.findIndex((f) => findingsHoldScore(f.schema_version));
+  const mark = held > 0 ? { x: skipped + held, label: t("newRule") } : undefined;
   const moduleKeys = Array.from(new Set(flights.flatMap((f) => Object.keys(f.module_scores))));
   const metricKeys = Array.from(new Set(flights.flatMap((f) => Object.keys(f.key_metrics)))).sort();
 
@@ -200,7 +203,8 @@ export default function AirframeTrendsPage() {
 
       <section aria-labelledby="overall-h" className="panel p-4">
         <h2 id="overall-h" className="mb-2 text-sm font-semibold">{t("overallTitle")}</h2>
-        <TrendLineChart points={scorePoints} yDomain={[0, 100]} digits={0} title={t("overall")} />
+        <TrendLineChart points={scorePoints} yDomain={[0, 100]} digits={0} title={t("overall")} mark={mark} />
+        {mark && <p className="mt-2 text-xs text-fg-muted">{t("newRuleNote", { n: mark.x + 1 })}</p>}
       </section>
 
       <section aria-labelledby="modules-h" className="space-y-3">

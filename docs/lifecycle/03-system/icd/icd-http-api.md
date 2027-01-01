@@ -123,8 +123,10 @@ No token. 400 "Cannot diff a report against itself."; status rules of 2.3 for ea
 ### 4.2 `GET /trends/{airframe_label}`
 
 Token (1.1); 400 bad label. 200 `{"airframe_label", "flight_count", "flights": [{"report_id", "file_name",
-"created_at" (upload time, Unix seconds), "overall_score", "letter_grade", "module_scores": {...},
+"created_at" (upload time, Unix seconds), "schema_version", "overall_score", "letter_grade", "module_scores": {...},
 "key_metrics": {"<analyser>.<name>": value}}]}`, oldest upload first, each distinct log once.
+`schema_version` is the one the report was written with (null when it has none): from 1.8 on a finding can hold the
+score down, so scores before and after that are not on the same rule.
 
 | Query | Rule |
 |---|---|

@@ -1,6 +1,6 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useTranslations } from "next-intl";
 import { fmtNum } from "@/lib/format";
 import { AXIS_TICK, GRID_STROKE, TOOLTIP_STYLE } from "./chartTheme";
@@ -19,6 +19,7 @@ interface TrendLineChartProps {
   yDomain?: [number, number];
   digits?: number;
   title?: string;
+  mark?: { x: number; label: string }; // dashed line where something other than the aircraft changed
 }
 
 export function TrendLineChart({
@@ -29,6 +30,7 @@ export function TrendLineChart({
   yDomain,
   digits = 1,
   title,
+  mark,
 }: TrendLineChartProps) {
   const t = useTranslations("charts");
   const name = title ?? t("trend");
@@ -72,6 +74,14 @@ export function TrendLineChart({
               }}
               formatter={(v) => [fmt(v === null ? null : Number(v)), name]}
             />
+            {mark && (
+              <ReferenceLine
+                x={mark.x}
+                stroke="var(--text-muted)"
+                strokeDasharray="4 2"
+                label={{ value: mark.label, fill: "var(--text-muted)", fontSize: 11, position: "insideBottomLeft" }}
+              />
+            )}
             <Line
               type="linear"
               dataKey="y"

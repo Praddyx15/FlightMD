@@ -433,14 +433,16 @@ a table of module scores for both with the change, a table of key metrics for bo
 units and without colour, the findings resolved, the findings new, and the categories still present with their
 severity in each flight. A score change smaller than 0.5 shall read "no change"; a rise "+n better" in green with
 an up arrow; a fall "-n worse" in amber with a down arrow. When the two reports differ in autopilot or vehicle
-type the page shall warn that the scores are not directly comparable. Without both ids it shall say that two are
+type the page shall warn that the scores are not directly comparable, and when only one of them is of schema 1.8 or
+later it shall say that the change in the overall score can come from the scoring rule. Without both ids it shall say that two are
 needed; a 404 from the diff shall read "One or both reports were not found or have expired."; another failure the
 API's text or "Cannot compare these two flights (<status>).".
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-The score-change badge is tested at LLR level (LLR-WEB-061). No test renders `app/compare/page.tsx` or
-`FindingDiff.tsx`, which have no LLR yet; they are checked by reading, with `getDiff` (LLR-WEB-010).
+The score-change badge is tested at LLR level (LLR-WEB-061) and `test/comparePage.test.tsx` covers the note on the
+scoring rule. The rest of `app/compare/page.tsx` and `FindingDiff.tsx`, which have no LLR yet, is checked by
+reading, with `getDiff` (LLR-WEB-010).
 <<<
 ALLOCATION: web
 RELATIONS:
@@ -457,15 +459,17 @@ STATEMENT: >>>
 score per flight as a line from 0 to 100; one line chart per module score; one line chart per key metric in the
 chosen units; each chart with a table of its values; and the flight history, newest first, with file name linking
 to the report, upload time, grade and score, and a tick box. It shall load the newest 100 flights and, while there
-are older ones, say how many of how many are shown and offer to load the 100 before them. Ticking two flights shall offer their comparison with
-the older one as `a`. With no flights it shall say so and link to the upload page. When trends or config fail for
+are older ones, say how many of how many are shown and offer to load the 100 before them. When the flights shown
+are from both sides of schema 1.8, the overall score chart shall mark the first one scored under it and say that a
+step there can come from the scoring rule (LLR-WEB-064). Ticking two flights shall offer their comparison with the
+older one as `a`. With no flights it shall say so and link to the upload page. When trends or config fail for
 a reason other than access the page shall show the API's text or "Could not load the trend history (<status>)." /
 "Could not load the airframe settings (<status>)." with a retry button; when only the changes call fails the
 applied-changes section is left out. A label that cannot be decoded shall read "This airframe link is malformed.".
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-Tests render `app/airframe/[label]/page.tsx` for the loading of older flights only; none renders
+Tests render `app/airframe/[label]/page.tsx` for the loading of older flights and the scoring mark only; none renders
 `TrendLineChart.tsx`. Neither has an LLR yet. A review reads them with `getTrends`, `getAirframeConfig`,
 `getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054 to LLR-WEB-057).
 <<<

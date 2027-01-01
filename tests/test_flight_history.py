@@ -9,6 +9,7 @@ import random
 import sqlite3
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -18,10 +19,14 @@ from api import db, summaries
 from api.airframe_store import MaintenanceEntry, airframe_store
 from api.param_changes import param_change_store, refresh_pending
 from api.storage import JobStatus, job_store
-from flightmd_core.models.findings import AnalyserResult, Category, Finding, FlightMDReport, ParamRecommendation, Severity
+from flightmd_core.models.findings import (
+    AnalyserResult, Category, Finding, FlightMDReport, ParamRecommendation, Severity, VtolFlight, VtolMotor, VtolPhase,
+    VtolTransition,
+)
 from flightmd_core.models.metadata import FlightMetadata
 
 LABEL = "Quad-1"
+SAMPLE = Path(__file__).resolve().parent.parent / "docs" / "schema" / "sample-report-1.8.json"
 PARAMS = ["MC_ROLLRATE_P", "MC_ROLLRATE_D", "MC_PITCHRATE_P", "EKF2_GPS_CHECK"]
 
 
@@ -144,7 +149,7 @@ def expected_trends(flights):
     return {"airframe_label": LABEL, "flight_count": len(flights), "flights": [
         {
             "report_id": r.report_id, "file_name": r.file_name, "created_at": created_at,
-            "overall_score": r.overall_score, "letter_grade": r.letter_grade,
+            "schema_version": r.schema_version, "overall_score": r.overall_score, "letter_grade": r.letter_grade,
             "module_scores": {ar.analyser: score(ar) for ar in r.analyser_results},
             "key_metrics": {f"{ar.analyser}.{k}": v for ar in r.analyser_results for k, v in ar.key_metrics.items()},
         } for created_at, r in flights
@@ -240,7 +245,8 @@ def as_upgraded(database):
 
 
 def from_an_older_version(database):
-    database.execute("UPDATE report_summaries SET version = 0, overall_score = -1, modules_json = '[]', body_schema = NULL")
+    database.execute("UPDATE report_summaries SET version = 0, overall_score = -1, modules_json = '[]', body_schema = NULL,"
+                     " report_schema = NULL")
 
 
 def after_the_fill(database):
@@ -577,6 +583,67 @@ class TestUpgrade:
         database.execute("DELETE FROM report_summaries")
         await _fill_summaries()
         assert database.query_one("SELECT COUNT(*) FROM report_summaries")[0] == 60
+
+
+def as_1_7(text):
+    """A 1.8 report as 1.7 would have stored it: no new fields, and the score not held."""
+    data = json.loads(text)
+    data["schema_version"] = "1.7"
+    data["overall_score"] = data.pop("score_hold")["score_before"]
+    for key in ("autopilot", "vehicle_frame", "vtol_kind"):
+        del data["metadata"][key]
+    for ar in data["analyser_results"]:
+        del ar["vtol"]
+    return json.dumps(data, separators=(",", ":"))
+
+
+class TestOldAndNewScores:
+    """One airframe with reports from before and after findings could hold the score."""
+
+    @pytest.fixture
+    def both(self, database):
+        new = FlightMDReport.model_validate_json(SAMPLE.read_text(encoding="utf-8"))
+        add_flight(database, new.model_copy(update={"report_id": "old"}), created_at=1_000.0, sha="0" * 64,
+                   body=as_1_7(new.model_dump_json()).replace(new.report_id, "old"))
+        add_flight(database, new.model_copy(update={"report_id": "new"}), created_at=2_000.0, sha="1" * 64)
+        return new
+
+    # covers: HLR-API-019, LLR-API-035, LLR-API-117
+    @pytest.mark.asyncio
+    async def test_each_flight_says_which_schema_it_was_scored_under(self, client, database, auth, both):
+        for path in (f"/trends/{LABEL}", f"/trends/{LABEL}?limit=10"):
+            flights = (await client.get(path, headers=auth)).json()["flights"]
+            assert [(f["schema_version"], f["overall_score"]) for f in flights] == [
+                ("1.7", both.score_hold.score_before), ("1.8", both.overall_score)]
+
+    # covers: HLR-API-007, LLR-API-117, LLR-API-121
+    @pytest.mark.asyncio
+    async def test_only_the_new_one_goes_out_as_stored(self, client, database, both, parsed):
+        job_store.fill_summaries()
+        assert job_store.report_text("old") is None
+        assert json.loads(job_store.report_text("new"))["score_hold"]["ceiling"] == both.score_hold.ceiling
+        old = await client.get("/report/old")
+        assert old.headers["x-flightmd-schema-version"] == "1.7"
+        assert old.json()["overall_score"] == both.score_hold.score_before
+        assert old.json()["score_hold"] is None
+
+    # covers: LLR-API-117
+    def test_a_report_without_a_version_does_not_get_the_current_one(self, database):
+        body = json.loads(make_report("r1").model_dump_json())
+        del body["schema_version"]
+        assert summaries.build(json.dumps(body))["report_schema"] is None
+
+    # covers: HLR-API-007, LLR-API-121
+    def test_a_vtol_report_goes_out_as_stored(self, database):
+        flight = VtolFlight(
+            kind="standard", phases=[VtolPhase(phase="hover", t_start_s=0.1, t_end_s=1 / 3)], hover_s=7.2,
+            transitions=[VtolTransition(direction="to_forward", outcome="failed", t_start_s=3, duration_s=1e-7)],
+            motors=[VtolMotor(motor=1, output_median_pct=55, output_peak_pct=99.9, headroom_pct=0.1, at_limit_s=0)],
+            not_available=["Height lost: no height é"])
+        report = make_report("r1", modules=[
+            AnalyserResult(analyser="vtol", display_name="VTOL", findings=[], vtol=flight, key_metrics={"hover_s": 7.2})])
+        add_flight(database, report)
+        assert job_store.report_text("r1") == report.model_dump_json()
 
 
 class TestReportAsStored:

@@ -89,6 +89,7 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         # "was this log uploaded before", asked once per flight
         "CREATE INDEX reports_airframe_log ON reports (airframe_label, log_sha256, created_at)",
     ]),
+    (3, ["ALTER TABLE report_summaries ADD COLUMN report_schema TEXT"]),
 ]
 
 

@@ -32,7 +32,7 @@ steps run in `BEGIN IMMEDIATE` transactions. The SQL avoids SQLite-only forms (u
 ### 2.1 `schema_migrations`
 
 `version INTEGER PRIMARY KEY, applied_at REAL NOT NULL`. Each migration of `db.MIGRATIONS` runs once, in
-order, and is recorded. Shipped migrations are never changed. Current version: 2.
+order, and is recorded. Shipped migrations are never changed. Current version: 3.
 
 ### 2.2 `reports` (one row per job)
 
@@ -84,6 +84,7 @@ NULL` (`[{"name", "from_value", "to_value"}]`), `applied_by TEXT NOT NULL` (`use
 | `report_id` | TEXT PK, references `reports`, deleted with it | |
 | `version` | INTEGER NOT NULL | `SUMMARY_VERSION` of the code that built the row |
 | `body_schema` | TEXT | Schema version when `report_json` can be sent as stored, else null |
+| `report_schema` | TEXT | `schema_version` the report was written with, null when it has none |
 | `file_name`, `duration_s`, `overall_score`, `letter_grade` | TEXT, REAL, REAL, TEXT | From the report |
 | `modules_json` | TEXT | `[{"name", "score" (null when not assessed), "metrics", "finding_ids"}]`; null when the report cannot be read |
 | `findings_json` | TEXT | `[{"id", "kind", "title", "category", "params"}]` |

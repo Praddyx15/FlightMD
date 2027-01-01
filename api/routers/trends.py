@@ -86,6 +86,7 @@ def _trend_point(f: FlightSummary) -> dict:
         "report_id": f.report_id,
         "file_name": f.file_name,
         "created_at": f.created_at,
+        "schema_version": f.report_schema,
         "overall_score": f.overall_score,
         "letter_grade": f.letter_grade,
         "module_scores": {m["name"]: m["score"] for m in f.modules},

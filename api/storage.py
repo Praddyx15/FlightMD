@@ -72,8 +72,8 @@ _FLIGHTS = (
     " AND (d.created_at, d.report_id) < (r.created_at, r.report_id))"
 )
 _SELECT_FLIGHTS = (
-    "SELECT r.report_id, r.created_at, r.updated_at, s.version, s.file_name, s.duration_s, s.overall_score,"
-    " s.letter_grade, s.modules_json, s.findings_json"
+    "SELECT r.report_id, r.created_at, r.updated_at, s.version, s.report_schema, s.file_name, s.duration_s,"
+    " s.overall_score, s.letter_grade, s.modules_json, s.findings_json"
 ) + _FLIGHTS
 
 
@@ -361,11 +361,11 @@ class JobStore:
         """@relation(LLR-API-118, scope=function)"""
         # from `reports`, so nothing is written for a report deleted or replaced in the meantime
         c.execute(
-            "INSERT INTO report_summaries (report_id, version, body_schema, file_name, duration_s, overall_score,"
-            " letter_grade, modules_json, findings_json)"
-            " SELECT report_id, ?, ?, ?, ?, ?, ?, ?, ? FROM reports WHERE report_id = ? AND updated_at = ?"
+            "INSERT INTO report_summaries (report_id, version, body_schema, report_schema, file_name, duration_s,"
+            " overall_score, letter_grade, modules_json, findings_json)"
+            " SELECT report_id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM reports WHERE report_id = ? AND updated_at = ?"
             " ON CONFLICT (report_id) DO UPDATE SET version = excluded.version, body_schema = excluded.body_schema,"
-            " file_name = excluded.file_name, duration_s = excluded.duration_s,"
+            " report_schema = excluded.report_schema, file_name = excluded.file_name, duration_s = excluded.duration_s,"
             " overall_score = excluded.overall_score, letter_grade = excluded.letter_grade,"
             " modules_json = excluded.modules_json, findings_json = excluded.findings_json",
             (*(summary[k] for k in summaries.COLUMNS), report_id, updated_at),

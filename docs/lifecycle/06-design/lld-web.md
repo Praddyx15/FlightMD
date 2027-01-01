@@ -22,7 +22,7 @@ browser's local storage.
 | `lib/storage.ts` | Local storage: recent reports, airframe tokens, unit choice | LLR-WEB-027 to 030 |
 | `lib/units.ts`, `components/shared/UnitsToggle.tsx` | Unit preference hook and selector | LLR-WEB-031, 032 |
 | `lib/themeScript.ts`, `lib/theme.ts` | Theme set before first paint, theme switch, CSS values for canvas | LLR-WEB-033 to 035 |
-| `lib/utils.ts` | Severity and score tones, assessed checks, finding times, clipboard | LLR-WEB-036 to 040 |
+| `lib/utils.ts` | Severity and score tones, assessed checks, the schema 1.8 scoring rule, finding times, clipboard | LLR-WEB-036 to 040, 064 |
 | `lib/groupFindings.ts` | Grouping of repeated checks | LLR-WEB-041, 042 |
 | `lib/paramFile.ts` | Autopilot guess, Mission Planner and QGroundControl text | LLR-WEB-043 to 045 |
 | `lib/chartData.ts` | `chart_data` to chart specs | LLR-WEB-046 to 053 |
@@ -58,7 +58,9 @@ both.
 
 **Airframe page.** `app/airframe/[label]/page.tsx` calls `getTrends`, `getAirframeConfig` and
 `getAppliedChanges` through `airframeRequest`, which adds the stored token and keeps any token returned. It starts
-with the newest 100 flights; "Load older flights" puts the page before them in front (`loadOlder`). The
+with the newest 100 flights; "Load older flights" puts the page before them in front (`loadOlder`).
+Reports of schema 1.8 and later can have their score held down by a finding; the first one after older reports is
+marked in the overall score chart (LLR-WEB-064). The
 panels (`AirframeAccess`, `MaintenancePanel`, `AlertsPanel`, `ChangesPanel`) call the other airframe functions.
 
 **Text.** All user text comes from `messages/en.json` through next-intl; `i18n/request.ts` always picks `en`.

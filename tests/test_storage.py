@@ -92,6 +92,22 @@ class TestDatabase:
         again.close()
         assert versions == [v for v, _ in db.MIGRATIONS]
 
+    # covers: HLR-API-028, LLR-API-074, LLR-API-118
+    def test_summaries_from_before_the_report_schema_column(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(db, "MIGRATIONS", db.MIGRATIONS[:2])
+        old = db.Database(str(tmp_path))
+        old.execute("INSERT INTO reports (report_id, status, airframe_label, created_at, updated_at, report_json)"
+                    " VALUES ('r1', 'complete', 'Quad 1', 1, 1, ?)", (make_report("r1").model_dump_json(),))
+        old.execute("INSERT INTO report_summaries (report_id, version, modules_json, findings_json)"
+                    " VALUES ('r1', 1, '[]', '[]')")
+        old.close()
+        monkeypatch.undo()
+        new = db.Database(str(tmp_path))
+        monkeypatch.setattr(db, "_db", new)
+        assert [f.report_schema for f in JobStore().flights("Quad 1")] == [
+            FlightMDReport.model_fields["schema_version"].default]
+        new.close()
+
     # covers: HLR-API-028, LLR-API-073
     def test_wal_mode(self, database):
         assert database.query_one("PRAGMA journal_mode")[0].lower() == "wal"

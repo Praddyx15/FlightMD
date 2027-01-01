@@ -1,4 +1,4 @@
-// @relation(LLR-WEB-036, LLR-WEB-037, LLR-WEB-038, LLR-WEB-039, LLR-WEB-040, scope=file)
+// @relation(LLR-WEB-036, LLR-WEB-037, LLR-WEB-038, LLR-WEB-039, LLR-WEB-040, LLR-WEB-064, scope=file)
 import { clsx, type ClassValue } from "clsx";
 import type { AnalyserResult, Finding, FlightMDReport, Severity } from "./types";
 import { isNum } from "./format";
@@ -90,6 +90,13 @@ export function isReportAssessed(report: FlightMDReport): boolean {
   if (report.assessed_fraction === 0) return false;
   if (report.letter_grade === "-" || /not assessed/i.test(report.score_label)) return false;
   return true;
+}
+
+// Since 1.8 a warning or critical finding holds the overall score down (score_hold), so
+// scores from before and after are not on the same rule.
+export function findingsHoldScore(schemaVersion: string | null | undefined): boolean {
+  const [major, minor] = (schemaVersion ?? "").split(".").map(Number);
+  return major > 1 || (major === 1 && minor >= 8);
 }
 
 // log-relative seconds; t_*_s wins, the older *_ms fields are the fallback

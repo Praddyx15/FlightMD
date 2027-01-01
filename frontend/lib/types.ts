@@ -180,6 +180,7 @@ export interface DiffResponse {
   module_score_deltas: Record<string, DiffModuleScoreDelta>;
   key_metric_deltas: Record<string, DiffKeyMetricDelta>;
   findings_diff: {
+  schema_version?: string | null; // of the report; missing from older servers
     resolved: string[];
     new: string[];
     persisting_categories: DiffPersistingCategory[];
