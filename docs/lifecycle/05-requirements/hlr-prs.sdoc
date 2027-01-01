@@ -250,20 +250,19 @@ RELATIONS:
 [REQUIREMENT]
 UID: HLR-PRS-013
 STATUS: Active
-TITLE: Dataflash parsers give no parse warnings
+TITLE: Dataflash parsers say what they could not read
 STATEMENT: >>>
-The dataflash parsers shall return an empty `parse_warnings` list. Bytes the reader could not decode, messages
-with no time field, rows dropped for missing values and modes with no PX4 equivalent are not reported.
+The dataflash parsers shall report in `parse_warnings`, in plain words and with numbers, messages that could not
+be read in full, stretches of the file that belong to no message, unreadable lines of a text log and messages
+that carry no time. The ordinary end of a log (a message cut off by the end of the file, an unfilled last page,
+space set aside and never written) shall not be reported. Nothing pymavlink prints shall reach stdout. Modes
+with no PX4 equivalent are not reported.
 <<<
 RATIONALE: >>>
-As built. This is less than SYS-005 and SAF-004 ask; it is recorded as a defect in `06-design/lld-prs.md`
-section 6.
+A report on a damaged log looked complete (PR-064; SYS-005, SAF-004). Redirecting stdout would not be safe with
+several threads.
 <<<
-VERIFICATION: Inspection
-VERIFICATION_NOTE: >>>
-No test checks the warning list of a dataflash parse. A review checks that `ArduPilotBinParser.parse` never
-passes `parse_warnings` to `FlightMetadata`.
-<<<
+VERIFICATION: Test
 ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent

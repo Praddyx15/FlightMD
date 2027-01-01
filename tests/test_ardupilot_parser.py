@@ -43,9 +43,9 @@ def tmp_bin_path(tmp_path):
 
 
 def parse(monkeypatch, path, messages, params=None):
-    from pymavlink import DFReader
+    from flightmd_core.services import dataflash_reader
     reader = FakeDFReader(messages, params or {})
-    monkeypatch.setattr(DFReader, "DFReader_binary", lambda *a, **k: reader)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, **k: reader)
     return ArduPilotBinParser().parse(path)
 
 
@@ -478,7 +478,7 @@ def test_frame_banner_used_without_frame_params(monkeypatch, tmp_bin_path):
 
 # covers: HLR-PRS-005, LLR-PRS-021
 def test_progress_reported_through_the_index_and_the_read(monkeypatch, tmp_bin_path):
-    from pymavlink import DFReader
+    from flightmd_core.services import dataflash_reader
     from flightmd_core.services import ardupilot_parser
 
     monkeypatch.setattr(ardupilot_parser, "PROGRESS_EVERY", 2)
@@ -490,7 +490,7 @@ def test_progress_reported_through_the_index_and_the_read(monkeypatch, tmp_bin_p
     def open_reader(path, progress_callback=None):
         progress_callback(100)  # index pass done
         return reader
-    monkeypatch.setattr(DFReader, "DFReader_binary", open_reader)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", open_reader)
 
     seen = []
     ArduPilotBinParser().parse(tmp_bin_path, progress=seen.append)
@@ -519,11 +519,11 @@ def test_quadplane_status_says_hover_or_forward_flight():
 # covers: HLR-PRS-012, LLR-PRS-091
 def test_parameter_defaults_from_the_log(monkeypatch, tmp_bin_path):
     """ArduPilot 4.4+ logs PARM.Default; pymavlink collects them on the reader."""
-    from pymavlink import DFReader
+    from flightmd_core.services import dataflash_reader
     messages = [FakeDFMessage("GPS", 1000.0, Lat=1.0, Lng=1.0, Alt=1.0, NSats=10, HDop=1.0, Status=3)]
     reader = FakeDFReader(messages, {"PSC_VELZ_IMAX": 1000.0})
     reader.param_defaults = {"PSC_VELZ_IMAX": 1000.0, "INS4_ACCSCAL_X": 1.0, "BROKEN": float("nan")}
-    monkeypatch.setattr(DFReader, "DFReader_binary", lambda *a, **k: reader)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", lambda *a, **k: reader)
     topics, _, _ = ArduPilotBinParser().parse(tmp_bin_path)
     df = topics["parameter_defaults"]
     assert dict(zip(df["name"], df["default"])) == {"PSC_VELZ_IMAX": 1000.0, "INS4_ACCSCAL_X": 1.0}

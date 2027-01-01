@@ -35,7 +35,7 @@ class FakeReader:
 
 # covers: HLR-PRS-010, LLR-PRS-049
 def test_uses_the_text_reader(monkeypatch, tmp_path):
-    from pymavlink import DFReader
+    from flightmd_core.services import dataflash_reader
 
     opened = []
     reader = FakeReader([
@@ -50,8 +50,8 @@ def test_uses_the_text_reader(monkeypatch, tmp_path):
     def no_binary(*a, **k):
         raise AssertionError("a text log must not go through DFReader_binary")
 
-    monkeypatch.setattr(DFReader, "DFReader_text", fake_text)
-    monkeypatch.setattr(DFReader, "DFReader_binary", no_binary)
+    monkeypatch.setattr(dataflash_reader, "TextReader", fake_text)
+    monkeypatch.setattr(dataflash_reader, "BinaryReader", no_binary)
     p = tmp_path / "flight.log"
     p.write_text("FMT, 128, 89, FMT, BBnNZ, Type,Length,Name,Format,Columns\n")
 

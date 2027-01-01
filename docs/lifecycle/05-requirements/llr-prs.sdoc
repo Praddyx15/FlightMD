@@ -351,7 +351,7 @@ STATUS: Active
 TITLE: Dataflash parse entry and missing file
 STATEMENT: >>>
 `ArduPilotBinParser.parse` raises `FileNotFoundError` ("ArduPilot log file not found: <path>") when the path
-does not exist. Otherwise it opens the reader with `_open_reader` (pymavlink `DFReader.DFReader_binary`),
+does not exist. Otherwise it opens the reader with `_open_reader` (`BinaryReader`, LLR-PRS-095, on pymavlink's `DFReader_binary`),
 reads messages with `recv_match(type=WANTED_TYPES)` until it returns `None`, and returns
 `(topics, params, metadata)`. Exceptions from pymavlink are passed on unchanged.
 <<<
@@ -476,7 +476,7 @@ UID: LLR-PRS-025
 STATUS: Active
 TITLE: Dataflash clock
 STATEMENT: >>>
-`ArduPilotBinParser.parse` drops, with no warning, every family row whose time is NaN. The log origin `t0` is
+`ArduPilotBinParser.parse` drops, with the warning of LLR-PRS-048, every family row whose time is NaN. The log origin `t0` is
 the smallest time in us among all remaining family rows and all MODE, MSG, EV and ARM messages that carry a
 time (0 when there is none). Each family `timestamp` becomes `round(time - t0)` as int64. A MODE, MSG, EV or
 ARM message with no time takes the time of the last such message that had one, or 0, and is not used for the
@@ -878,16 +878,13 @@ RELATIONS:
 [REQUIREMENT]
 UID: LLR-PRS-048
 STATUS: Active
-TITLE: Dataflash: no warnings and no estimator_status
+TITLE: Dataflash: warnings and no estimator_status
 STATEMENT: >>>
-`ArduPilotBinParser.parse` builds `FlightMetadata` without `parse_warnings`, so the list is always empty, and
-never produces an `estimator_status` topic.
+`ArduPilotBinParser.parse` sets `metadata.parse_warnings` to what the reader's `losses(WANTED_TYPES)` returns
+(LLR-PRS-096, 097) plus, when family rows had no time (LLR-PRS-025), "<n> messages in this log carried no time
+and were left out.". It never produces an `estimator_status` topic.
 <<<
-VERIFICATION: Test, Inspection
-VERIFICATION_NOTE: >>>
-A test checks that `estimator_status` is absent. No test checks the warning list; a review checks that the
-`FlightMetadata` call has no `parse_warnings` argument.
-<<<
+VERIFICATION: Test
 ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent
@@ -949,15 +946,66 @@ UID: LLR-PRS-049
 STATUS: Active
 TITLE: Text dataflash reader
 STATEMENT: >>>
-`ArduPilotTextParser` is `ArduPilotBinParser` with `_open_reader` replaced: it opens pymavlink
-`DFReader.DFReader_text(path)`, with the same 0.2 share progress callback when `progress` is given, and never
-opens `DFReader_binary`. Everything after opening the reader is the binary parser's code.
+`ArduPilotTextParser` is `ArduPilotBinParser` with `_open_reader` replaced: it opens
+`TextReader(path)` (LLR-PRS-097), with the same 0.2 share progress callback when `progress` is given, and never
+opens the binary reader. Everything after opening the reader is the binary parser's code.
 <<<
 VERIFICATION: Test
 ALLOCATION: parsers
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-PRS-010
+
+[REQUIREMENT]
+UID: LLR-PRS-095
+STATUS: Active
+TITLE: Dataflash readers: no print and an incomplete message counted
+STATEMENT: >>>
+`dataflash_reader` puts a module global `print` into pymavlink's `DFReader` that writes to the module's logger
+at debug level, in place of the builtin, for every thread; `sys.stdout` is not touched. `BinaryReader` and
+`TextReader` are pymavlink's readers with `_add_msg` wrapped: an exception in it is counted per message type in
+`incomplete` and goes no further. The count starts when the file is open, because the clock search before that
+fails on GPS messages that are then read normally. `ArduPilotBinParser.parse` adds to it a message with a value
+that is not a number.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
+
+[REQUIREMENT]
+UID: LLR-PRS-096
+STATUS: Active
+TITLE: Dataflash: what the binary reader lost
+STATEMENT: >>>
+`BinaryReader.losses(wanted)` returns one sentence with the number and types of the messages counted by
+LLR-PRS-095 plus all messages of a wanted type (and PARM) whose FMT length is not 3 more than its fields add up
+to, and one sentence with the size and share of the bytes in no message of the index (file size less the sum of
+count x length). Left out of those bytes: what follows the last message when it is under 528 bytes, the limit
+pymavlink itself uses for a partly filled page, or one byte value repeated; the missing part of a last message
+cut off by the end of the file is not counted either. A sound log gives an empty list.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
+
+[REQUIREMENT]
+UID: LLR-PRS-097
+STATUS: Active
+TITLE: Dataflash: what the text reader lost
+STATEMENT: >>>
+`TextReader.losses(wanted)` returns the sentence on incomplete messages (LLR-PRS-096) and one with the number of
+lines that were skipped: lines of a type with no FMT, with too few columns, or that `DFReader_text` otherwise
+passes over. A line is counted once.
+<<<
+VERIFICATION: Test
+ALLOCATION: parsers
+RELATIONS:
+- TYPE: Parent
+  VALUE: HLR-PRS-013
 
 [[/SECTION]]
 

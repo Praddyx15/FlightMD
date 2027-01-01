@@ -21,6 +21,7 @@ import math
 import operator
 import os
 import re
+from collections import Counter
 from typing import Callable, Optional
 
 import numpy as np
@@ -222,15 +223,15 @@ class ArduPilotBinParser:
 
     def _open_reader(self, path):
         """@relation(LLR-PRS-021, scope=function)"""
-        from pymavlink import DFReader
+        from flightmd_core.services import dataflash_reader
 
         report = self._progress
         if report is None:
-            return DFReader.DFReader_binary(path)
+            return dataflash_reader.BinaryReader(path)
 
         def indexed(pct):
             report(INDEX_SHARE * pct / 100)
-        return DFReader.DFReader_binary(path, progress_callback=indexed)
+        return dataflash_reader.BinaryReader(path, progress_callback=indexed)
 
     def parse(
         self,
@@ -253,6 +254,7 @@ class ArduPilotBinParser:
         firmware_version = board = frame_text = None
         event_times = []
         last_us = None
+        unreadable = getattr(reader, "incomplete", Counter())
         n = 0
 
         while True:
@@ -278,7 +280,11 @@ class ArduPilotBinParser:
                     types, _, fields = FAMILIES[fam]
                     buf = bufs[fam] = ColumnBuffer(
                         ["timestamp", "inst", *(c for c, _ in fields)], _type_count(reader, types))
-                buf.append(get(msg))
+                try:
+                    buf.append(get(msg))
+                except ValueError:
+                    # a text log with something else where a number should be
+                    unreadable[mtype] += 1
                 continue
 
             d = msg.to_dict()
@@ -324,10 +330,12 @@ class ArduPilotBinParser:
         vehicle_type = _vehicle_type_from_firmware_string(firmware_version)
 
         frames = {}
+        timeless = 0
         for fam, b in bufs.items():
             df = b.frame()
             # a type with no time field at all can't be placed on the log's clock
             frames[fam] = df[df["timestamp"].notna()]
+            timeless += len(df) - len(frames[fam])
         times = [df["timestamp"] for df in frames.values() if len(df)]
         lo = [float(t.min()) for t in times] + event_times
         hi = [float(t.max()) for t in times] + event_times
@@ -387,6 +395,10 @@ class ArduPilotBinParser:
                 [(ts - t0, v) for ts, v in sorted(land)], columns=["timestamp", "landed"])
 
         duration_s = (last_seen - first_us) / 1e6 if first_us is not None and last_seen is not None else 0.0
+        warnings = reader.losses(WANTED_TYPES) if hasattr(reader, "losses") else []
+        if timeless:
+            warnings.append(f"{timeless} message{'s' if timeless > 1 else ''} in this log carried no time and "
+                            f"{'were' if timeless > 1 else 'was'} left out.")
         metadata = FlightMetadata(
             duration_seconds=round(duration_s, 2),
             firmware_version=firmware_version,
@@ -397,6 +409,7 @@ class ArduPilotBinParser:
             arm_count=arm_count,
             flight_modes_used=sorted({name for _, name in modes}),
             available_topics=sorted(topics.keys()),
+            parse_warnings=warnings,
         )
         # after the metadata: tables of text and defaults, not telemetry topics
         _parameter_defaults(topics, getattr(reader, "param_defaults", None))
