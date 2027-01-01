@@ -258,7 +258,8 @@ flightmd compare before.json after.json
   be analysed, 2 when the file doesn't exist, and 3 when everything but the PDF was written
   (WeasyPrint missing).
 - `compare` takes two report JSON files, before then after, and prints the score change, the
-  module changes and the resolved and new findings.
+  module changes and the resolved and new findings. It says so when only one of the two reports
+  was scored after warnings and critical findings began to hold the score down.
 
 ## 12. Troubleshooting
 

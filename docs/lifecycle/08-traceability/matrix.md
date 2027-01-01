@@ -10,11 +10,11 @@ beside this file.
 | SAF | 12 | 3 | 0 |
 | SYS | 36 | 3 | 0 |
 | HLR | 202 | 5 | 0 |
-| LLR | 628 | 0 | 0 |
+| LLR | 629 | 0 | 0 |
 
 Active HLR: 202; named by a test: 180; verified by review, analysis or demonstration only: 29; with no LLR child (HLR level only): 3.
 
-Active LLR: 628; named by a test: 539; verified by review or analysis only: 91; tagged in code: 626. Problems found by the check: 0.
+Active LLR: 629; named by a test: 540; verified by review or analysis only: 91; tagged in code: 627. Problems found by the check: 0.
 
 | Document | Active | Proposed | Deleted |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Active LLR: 628; named by a test: 539; verified by review or analysis only: 91; 
 | `05-requirements/llr-anl.sdoc` | 128 | 0 | 0 |
 | `05-requirements/llr-api.sdoc` | 122 | 0 | 0 |
 | `05-requirements/llr-dyn.sdoc` | 71 | 0 | 0 |
-| `05-requirements/llr-int.sdoc` | 72 | 0 | 0 |
+| `05-requirements/llr-int.sdoc` | 73 | 0 | 0 |
 | `05-requirements/llr-prs.sdoc` | 101 | 0 | 0 |
 | `05-requirements/llr-rpt.sdoc` | 70 | 0 | 0 |
 | `05-requirements/llr-web.sdoc` | 64 | 0 | 0 |
@@ -360,7 +360,7 @@ Active LLR: 628; named by a test: 539; verified by review or analysis only: 91; 
 | HLR-INT-020 | Active | Score, explanations and the limit on the AI | SYS-013, SYS-023 | LLR-INT-056, LLR-INT-057, LLR-INT-058 | tests/test_ai_enhancer.py:166<br>tests/test_sample_logs.py:52 |
 | HLR-INT-021 | Active | flightmd analyse | SYS-027 | LLR-INT-059, LLR-INT-060, LLR-INT-061, LLR-INT-063, LLR-INT-064, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:186<br>tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:305<br>tests/test_sample_logs.py:321 |
 | HLR-INT-022 | Active | The command line is offline unless asked otherwise | SYS-025 | LLR-INT-062 | inspection |
-| HLR-INT-023 | Active | flightmd compare | SYS-027 | LLR-INT-065, LLR-INT-066, LLR-INT-067, LLR-INT-068, LLR-INT-069 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:334 |
+| HLR-INT-023 | Active | flightmd compare | SYS-027 | LLR-INT-065, LLR-INT-066, LLR-INT-067, LLR-INT-068, LLR-INT-069, LLR-INT-073 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:335<br>tests/test_sample_logs.py:352 |
 | HLR-INT-024 | Active | Row buffer for numeric columns | SYS-004 | LLR-INT-023, LLR-INT-024, LLR-INT-025 | tests/test_columns.py:16<br>tests/test_columns.py:31<br>tests/test_columns.py:42<br>tests/test_columns.py:50<br>tests/test_columns.py:59<br>tests/test_columns.py:65<br>tests/test_columns.py:70 |
 | HLR-INT-025 | Active | Package root | SYS-027 | LLR-INT-070 | inspection |
 | HLR-INT-026 | Active | Real-log regression corpus check | SYS-038 | LLR-INT-071, LLR-INT-072 | tests/corpus/test_corpus.py:100<br>tests/corpus/test_corpus.py:150 |
@@ -848,10 +848,11 @@ Active LLR: 628; named by a test: 539; verified by review or analysis only: 91; 
 | LLR-INT-063 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:287<br>tests/test_sample_logs.py:305 |
 | LLR-INT-064 | Active | HLR-INT-021 | flightmd_core/__main__.py:32 | tests/test_sample_logs.py:287 |
 | LLR-INT-065 | Active | HLR-INT-023 | flightmd_core/__main__.py:84<br>flightmd_core/__main__.py:90 | tests/test_sample_logs.py:321 |
-| LLR-INT-066 | Active | HLR-INT-023 | flightmd_core/__main__.py:99 | tests/test_sample_logs.py:321 |
-| LLR-INT-067 | Active | HLR-INT-023 | flightmd_core/__main__.py:99 | inspection |
-| LLR-INT-068 | Active | HLR-INT-023 | flightmd_core/__main__.py:127 | tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:334 |
-| LLR-INT-069 | Active | HLR-INT-021, HLR-INT-023 | flightmd_core/__main__.py:155 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321 |
+| LLR-INT-066 | Active | HLR-INT-023 | flightmd_core/__main__.py:108 | tests/test_sample_logs.py:321 |
+| LLR-INT-067 | Active | HLR-INT-023 | flightmd_core/__main__.py:108 | inspection |
+| LLR-INT-068 | Active | HLR-INT-023 | flightmd_core/__main__.py:137 | tests/test_sample_logs.py:321<br>tests/test_sample_logs.py:352 |
+| LLR-INT-069 | Active | HLR-INT-021, HLR-INT-023 | flightmd_core/__main__.py:168 | tests/test_sample_logs.py:176<br>tests/test_sample_logs.py:321 |
+| LLR-INT-073 | Active | HLR-INT-023 | flightmd_core/__main__.py:97<br>flightmd_core/__main__.py:108<br>flightmd_core/__main__.py:137 | tests/test_sample_logs.py:335 |
 | LLR-INT-070 | Active | HLR-INT-025 | flightmd_core/__init__.py:16 | inspection |
 | LLR-INT-071 | Active | HLR-INT-026 | - | inspection |
 | LLR-INT-072 | Active | HLR-INT-026 | - | inspection |

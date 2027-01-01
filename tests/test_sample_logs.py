@@ -329,6 +329,24 @@ def test_cli_compare(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "score" in out
     assert "resolved:" in out
+    assert "note:" not in out
+
+
+# covers: HLR-INT-023, LLR-INT-073
+@pytest.mark.parametrize("before, after, noted", [
+    ("1.7", "1.8", True), ("1.8", "1.7", True), (None, "1.8", True), ("1.7", "1.10", True),
+    ("1.8", "1.10", False), ("1.6", "1.7", False), (None, "1.7", False),
+])
+def test_cli_compare_across_the_new_scoring(tmp_path, capsys, before, after, noted):
+    paths = []
+    for name, version in (("a", before), ("b", after)):
+        report = {"file_name": f"{name}.ulg", "overall_score": 91.0, "schema_version": version}
+        if version is None:
+            del report["schema_version"]   # from before reports had one
+        paths.append(tmp_path / f"{name}.json")
+        paths[-1].write_text(json.dumps(report), encoding="utf-8")
+    assert cli_main(["compare", *map(str, paths)]) == 0
+    assert capsys.readouterr().out.count("findings could hold the overall score down") == noted
 
 
 # covers: HLR-INT-023, LLR-INT-068

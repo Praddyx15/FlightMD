@@ -93,10 +93,19 @@ def _module_score(m: Optional[dict]) -> Optional[float]:
     return m.get("health_score")
 
 
+def _findings_hold_score(report: dict) -> bool:
+    """@relation(LLR-INT-073, scope=function)"""
+    # since 1.8 a warning or critical finding holds the overall score down (score_hold)
+    try:
+        return tuple(int(n) for n in str(report.get("schema_version")).split(".")) >= (1, 8)
+    except ValueError:
+        return False
+
+
 def compare_reports(a: dict, b: dict) -> dict:
     """What changed from report a (before) to report b (after).
 
-    @relation(LLR-INT-066, LLR-INT-067, scope=function)
+    @relation(LLR-INT-066, LLR-INT-067, LLR-INT-073, scope=function)
     """
     ma = {m["analyser"]: m for m in a.get("analyser_results", [])}
     mb = {m["analyser"]: m for m in b.get("analyser_results", [])}
@@ -117,6 +126,7 @@ def compare_reports(a: dict, b: dict) -> dict:
         "score_before": a.get("overall_score"),
         "score_after": b.get("overall_score"),
         "score_delta": round(b.get("overall_score", 0) - a.get("overall_score", 0), 1),
+        "one_under_new_scoring": _findings_hold_score(a) != _findings_hold_score(b),
         "modules": module_deltas,
         "findings_resolved": [fa[k]["title"] for k in fa if k not in fb],
         "findings_new": [fb[k]["title"] for k in fb if k not in fa],
@@ -124,7 +134,7 @@ def compare_reports(a: dict, b: dict) -> dict:
 
 
 def compare(args) -> int:
-    """@relation(LLR-INT-068, scope=function)"""
+    """@relation(LLR-INT-068, LLR-INT-073, scope=function)"""
     reports = []
     for p in (args.before, args.after):
         try:
@@ -137,6 +147,9 @@ def compare(args) -> int:
     diff = compare_reports(*reports)
     print(f"{diff['before']} -> {diff['after']}")
     print(f"  score {diff['score_before']:.0f} -> {diff['score_after']:.0f} ({diff['score_delta']:+.0f})")
+    if diff["one_under_new_scoring"]:
+        print("  note: one of these reports is from before findings could hold the overall score down (schema 1.8).\n"
+              "        Part of the change in that score can come from the rule, not from the aircraft.")
     for name, m in diff["modules"].items():
         if m["delta"] is None:
             before = "-" if m["before"] is None else f"{m['before']:.0f}"

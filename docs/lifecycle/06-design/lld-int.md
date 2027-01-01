@@ -47,7 +47,7 @@ run_analysis(ulog_path, file_name, file_size, progress_callback, ai_enhancer)
 
 flightmd (main)                                                   LLR-INT-069
  |- analyse: run_analysis under asyncio.run; exports; summary     LLR-INT-059..064
- `- compare: two report JSON files -> compare_reports -> text     LLR-INT-065..068
+ `- compare: two report JSON files -> compare_reports -> text     LLR-INT-065..068, 073
 ```
 
 Threads and processes: `run_analysis` is a coroutine. Hashing, the cache read and write, `open_log`,

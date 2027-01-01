@@ -1192,7 +1192,7 @@ STATUS: Active
 TITLE: compare_reports
 STATEMENT: >>>
 `compare_reports(a, b)` returns a dict with `before` and `after` (the two `file_name` values), `score_before`,
-`score_after`, `score_delta` (after less before, 1 decimal), `modules` (for each analyser name in either
+`score_after`, `score_delta` (after less before, 1 decimal), `one_under_new_scoring` (LLR-INT-073), `modules` (for each analyser name in either
 report, sorted: `before`, `after`, and `delta` to 1 decimal or `None` when either side is `None`),
 `findings_resolved` (titles of findings whose key is only in `a`) and `findings_new` (only in `b`). Findings with
 the same key in one report count once.
@@ -1256,6 +1256,22 @@ ALLOCATION: intake
 RELATIONS:
 - TYPE: Parent
   VALUE: HLR-INT-021
+- TYPE: Parent
+  VALUE: HLR-INT-023
+
+[REQUIREMENT]
+UID: LLR-INT-073
+STATUS: Active
+TITLE: compare: reports from either side of the new scoring
+STATEMENT: >>>
+`compare_reports` sets `one_under_new_scoring` when exactly one report has a `schema_version` of 1.8 or later,
+read as numbers; a missing or unreadable version counts as older. `compare` then prints two lines under the
+score line: that one of the reports is from before findings could hold the overall score down, and that part of
+the change can come from that rule.
+<<<
+VERIFICATION: Test
+ALLOCATION: intake
+RELATIONS:
 - TYPE: Parent
   VALUE: HLR-INT-023
 
