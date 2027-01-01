@@ -157,7 +157,7 @@ On the airframe page:
 1. **Overall health score** plots every tagged flight, oldest first. **Module health over time**
    has one chart per check; a gap means that check wasn't assessed on that flight. **Raw metrics
    over time** shows the numbers behind the scores, where a slow drift shows before a finding
-   fires.
+   fires. The page opens with the newest 100 flights; **Load older flights** adds the ones before.
 2. **Maintenance:** set the **Service interval (flight hours)** to see when service is due, add
    entries to the **Maintenance log**, keep a **Pre-flight checklist**, and download the
    **Flight record (PDF)**.

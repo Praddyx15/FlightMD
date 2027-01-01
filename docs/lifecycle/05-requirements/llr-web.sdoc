@@ -112,8 +112,8 @@ UID: LLR-WEB-005
 STATUS: Active
 TITLE: Airframe calls
 STATEMENT: >>>
-Through `airframeRequest` (20 s limit), with `<label>` URL-encoded: `getTrends` is `GET /trends/<label>` (fallback
-code `trends`); `getAirframeConfig` is `GET /airframe/<label>/config` (`airframeConfig`); `updateAirframeConfig` is
+Through `airframeRequest` (20 s limit), with `<label>` URL-encoded: `getTrends` is `GET /trends/<label>?limit=100`,
+with `&before=<report id>` when it is given one (fallback code `trends`); `getAirframeConfig` is `GET /airframe/<label>/config` (`airframeConfig`); `updateAirframeConfig` is
 `PUT /airframe/<label>/config` with a JSON body of any of `checklist_items`, `maintenance_interval_hours`,
 `alert_rules`, `webhook_url` (`airframeUpdate`); `addMaintenanceEntry` is `POST /airframe/<label>/maintenance`
 with `date`, `maintenance_type` and optional `notes` (`maintenance`); `recordAppliedChanges` is `POST
@@ -122,7 +122,8 @@ with `date`, `maintenance_type` and optional `notes` (`maintenance`); `recordApp
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test calls these functions. A review reads them against the API's interface.
+Tests check the two addresses of `getTrends`; none calls the other functions. A review reads them against the
+API's interface.
 <<<
 ALLOCATION: web
 RELATIONS:

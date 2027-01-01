@@ -12,6 +12,7 @@ from api.config import get_settings
 from api.security import limiter
 from api.services import report_qa
 from api.storage import JobStatus, job_store
+from api.summaries import CURRENT_SCHEMA
 from flightmd_core.services.ai_enhancer import AIEnhancer
 
 router = APIRouter(tags=["Reports"])
@@ -52,15 +53,35 @@ def get_status(report_id: str) -> dict:
     "/report/{report_id}",
     summary="Full report JSON",
     responses={202: {"description": "Still processing"}, 404: {"description": "Unknown or expired"},
+               304: {"description": "Not changed since the ETag in If-None-Match"},
                422: {"description": "Analysis failed"}},
 )
-def get_report(report_id: str):
-    report = finished_report(report_id)
+def get_report(request: Request, report_id: str):
+    stored_at = job_store.report_version(report_id)
+    headers = {}
+    if stored_at is not None:
+        # The text only changes with the code that reads it. no-cache: a browser may keep a copy
+        # but has to ask each time, so an expired or deleted report is gone there too.
+        tag = f'"{stored_at:.6f}-{CURRENT_SCHEMA}-{settings.app_version}"'
+        headers = {"ETag": tag, "Cache-Control": "private, no-cache"}
+        if _has_tag(request.headers.get("if-none-match", ""), tag):
+            return Response(status_code=304, headers=headers)
+
+    body, schema = job_store.report_text(report_id), CURRENT_SCHEMA
+    if body is None:
+        report = finished_report(report_id)
+        body, schema = report.model_dump_json(), report.schema_version
     return Response(
-        content=report.model_dump_json(),
+        content=body,
         media_type="application/json",
-        headers={"X-FlightMD-Schema-Version": report.schema_version},
+        headers={**headers, "X-FlightMD-Schema-Version": schema},
     )
+
+
+def _has_tag(if_none_match: str, tag: str) -> bool:
+    """@relation(LLR-API-122, scope=function)"""
+    # proxies that compress turn the tag into W/"..."
+    return tag in (t.strip().removeprefix("W/") for t in if_none_match.split(","))
 
 
 @router.post("/ask/{report_id}", summary="Ask the optional AI about a finished report")

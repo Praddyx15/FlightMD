@@ -36,7 +36,7 @@ labels in paths are URL-encoded, except the report id in export addresses. Airfr
 | `POST /ask/<id>` (`{"question"}`, at most 500 characters) | Report search | 60 s | 429: "Too many questions"; else server text or "The AI request failed (<status>)." |
 | `GET /diff?a=<id>&b=<id>` | Comparison | 20 s | 404: "One or both reports were not found or have expired."; else server text or code |
 | `DELETE /dataset/<contribution_id>` | Recent list | 20 s | 404 counts as done; else server text or "Could not withdraw the contribution (<status>)." |
-| `GET /trends/<label>`, `GET /airframe/<label>/config`, `GET /airframe/<label>/changes` | Airframe page | 20 s | 401/403: token form; else server text or the call's own text (LLR-WEB-004, 005) |
+| `GET /trends/<label>?limit=100[&before=<id>]`, `GET /airframe/<label>/config`, `GET /airframe/<label>/changes` | Airframe page | 20 s | 401/403: token form; else server text or the call's own text (LLR-WEB-004, 005) |
 | `PUT /airframe/<label>/config` | Claim, maintenance settings, alert rules | 20 s | as above |
 | `POST /airframe/<label>/maintenance` | Maintenance log | 20 s | as above |
 | `POST /airframe/<label>/changes` | Parameter sheet, "Mark as applied" | 20 s | as above |

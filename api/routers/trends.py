@@ -9,9 +9,13 @@ from fastapi import APIRouter, Header, HTTPException, Query
 from api.routers.report import finished_report
 from api.security import check_airframe_token
 from api.storage import job_store, normalise_airframe_label
+from api.summaries import FlightSummary
 from flightmd_core.models.findings import FlightMDReport
 
 router = APIRouter(tags=["Trends"])
+
+# flights per page of /trends; without `limit` the whole history is sent, as before paging
+MAX_PAGE = 500
 
 
 def _module_score(ar) -> Optional[float]:
@@ -41,26 +45,52 @@ def _key_metrics(report: FlightMDReport) -> dict:
     summary="Score and metric history for one airframe",
     responses={401: {"description": "Token missing or airframe unclaimed"}, 403: {"description": "Wrong token"}},
 )
-def get_trends(airframe_label: str, x_airframe_token: Optional[str] = Header(None)) -> dict:
-    """Every flight tagged with this airframe at upload, oldest first. Needs X-Airframe-Token."""
+def get_trends(
+    airframe_label: str,
+    limit: Optional[int] = Query(None, ge=1, le=MAX_PAGE),
+    before: Optional[str] = Query(None, max_length=64),
+    x_airframe_token: Optional[str] = Header(None),
+) -> dict:
+    """Every flight tagged with this airframe at upload, oldest first. Needs X-Airframe-Token.
+
+    With `limit`, only the newest that many, and `has_more` says whether there are older
+    ones: pass the first `report_id` you got as `before` to fetch them."""
     label = normalise_airframe_label(airframe_label)
     if not label:
         raise HTTPException(status_code=400, detail="Invalid airframe label.")
     check_airframe_token(label, x_airframe_token)
 
-    flights = [
-        {
-            "report_id": report.report_id,
-            "file_name": report.file_name,
-            "created_at": created_at,
-            "overall_score": report.overall_score,
-            "letter_grade": report.letter_grade,
-            "module_scores": _module_scores(report),
-            "key_metrics": _key_metrics(report),
-        }
-        for created_at, report in job_store.list_by_airframe_with_created_at(label)
-    ]
-    return {"airframe_label": label, "flight_count": len(flights), "flights": flights}
+    if limit is None:
+        if before is not None:
+            raise HTTPException(status_code=400, detail="before needs a limit.")
+        flights = job_store.flights(label)
+        return {"airframe_label": label, "flight_count": len(flights), "flights": [_trend_point(f) for f in flights]}
+
+    oldest = None
+    if before is not None:
+        oldest = job_store.flight(label, before)
+        if oldest is None:
+            raise HTTPException(status_code=400, detail="before must be the report_id of a flight of this airframe.")
+    flights = job_store.recent_flights(label, limit + 1, oldest)   # one extra tells if there are more
+    return {
+        "airframe_label": label,
+        "flight_count": job_store.flight_count(label),
+        "flights": [_trend_point(f) for f in flights[-limit:]],
+        "has_more": len(flights) > limit,
+    }
+
+
+def _trend_point(f: FlightSummary) -> dict:
+    """@relation(LLR-API-035, scope=function)"""
+    return {
+        "report_id": f.report_id,
+        "file_name": f.file_name,
+        "created_at": f.created_at,
+        "overall_score": f.overall_score,
+        "letter_grade": f.letter_grade,
+        "module_scores": {m["name"]: m["score"] for m in f.modules},
+        "key_metrics": {f"{m['name']}.{k}": v for m in f.modules for k, v in m["metrics"].items()},
+    }
 
 
 @router.get("/diff", summary="Compare two flights")

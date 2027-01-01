@@ -456,7 +456,8 @@ STATEMENT: >>>
 /airframe/<label>/changes`, each with the stored token. It shall show the number of tagged flights; the overall
 score per flight as a line from 0 to 100; one line chart per module score; one line chart per key metric in the
 chosen units; each chart with a table of its values; and the flight history, newest first, with file name linking
-to the report, upload time, grade and score, and a tick box. Ticking two flights shall offer their comparison with
+to the report, upload time, grade and score, and a tick box. It shall load the newest 100 flights and, while there
+are older ones, say how many of how many are shown and offer to load the 100 before them. Ticking two flights shall offer their comparison with
 the older one as `a`. With no flights it shall say so and link to the upload page. When trends or config fail for
 a reason other than access the page shall show the API's text or "Could not load the trend history (<status>)." /
 "Could not load the airframe settings (<status>)." with a retry button; when only the changes call fails the
@@ -464,9 +465,9 @@ applied-changes section is left out. A label that cannot be decoded shall read "
 <<<
 VERIFICATION: Inspection
 VERIFICATION_NOTE: >>>
-No test renders `app/airframe/[label]/page.tsx` or `TrendLineChart.tsx`, which have no LLR yet. A review reads
-them with `getTrends`, `getAirframeConfig`, `getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054
-to LLR-WEB-057).
+Tests render `app/airframe/[label]/page.tsx` for the loading of older flights only; none renders
+`TrendLineChart.tsx`. Neither has an LLR yet. A review reads them with `getTrends`, `getAirframeConfig`,
+`getAppliedChanges` (LLR-WEB-005) and the metric labels (LLR-WEB-054 to LLR-WEB-057).
 <<<
 ALLOCATION: web
 RELATIONS:

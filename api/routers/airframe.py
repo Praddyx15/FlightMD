@@ -72,7 +72,7 @@ def _label_or_400(label: str) -> str:
 
 def _config_response(config: afs.AirframeConfig, label: str, new_token: Optional[str] = None) -> dict:
     """@relation(LLR-API-044, scope=function)"""
-    flights = job_store.list_by_airframe_with_created_at(label)
+    flights = job_store.flights(label)
     status = afs.compute_maintenance_status(config, flights)
     out = {
         **config.to_dict(),
