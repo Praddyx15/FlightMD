@@ -20,7 +20,8 @@
     "gps",
     "parameters",
     "power",
-    "vibration"
+    "vibration",
+    "vtol"
   ],
   "metrics": {
     "ekf.max_innovation_ratio": 0.0,
@@ -33,7 +34,11 @@
     "power.vcc_range_v": 0.0,
     "vibration.max_imu_rms": 1.026,
     "vibration.total_clip_count": 0.0,
-    "vibration.vibration_vs_limit": 0.034
+    "vibration.vibration_vs_limit": 0.034,
+    "vtol.failed_transitions": 0.0,
+    "vtol.forward_s": 45.885,
+    "vtol.hover_s": 92.184,
+    "vtol.transitions": 1.0
   },
   "metadata": {
     "source_format": "mavlink_tlog",
