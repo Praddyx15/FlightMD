@@ -105,18 +105,18 @@ def export_airframe_record(
     check_airframe_token(normalised, x_airframe_token)
 
     config = afs.airframe_store.get(normalised)
-    flights_with_ts = job_store.list_by_airframe_with_created_at(normalised)
-    status = afs.compute_maintenance_status(config, flights_with_ts)
+    history = job_store.flights(normalised)
+    status = afs.compute_maintenance_status(config, history)
 
     flights = [
         {
-            "date": datetime.fromtimestamp(created_at, tz=timezone.utc).strftime("%Y-%m-%d"),
-            "file_name": r.file_name,
-            "duration_minutes": round(r.metadata.duration_seconds / 60, 1),
-            "overall_score": round(r.overall_score),
-            "letter_grade": r.letter_grade,
+            "date": datetime.fromtimestamp(f.created_at, tz=timezone.utc).strftime("%Y-%m-%d"),
+            "file_name": f.file_name,
+            "duration_minutes": round(f.duration_s / 60, 1),
+            "overall_score": round(f.overall_score),
+            "letter_grade": f.letter_grade,
         }
-        for created_at, r in flights_with_ts
+        for f in history
     ]
 
     try:

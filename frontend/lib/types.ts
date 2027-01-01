@@ -141,8 +141,10 @@ export interface TrendFlight {
 
 export interface TrendsResponse {
   airframe_label: string;
+  // all flights of the airframe, not only the ones on this page
   flight_count: number;
   flights: TrendFlight[];
+  has_more?: boolean; // missing from servers that don't page; those send every flight
 }
 
 export interface DiffFlightSummary {

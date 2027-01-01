@@ -57,7 +57,8 @@ search and AI questions, exports. Values are converted to the unit preference on
 both.
 
 **Airframe page.** `app/airframe/[label]/page.tsx` calls `getTrends`, `getAirframeConfig` and
-`getAppliedChanges` through `airframeRequest`, which adds the stored token and keeps any token returned. The
+`getAppliedChanges` through `airframeRequest`, which adds the stored token and keeps any token returned. It starts
+with the newest 100 flights; "Load older flights" puts the page before them in front (`loadOlder`). The
 panels (`AirframeAccess`, `MaintenancePanel`, `AlertsPanel`, `ChangesPanel`) call the other airframe functions.
 
 **Text.** All user text comes from `messages/en.json` through next-intl; `i18n/request.ts` always picks `en`.

@@ -17,7 +17,7 @@ from typing import Optional
 
 from api import db
 from api.storage import job_store
-from flightmd_core.models.findings import FlightMDReport
+from api.summaries import FlightSummary
 
 logger = logging.getLogger(__name__)
 
@@ -39,26 +39,20 @@ def pending() -> dict:
 def _finding_params(f) -> set[str]:
     """@relation(LLR-API-094, scope=function)"""
     # the model fills `params` from param_changes too, so pre-1.7 reports match as well
-    return {n.upper() for n in f.params}
+    return {n.upper() for n in f["params"]}
 
 
 def _finding_key(f) -> str:
     """@relation(LLR-API-094, scope=function)"""
     # titles carry values ("... at 1.1 Hz"), kind doesn't
-    return f.kind or f.title
-
-
-def _module_score(ar) -> Optional[float]:
-    if ar.skipped or not ar.assessed:
-        return None
-    return ar.health_score
+    return f["kind"] or f["title"]
 
 
 def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
 
 
-def verify(before: FlightMDReport, after: Optional[FlightMDReport], changed: set[str]) -> dict:
+def verify(before: FlightSummary, after: Optional[FlightSummary], changed: set[str]) -> dict:
     """@relation(LLR-API-094, scope=function)"""
     if after is None:
         return pending()
@@ -69,21 +63,20 @@ def verify(before: FlightMDReport, after: Optional[FlightMDReport], changed: set
     keys_before = {_finding_key(f) for f in before.findings}
     keys_after = {_finding_key(f) for f in after.findings}
 
-    resolved = _unique([f.title for f in rel_before if _finding_key(f) not in keys_after])
-    new = _unique([f.title for f in rel_after if _finding_key(f) not in keys_before])
+    resolved = _unique([f["title"] for f in rel_before if _finding_key(f) not in keys_after])
+    new = _unique([f["title"] for f in rel_after if _finding_key(f) not in keys_before])
 
     # modules that raised a relevant finding in either flight
-    rel_ids = {f.id for f in rel_before + rel_after}
-    rel_categories = {f.category.value for f in rel_before + rel_after}
+    rel_ids = {f["id"] for f in rel_before + rel_after}
+    rel_categories = {f["category"] for f in rel_before + rel_after}
     modules = set()
-    for report in (before, after):
-        for ar in report.analyser_results:
-            if ar.analyser in rel_categories or any(f.id in rel_ids for f in ar.findings):
-                modules.add(ar.analyser)
+    for m in before.modules + after.modules:
+        if m["name"] in rel_categories or rel_ids.intersection(m["finding_ids"]):
+            modules.add(m["name"])
 
     deltas = {"overall_score": round(after.overall_score - before.overall_score, 2)}
-    scores_before = {ar.analyser: _module_score(ar) for ar in before.analyser_results}
-    scores_after = {ar.analyser: _module_score(ar) for ar in after.analyser_results}
+    scores_before = {m["name"]: m["score"] for m in before.modules}
+    scores_after = {m["name"]: m["score"] for m in after.modules}
     module_deltas = {}
     for name in sorted(modules):
         a, b = scores_before.get(name), scores_after.get(name)
@@ -164,22 +157,18 @@ param_change_store = ParamChangeStore()
 
 
 def with_verification(airframe_label: str, changes: list[dict]) -> list[dict]:
-    """The changes with a fresh `verify` block each. Loads the airframe's flights once.
+    """The changes with a fresh `verify` block each.
 
     @relation(LLR-API-095, scope=function)"""
-    if not changes:
-        return []
-    flights = job_store.list_by_airframe_with_created_at(airframe_label)
-    by_id = {r.report_id: r for _, r in flights}
     out = []
+    # todo page the list itself once somebody has hundreds of changes on one airframe
     for ch in changes:
-        before = by_id.get(ch["report_id"])
+        before = job_store.flight(airframe_label, ch["report_id"])
         if before is None:
             # the source flight is gone (or was a duplicate upload): nothing to compare with
             out.append({**ch, "verify": pending()})
             continue
-        after = next((r for created_at, r in flights
-                      if created_at > ch["created_at"] and r.report_id != before.report_id), None)
+        after = job_store.next_flight(airframe_label, ch["created_at"], other_than=before.report_id)
         names = {c["name"] for c in ch["changes"]}
         out.append({**ch, "verify": verify(before, after, names)})
     return out
