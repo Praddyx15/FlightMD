@@ -274,8 +274,9 @@ class OscillationAnalyser(BaseAnalyser):
         f, psd = f[keep], psd[keep]
         step = max(1, int(np.ceil(len(f) / CHART_MAX_BINS)))
         return {
-            "frequencies": to_list(f[::step]),
-            "amplitudes": to_list(np.sqrt(psd[::step])),   # rad/s/√Hz
+            # 17 digits per bin would double the size of the chart
+            "frequencies": to_list(np.round(f[::step], 3)),
+            "amplitudes": [v if v is None else float(f"{v:.5g}") for v in to_list(np.sqrt(psd[::step]))],   # rad/s/√Hz
         }
 
     def _finding(self, axis, level, res, fs, chart, params, vehicle, phases, part=None) -> Finding:

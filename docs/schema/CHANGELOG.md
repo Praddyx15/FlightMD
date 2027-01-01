@@ -39,6 +39,8 @@ copter, so `vtol` is null in it.
 - On a VTOL the oscillation findings are per flight phase (the title ends in "in
   Hover", "in Forward Flight" or "in Transition"), and its key metrics come with
   `hover_`, `forward_`, `transition_` or `other_` in front next to the plain names.
+- The spectrum in the oscillation `chart_data` is rounded (frequencies to 0.001
+  Hz, amplitudes to 5 significant digits), which halves its size.
 - New `Finding.kind` values: `oscillation.transition`,
   `vtol.transition_failed`, `vtol.transition_aborted`, `vtol.motor_saturation`.
 

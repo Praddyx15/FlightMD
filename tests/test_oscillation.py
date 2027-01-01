@@ -201,6 +201,12 @@ class TestOscillationAnalyser:
         assert chart["frequencies"][0] <= 1.0
         assert chart["frequencies"][-1] > chart["peak_hz"]
 
+    # covers: LLR-DYN-012
+    def test_chart_carries_no_more_digits_than_it_can_show(self, oscillating_angular_velocity):
+        chart = run(oscillating_angular_velocity).findings[0].chart_data
+        assert all(round(f, 3) == f for f in chart["frequencies"])
+        assert all(float(f"{a:.5g}") == a for a in chart["amplitudes"])
+
     # covers: HLR-DYN-004, LLR-DYN-018, HLR-ANL-009
     def test_confidence_in_range(self, oscillating_angular_velocity):
         for f in run(oscillating_angular_velocity).findings:

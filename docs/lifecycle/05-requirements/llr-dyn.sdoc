@@ -221,10 +221,10 @@ UID: LLR-DYN-012
 STATUS: Active
 TITLE: Spectrum chart
 STATEMENT: >>>
-`_chart` returns `frequencies` (Hz, from `CHART_FREQ_MIN` = 0.5 Hz up) and `amplitudes` (square root of the PSD
-averaged over all windows, rad/s per root Hz) of equal length, taking every n-th bin so that at most
-`CHART_MAX_BINS` = 512 remain, with non-finite values as None. The finding's `chart_data` adds `axis`,
-`peak_hz`, `norm_amp` and `amp_dps`.
+`_chart` returns `frequencies` (Hz, from `CHART_FREQ_MIN` = 0.5 Hz up, 3 places) and `amplitudes` (square root
+of the PSD averaged over all windows, rad/s per root Hz, 5 significant digits) of equal length, taking every
+n-th bin so that at most `CHART_MAX_BINS` = 512 remain, with non-finite values as None. The finding's
+`chart_data` adds `axis`, `peak_hz`, `norm_amp` and `amp_dps`.
 <<<
 VERIFICATION: Test
 ALLOCATION: analysers
